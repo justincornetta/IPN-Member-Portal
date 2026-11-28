@@ -1,10 +1,10 @@
 import Link from "next/link"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import {
   ArrowRightIcon,
   CalendarDaysIcon,
   MapPinIcon,
-  UserPlusIcon,
 } from "@heroicons/react/24/outline"
 import QuietSynapses from "@/components/brand/QuietSynapses"
 import InviteFriendsCard from "@/components/InviteFriendsCard"
@@ -28,6 +28,9 @@ import { activationSummary, isProfileMilestoneComplete } from "./activation-mode
 import UpcomingEventsCarousel from "./UpcomingEventsCarousel"
 import ActivationChecklist from "./ActivationChecklist"
 import FeaturedMembersPreview from "./FeaturedMembersPreview"
+import WhatsNew from "./WhatsNew"
+import { loadWhatsNew } from "@/lib/whats-new/load"
+import { resolveWhatsNewSince, WHATS_NEW_COOKIE, WHATS_NEW_SEEN_KEY } from "@/lib/whats-new/since"
 import { recommendFeaturedMembers } from "./featured-member-recommendations"
 import { getProfileCompletion } from "./profile/profile-completion"
 
@@ -219,6 +222,12 @@ export default async function DashboardPage() {
   if (!user) redirect("/login")
 
   const now = new Date().toISOString()
+  const { since: whatsNewSince, visitOpen: whatsNewVisitOpen } = resolveWhatsNewSince({
+    visitSince: (await cookies()).get(WHATS_NEW_COOKIE)?.value,
+    seenAt: user.user_metadata?.[WHATS_NEW_SEEN_KEY],
+    joinedAt: user.created_at,
+    now,
+  })
   const onboardingResultPromise = (async () => {
     const fullResult = await supabase
       .from("member_onboarding_progress")
@@ -267,6 +276,7 @@ export default async function DashboardPage() {
     meetupParticipationResult,
     connectionParticipationResult,
     featuredConnectionResult,
+    whatsNew,
   ] = await Promise.all([
     getDashboardProfile(user.id),
     supabase
@@ -331,6 +341,7 @@ export default async function DashboardPage() {
       .from("connections")
       .select("requester_id, addressee_id, status")
       .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
+    loadWhatsNew(supabase, user, whatsNewSince),
   ])
 
   const profile = profileResult.data as MemberProfile | null
@@ -468,9 +479,6 @@ export default async function DashboardPage() {
   })
 
   const firstName = profile?.first_name ?? user!.email?.split("@")[0] ?? "there"
-  const pendingRequestCount = (featuredConnectionRows ?? []).filter(
-    (connection) => connection.status === "pending" && connection.addressee_id === user!.id,
-  ).length
   // The greeting line carries at most one quiet text link: WhatsApp first, then the profile.
   const nextStep: { message: string; link?: { href: string; label: string } } = !onboardingProgress?.whatsapp_completed_at
     ? {
@@ -533,29 +541,7 @@ export default async function DashboardPage() {
       </section>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-7 lg:gap-8 lg:px-8">
-        {pendingRequestCount > 0 && (
-          <Link
-            href="/dashboard/directory?tab=connections"
-            data-analytics-event="curated_click"
-            data-analytics-id="home-pending-connection-requests"
-            data-analytics-label="Review connection requests"
-            className="group flex items-center gap-4 rounded-2xl border border-ipn-rule bg-ipn-light/60 px-4 py-3.5 transition hover:border-ipn/40"
-          >
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white text-ipn shadow-sm">
-              <UserPlusIcon className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1 text-[15px] text-zinc-800">
-              <span className="font-semibold">
-                {pendingRequestCount === 1 ? "1 member wants" : `${pendingRequestCount} members want`} to connect with you.
-              </span>{" "}
-              <span className="text-zinc-600">Accept to share contact details.</span>
-            </span>
-            <span className="hidden items-center gap-1.5 text-sm font-semibold text-ipn group-hover:underline sm:inline-flex">
-              Review
-              <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </Link>
-        )}
+        <WhatsNew digest={whatsNew} visitOpen={whatsNewVisitOpen} />
 
         {showGettingStarted && (
           <ActivationChecklist

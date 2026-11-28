@@ -178,7 +178,9 @@ export function seedDatabase(): Record<string, Row[]> {
       avatar_url: member.avatar ? `/qa-assets/avatar-${member.avatar}.jpg` : null,
       role: member.admin_role ? "admin" : "member", admin_role: member.admin_role ?? null, team: member.team ?? null,
       is_banned: false, mailchimp_status: "subscribed",
-      created_at: at(-200 + index * 5, 12), updated_at: at(-10 + (index % 9), 12),
+      // The last few joined this week, so Home has new members to show.
+      created_at: index >= MEMBERS.length - 4 ? at(-(MEMBERS.length - index), 10) : at(-200 + index * 5, 12),
+      updated_at: at(-10 + (index % 9), 12),
     })
     if (member.school) {
       education.push({
@@ -296,6 +298,9 @@ export function seedDatabase(): Record<string, Row[]> {
   for (const n of [3, 5, 18, 23, 25]) register(1, member(n))
   for (const n of [7, 11, 14]) register(3, member(n))
   for (const event of events) event.registration_count = (event.base_registration_count ?? 0) + event_registrations.filter(row => row.event_id === event.id).length
+  // Three events were announced this week; the rest have been listed for a while.
+  const announced: Record<string, number> = { "grad-school-applications-roundtable": -4, "psychedelx-2027-info-session": -2, "brain-harmonics-and-altered-states": -1 }
+  for (const event of events) event.created_at = at(announced[event.slug] ?? (event.is_recording ? -60 : -45), 11)
 
   const conferences: Row[] = [
     {
@@ -339,6 +344,12 @@ export function seedDatabase(): Record<string, Row[]> {
       meetups: [], discounts: [],
     },
   ]
+  // The harm reduction forum was listed this week; the others gained a meetup and a discount.
+  for (const conference of conferences) conference.created_at = at(conference.slug === "community-harm-reduction-forum" ? -3 : -50, 11)
+  for (const conference of conferences) {
+    for (const meetup of conference.meetups) meetup.addedAt = meetup.id === "nprs-poster-walk" ? at(-2, 15) : at(-50, 11)
+    for (const discount of conference.discounts) discount.addedAt = discount.id === "pmsw-member" ? at(-4, 15) : at(-50, 11)
+  }
   const conference_rsvps: Row[] = []
   const rsvp = (conferenceIndex: number, userId: string, visible = true) =>
     conference_rsvps.push({ conference_id: conferences[conferenceIndex].id, user_id: userId, is_visible: visible, created_at: at(-6, 12) })
@@ -383,13 +394,18 @@ export function seedDatabase(): Record<string, Row[]> {
 
   const resources: Row[] = [
     { id: uuid("7", 1), slug: "what-students-should-know-about-psilocybin-trials", resource_type: "blog_post", title: "What students should know about psilocybin trials", description: "A plain-language guide to how trials are designed, and how students can get involved.", url: "https://example.org/blog/psilocybin-trials", category: "IPN blog", image_url: "/qa-assets/recording-1.webp", image_alt: "Illustration of neural connections", thumbnail_url: null, benefit_note: null, detail_body: null, author: "Priya Natarajan", published_at: at(-12, 12), source_id: null, source_name: null, featured: true, sort_order: 1, status: "published" },
-    { id: uuid("7", 2), slug: "how-to-find-a-research-mentor", resource_type: "blog_post", title: "How to find a research mentor", description: "Members share how they found their first lab positions.", url: "https://example.org/blog/mentor", category: "IPN blog", image_url: "/qa-assets/conf-past-1.webp", image_alt: "Members at a conference", thumbnail_url: null, benefit_note: null, detail_body: null, author: "Sofia Alvarez", published_at: at(-40, 12), source_id: null, source_name: null, featured: false, sort_order: 2, status: "published" },
+    { id: uuid("7", 2), slug: "how-to-find-a-research-mentor", resource_type: "blog_post", title: "How to find a research mentor", description: "Members share how they found their first lab positions.", url: "https://example.org/blog/mentor", category: "IPN blog", image_url: "/qa-assets/conf-past-1.webp", image_alt: "Members at a conference", thumbnail_url: null, benefit_note: null, detail_body: null, author: "Sofia Alvarez", published_at: at(-2, 12), source_id: null, source_name: null, featured: false, sort_order: 2, status: "published" },
     { id: uuid("7", 3), slug: "northeast-research-consortium", resource_type: "partner", title: "Northeast Research Consortium", description: "A network of academic labs studying psychedelic medicine.", url: "https://example.org/partner/nrc", category: "Research", image_url: null, image_alt: null, thumbnail_url: null, benefit_note: null, detail_body: null, author: null, published_at: null, source_id: null, source_name: null, featured: false, sort_order: 1, status: "published" },
     { id: uuid("7", 4), slug: "open-door-harm-reduction", resource_type: "partner", title: "Open Door Harm Reduction", description: "Peer-led harm reduction services at festivals and events.", url: "https://example.org/partner/odhr", category: "Harm reduction", image_url: null, image_alt: null, thumbnail_url: null, benefit_note: null, detail_body: null, author: null, published_at: null, source_id: null, source_name: null, featured: false, sort_order: 2, status: "published" },
-    { id: uuid("7", 5), slug: "integration-training-discount", resource_type: "affiliate_benefit", title: "20% off integration coach training", description: "Members save on a 12-week integration coaching certificate.", url: "https://example.org/benefit/integration", category: "Training", image_url: null, image_alt: null, thumbnail_url: null, benefit_note: "Use code IPN20 at checkout.", detail_body: null, author: null, published_at: null, source_id: null, source_name: null, featured: false, sort_order: 1, status: "published" },
+    { id: uuid("7", 5), slug: "integration-training-discount", resource_type: "affiliate_benefit", title: "20% off integration coach training", description: "Members save on a 12-week integration coaching certificate.", url: "https://example.org/benefit/integration", category: "Training", image_url: null, image_alt: null, thumbnail_url: null, benefit_note: "Use code IPN20 at checkout.", detail_body: null, author: null, published_at: at(-3, 12), source_id: null, source_name: null, featured: false, sort_order: 1, status: "published" },
+    { id: uuid("7", 6), slug: "newsletter-november-2026", resource_type: "newsletter", title: "IPN Members Newsletter - November 2026", description: "Conference season, new IPN Labs, and how members are preparing for PsychedelX 2027.", url: "https://example.org/newsletter/november", category: "Monthly newsletter", image_url: "/qa-assets/conf-gathering.webp", image_alt: "Members at a conference", thumbnail_url: null, benefit_note: null, detail_body: null, author: "Intercollegiate Psychedelics Network", published_at: at(-2, 9), source_id: null, source_name: "Mailchimp", featured: true, sort_order: 0, status: "published" },
   ]
 
+  // Jordan last visited six days ago; Maya has never seen "What's new".
+  const auth_metadata: Row[] = [{ user_id: QA_USERS.activeMember.id, data: { whats_new_seen_at: at(-6, 12) } }]
+
   return {
+    auth_metadata,
     profiles, member_education: education, events, event_registrations, event_ticket_access: [],
     conferences, conference_rsvps, conference_meetup_rsvps, past_conferences,
     connections, member_contacts, member_onboarding_progress, resources,

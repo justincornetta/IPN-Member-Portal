@@ -15,9 +15,22 @@ function profileUser(id: string | undefined) {
     email: profile.email,
     email_confirmed_at: profile.created_at,
     app_metadata: { provider: "email" },
-    user_metadata: { first_name: profile.first_name, last_name: profile.last_name },
+    user_metadata: { first_name: profile.first_name, last_name: profile.last_name, ...metadataFor(profile.id) },
     created_at: profile.created_at,
   }
+}
+
+/** Account metadata the app writes with auth.updateUser, kept per fictional member. */
+function metadataFor(id: string) {
+  return qaState().tables.auth_metadata?.find(row => row.user_id === id)?.data ?? {}
+}
+
+function saveMetadata(id: string, data: Record<string, unknown>) {
+  const tables = qaState().tables
+  tables.auth_metadata ??= []
+  const row = tables.auth_metadata.find(entry => entry.user_id === id)
+  if (row) row.data = { ...row.data, ...data }
+  else tables.auth_metadata.push({ user_id: id, data: { ...data } })
 }
 
 async function cookieUserId() {
@@ -108,8 +121,10 @@ export function makeServerClient(options: { userId?: string; privileged?: boolea
         await setSessionCookie(null)
         return { error: null }
       },
-      async updateUser() {
-        const user = profileUser(options.userId ?? (await cookieUserId()))
+      async updateUser(attributes: { data?: Record<string, unknown> } = {}) {
+        const id = options.userId ?? (await cookieUserId())
+        if (id && attributes.data) saveMetadata(id, attributes.data)
+        const user = profileUser(id)
         return { data: { user }, error: null }
       },
       async exchangeCodeForSession() { return { data: { session: null, user: null }, error: null } },
