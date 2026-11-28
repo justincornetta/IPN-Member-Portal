@@ -1,0 +1,39 @@
+/* Port of the website's .ipn-neural-background (Quiet Synapses). The host
+   supplies position:relative and isolation:isolate; this layer sits behind
+   its content and never intercepts clicks. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--synapse-canvas, #21132f);
+  contain: strict;
+}
+
+.layer > img,
+.layer > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.layer:not([data-full-width]) > img,
+.layer:not([data-full-width]) > canvas {
+  mask-image: linear-gradient(90deg, transparent 38%, #000 62%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 62%);
+}
+
+.layer > img {
+  object-fit: cover;
+  object-position: 50% 50%;
+  opacity: var(--fiber-opacity, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer > canvas {
+    display: none !important;
+  }
+}

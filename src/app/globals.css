@@ -2,17 +2,43 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #38313f;
 }
 
+/*
+  IPN brand v1 (shared with the public website): violet actions, plum brand
+  moments, one sunflower accent per section, Poppins headings, Work Sans body.
+  The zinc scale is re-tinted toward the brand so every existing neutral
+  (borders, muted text, canvases) reads as IPN without touching each class.
+*/
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
-  --color-ipn: #664fa1;
-  --color-ipn-dark: #573f8a;
-  --color-ipn-light: #f3eeff;
+  --font-sans: var(--font-work-sans), "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  --color-ipn: #6f469f;
+  --color-ipn-dark: #5e3488;
+  --color-ipn-light: #f3ecfa;
+  --color-ipn-soft: #efe6f8;
+  --color-ipn-rule: #e2d6ee;
+  --color-sun: #ffd23f;
+  --color-sun-dark: #f2c21b;
+  --color-sun-ink: #2b1a40;
+  --color-plum: #2b1a40;
+  --color-plum-mid: #49305e;
+  --color-plum-deep: #21132f;
+  --color-zinc-50: #faf7fd;
+  --color-zinc-100: #f3eef8;
+  --color-zinc-200: #e7dfef;
+  --color-zinc-300: #d5cadf;
+  --color-zinc-400: #a096ab;
+  --color-zinc-500: #716679;
+  --color-zinc-600: #5a5065;
+  --color-zinc-700: #463d50;
+  --color-zinc-800: #38313f;
+  --color-zinc-900: #261f2d;
+  --color-zinc-950: #150f1a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -25,8 +51,141 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
   overflow-x: hidden;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-ipn);
+    outline-offset: 2px;
+  }
+}
+
+/*
+  One button family for the member portal. Sizes: .btn-sm 36px, .btn 44px,
+  .btn-lg 48px. Tailwind utilities still win when a component needs to adjust.
+*/
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    padding: 0 1.125rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 100ms ease;
+  }
+
+  .btn:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.55;
+  }
+
+  .btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+  }
+
+  .btn-sm {
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .btn-lg {
+    min-height: 3rem;
+    padding: 0 1.5rem;
+    font-size: 1rem;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  .btn-primary {
+    background: var(--color-ipn);
+    color: #fff;
+    box-shadow: 0 1px 2px rgb(43 26 64 / 0.12);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-ipn-dark);
+  }
+
+  .btn-secondary {
+    border-color: #d9c8ea;
+    background: #fff;
+    color: var(--color-ipn);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-ipn);
+    background: #faf6fd;
+  }
+
+  .btn-quiet {
+    background: transparent;
+    color: var(--color-ipn);
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--color-ipn-soft);
+  }
+
+  .btn-sun {
+    background: var(--color-sun);
+    color: var(--color-sun-ink);
+  }
+
+  .btn-sun:hover:not(:disabled) {
+    background: var(--color-sun-dark);
+  }
+
+  .btn-on-dark {
+    border-color: rgb(255 255 255 / 0.3);
+    background: rgb(255 255 255 / 0.08);
+    color: #fff;
+  }
+
+  .btn-on-dark:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.16);
+  }
+
+  .btn-success {
+    border-color: #b7e2c7;
+    background: #effaf3;
+    color: #17633a;
+  }
+
+  .eyebrow {
+    color: var(--color-ipn);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
 }
 
 button {
