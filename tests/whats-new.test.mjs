@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { buildWhatsNew } from "../src/lib/whats-new/digest.ts"
-import { resolveWhatsNewSince, WHATS_NEW_FIRST_VISIT_DAYS, WHATS_NEW_MAX_DAYS } from "../src/lib/whats-new/since.ts"
+import { readWhatsNewVisit, resolveWhatsNewSince, whatsNewVisitValue, WHATS_NEW_FIRST_VISIT_DAYS, WHATS_NEW_MAX_DAYS } from "../src/lib/whats-new/since.ts"
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 const NOW = "2026-11-28T17:00:00.000Z"
@@ -37,6 +37,14 @@ test("first visits look back two weeks or to joining, and nothing looks back too
   // A tampered or future cookie is ignored.
   assert.deepEqual(resolveWhatsNewSince({ visitSince: days(3), seenAt: days(-1), now: NOW }), { since: days(-1), visitOpen: false })
   assert.equal(resolveWhatsNewSince({ visitSince: "not a date", seenAt: "also not", now: NOW, joinedAt: days(-1) }).since, days(-1))
+})
+
+test("a visit belongs to the account that started it", () => {
+  const cookie = whatsNewVisitValue("member-a", SINCE)
+  assert.equal(readWhatsNewVisit(cookie, "member-a"), SINCE)
+  assert.equal(readWhatsNewVisit(cookie, "member-b"), null)
+  assert.equal(readWhatsNewVisit(SINCE, "member-a"), null)
+  assert.equal(readWhatsNewVisit(undefined, "member-a"), null)
 })
 
 test("nothing new means nothing to show", () => {

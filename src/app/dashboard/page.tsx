@@ -30,7 +30,7 @@ import ActivationChecklist from "./ActivationChecklist"
 import FeaturedMembersPreview from "./FeaturedMembersPreview"
 import WhatsNew from "./WhatsNew"
 import { loadWhatsNew } from "@/lib/whats-new/load"
-import { resolveWhatsNewSince, WHATS_NEW_COOKIE, WHATS_NEW_SEEN_KEY } from "@/lib/whats-new/since"
+import { readWhatsNewVisit, resolveWhatsNewSince, WHATS_NEW_COOKIE, WHATS_NEW_SEEN_KEY } from "@/lib/whats-new/since"
 import { recommendFeaturedMembers } from "./featured-member-recommendations"
 import { getProfileCompletion } from "./profile/profile-completion"
 
@@ -223,7 +223,7 @@ export default async function DashboardPage() {
 
   const now = new Date().toISOString()
   const { since: whatsNewSince, visitOpen: whatsNewVisitOpen } = resolveWhatsNewSince({
-    visitSince: (await cookies()).get(WHATS_NEW_COOKIE)?.value,
+    visitSince: readWhatsNewVisit((await cookies()).get(WHATS_NEW_COOKIE)?.value, user.id),
     seenAt: user.user_metadata?.[WHATS_NEW_SEEN_KEY],
     joinedAt: user.created_at,
     now,

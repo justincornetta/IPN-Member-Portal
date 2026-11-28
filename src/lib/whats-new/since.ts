@@ -18,6 +18,19 @@ export const WHATS_NEW_FIRST_VISIT_DAYS = 14
 
 const DAY = 86_400_000
 
+/**
+ * The visit cookie holds whose visit it is as well as when it began, so a
+ * different account signing in on the same browser starts its own visit.
+ */
+export const whatsNewVisitValue = (userId: string, since: string) => `${userId}|${since}`
+
+export function readWhatsNewVisit(value: string | null | undefined, userId: string) {
+  if (!value) return null
+  const split = value.lastIndexOf("|")
+  if (split < 0 || value.slice(0, split) !== userId) return null
+  return value.slice(split + 1)
+}
+
 const parse = (value: unknown) => {
   if (typeof value !== "string" || !value) return NaN
   const at = Date.parse(value)
