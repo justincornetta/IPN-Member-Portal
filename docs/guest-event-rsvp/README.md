@@ -4,11 +4,11 @@
 
 ## How it works
 
-1. Visitors choose **Sign in & RSVP** or **RSVP without an account** on the event page. Signed-in members RSVP with one click; existing registrants see confirmation.
+1. Visitors choose **Have an account? Sign in & RSVP** or **New to IPN? RSVP as a guest** on the event page. Signed-in members RSVP with one click; existing registrants see confirmation.
 2. Event-specific sign-in verifies the member and saves the RSVP automatically. Generic login does not enroll anyone. If login succeeds but saving fails, the member stays signed in and can retry.
 3. Guests provide first name, last name and email. Saving queues confirmation and eligible reminders atomically, then shows joining/calendar links. Retries do not duplicate registrations.
 4. **Join IPN free** opens existing four-step registration. A 30-minute tab-local handoff prefills editable name/email without placing personal details in the URL. Membership is optional; the RSVP remains saved independently. Verified email ownership is required before linking guest RSVPs to an account.
-5. The unchecked **Email me an invitation to join IPN after this event** checkbox permits one post-event invitation. It does not subscribe guests to future-event alerts or a newsletter. Standard membership retains its existing newsletter behavior.
+5. Guest RSVP is on by default for every event that can take portal RSVPs (migration `20261128120000`); admins can turn it off per event. The guest form explains the emails below, and follow-ups can be unsubscribed from at any time. Guests are not subscribed to future-event alerts or a newsletter.
 
 ## Email behavior
 
@@ -17,9 +17,11 @@
 | Confirmation | Queued with RSVP; processing starts after the response | Every new guest RSVP |
 | 24-hour reminder | 24 hours before the event; skipped if already passed | Active guests |
 | 1-hour reminder | 1 hour before the event; skipped if already passed | Active guests |
-| Membership invitation | 24 hours after event end | Opted-in guests who have not joined |
+| Thanks for joining (feedback by reply to info@) | When the event ends | Every active guest; includes a Join IPN invite unless they have an account. Members get the same thank-you from the member reminder run. |
+| Join IPN follow-up | 3 days after event end | Guests without an account who have not unsubscribed |
+| Membership invitation (retired) | 24 hours after event end | Only rows queued before Nov 28, 2026 |
 
-The worker runs every ten minutes, so due messages may arrive up to one interval later. Signed management links allow viewing/canceling an RSVP and opting out of the invitation. Cancellation suppresses remaining event messages; invitation unsubscribe leaves transactional reminders active. Invitations do not imply attendance or promise recordings.
+The worker runs every ten minutes, so due messages may arrive up to one interval later. Signed management links allow viewing/canceling an RSVP and unsubscribing from follow-ups. Cancellation suppresses remaining event messages; unsubscribing leaves the RSVP and reminders active. Zoom attendance is not stored live, so the thank-you goes to everyone who RSVP'd.
 
 The outbox persists an immutable payload and Resend idempotency key before sending. Leases prevent concurrent delivery; five failed attempts or 23 hours after first attempt require manual review. Converted guests retain their original ledger so member reminders do not double-send. Review uncertain deliveries in Resend before retrying; do not purge their ledger.
 
@@ -66,4 +68,4 @@ Fresh read-only visual review returned **GO** at all three widths, with local gu
 
 ## Release and undo
 
-Merge remains Justin's decision. Auth/schema changes warrant Luke's review. Monitor failed/review email jobs and the scheduled function after release. Disabling global/per-event guest flags stops enrollment and guest delivery, so account for existing registrants first. Keep additive tables and the ledger during rollback. New production builds require enabled flags by design; roll back to the prior deployment if the feature must be withdrawn completely.
+Merge remains Justin's decision. Luke's review is not required for auth or schema changes. Monitor failed/review email jobs and the scheduled function after release. Disabling global/per-event guest flags stops enrollment and guest delivery, so account for existing registrants first. Keep additive tables and the ledger during rollback. New production builds require enabled flags by design; roll back to the prior deployment if the feature must be withdrawn completely.
