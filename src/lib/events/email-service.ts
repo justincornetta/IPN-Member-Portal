@@ -139,6 +139,11 @@ function emailContent(
     ...(kind === "rsvp_confirmation" ? { ...event, join_url: null } : event),
     url: portalUrl,
   }
+  const calendar = [
+    { label: "Google Calendar", href: buildGoogleCalendarUrl(calendarEvent) },
+    { label: "Apple Calendar", href: `${siteUrl()}/api/events/${encodeURIComponent(event.slug)}/calendar` },
+    { label: "Outlook", href: buildOutlookCalendarUrl(calendarEvent) },
+  ]
   const greeting = `Hi ${displayName(profile)},`
   const whatsappUrl =
     event.chat_platform === "whatsapp" &&
@@ -179,11 +184,7 @@ function emailContent(
         "The event page has speaker details and resources, and it’s where you can cancel if your plans change.",
       ],
       primary: { label: "Open event page", href: portalUrl },
-      calendar: [
-        { label: "Google", href: buildGoogleCalendarUrl(calendarEvent) },
-        { label: "Apple", href: `${siteUrl()}/api/events/${encodeURIComponent(event.slug)}/calendar` },
-        { label: "Outlook", href: buildOutlookCalendarUrl(calendarEvent) },
-      ],
+      calendar,
       closing: [
         "Questions or feedback? Reply to this email or write to info@intercollegiatepsychedelics.net.",
         "See you there!",
@@ -221,11 +222,7 @@ function emailContent(
         : []),
     ],
     primary: { label: "Open event page", href: portalUrl },
-    calendar: [
-      { label: "Google", href: buildGoogleCalendarUrl(calendarEvent) },
-      { label: "Apple", href: `${siteUrl()}/api/events/${encodeURIComponent(event.slug)}/calendar` },
-      { label: "Outlook", href: buildOutlookCalendarUrl(calendarEvent) },
-    ],
+    calendar,
     closing: ["See you there!"],
   }
 }

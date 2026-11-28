@@ -40,6 +40,10 @@ export type BrandEmail = {
   afterDetails?: string[]
   primary: BrandEmailLink
   secondary?: BrandEmailLink[]
+  /**
+   * Add-to-calendar links. They render as a highlighted panel of buttons right
+   * after the opening paragraphs, so saving the date is the first thing to do.
+   */
   calendar?: BrandEmailLink[]
   callout?: BrandEmailCallout | null
   closing?: string[]
@@ -106,6 +110,29 @@ function primaryButton(item: BrandEmailLink) {
   <tr>
     <td bgcolor="${COLOR.violet}" style="border-radius:10px;background:${COLOR.violet};">
       <a href="${escapeHtml(item.href)}" style="display:inline-block;padding:14px 26px;font-family:${BODY_FONT};font-size:16px;font-weight:600;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:10px;">${escapeHtml(item.label)}</a>
+    </td>
+  </tr>
+</table>`
+}
+
+function calendarPanel(items: BrandEmailLink[]) {
+  const cells = items
+    .map(
+      (item, index) => `<td class="ipn-cal-cell" valign="top" width="${Math.floor(100 / items.length)}%" style="padding:0 ${index < items.length - 1 ? "8px" : "0"} 0 0;">
+        <a href="${escapeHtml(item.href)}" style="display:block;padding:13px 8px;background:#ffffff;border:2px solid ${COLOR.violet};border-radius:10px;font-family:${BODY_FONT};font-size:15px;font-weight:600;line-height:1.2;color:${COLOR.violet};text-align:center;text-decoration:none;">${escapeHtml(item.label)}</a>
+      </td>`,
+    )
+    .join("")
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 20px;background:${COLOR.sunPanel};border:1px solid ${COLOR.sunDark};border-radius:12px;border-collapse:separate;">
+  <tr>
+    <td style="padding:18px 18px 18px;">
+      <div style="font-family:${DISPLAY_FONT};font-size:17px;font-weight:700;line-height:1.3;color:${COLOR.plum};">Add it to your calendar</div>
+      <div style="margin:4px 0 14px;font-family:${BODY_FONT};font-size:14px;line-height:1.5;color:${COLOR.ink};">One tap saves the date and time, and your calendar will remind you before it starts.</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="table-layout:fixed;">
+        <tr>
+      ${cells}
+        </tr>
+      </table>
     </td>
   </tr>
 </table>`
@@ -188,9 +215,7 @@ export function renderBrandEmail(email: BrandEmail, siteUrl: string) {
   const secondary = email.secondary?.length
     ? `<p style="margin:14px 0 0;font-family:${BODY_FONT};font-size:14px;line-height:1.6;color:${COLOR.muted};">${email.secondary.map((item) => link(item)).join(" &nbsp;·&nbsp; ")}</p>`
     : ""
-  const calendar = email.calendar?.length
-    ? `<p style="margin:16px 0 0;font-family:${BODY_FONT};font-size:14px;line-height:1.6;color:${COLOR.muted};">Add to calendar: &nbsp;${email.calendar.map((item) => link(item)).join(" &nbsp;·&nbsp; ")}</p>`
-    : ""
+  const calendar = email.calendar?.length ? calendarPanel(email.calendar) : ""
   const signoff = email.signoff
     ? `${paragraph("Sincerely,", "24px 0 2px")}${paragraph("The IPN Team", "0")}`
     : ""
@@ -208,6 +233,7 @@ export function renderBrandEmail(email: BrandEmail, siteUrl: string) {
       @media (max-width: 620px) {
         .ipn-pad { padding-left: 22px !important; padding-right: 22px !important; }
         .ipn-outer { padding: 16px 8px !important; }
+        .ipn-cal-cell { display: block !important; width: 100% !important; padding: 0 0 8px 0 !important; }
       }
     </style>
   </head>
@@ -230,13 +256,13 @@ export function renderBrandEmail(email: BrandEmail, siteUrl: string) {
                 ${headline}
                 ${paragraph(email.greeting)}
                 ${email.body.map((text) => paragraph(text)).join("")}
+                ${calendar}
                 ${email.person ? personCard(email.person) : ""}
                 ${detailsPanel(plainDetails)}
                 ${codes.map(codeTicket).join("")}
                 ${(email.afterDetails ?? []).map((text) => paragraph(text)).join("")}
                 ${primaryButton(email.primary)}
                 ${secondary}
-                ${calendar}
                 ${email.callout ? calloutPanel(email.callout) : ""}
                 ${(email.closing ?? []).length ? `<div style="margin-top:24px;">${(email.closing ?? []).map((text) => paragraph(text)).join("")}</div>` : ""}
                 ${signoff}
@@ -266,13 +292,13 @@ export function renderBrandText(email: BrandEmail) {
     email.greeting,
     "",
     ...email.body.flatMap((text) => [text, ""]),
+    ...(email.calendar?.length ? ["Add it to your calendar:", ...email.calendar.map((item) => `- ${item.label}: ${item.href}`), ""] : []),
     ...(email.person ? [email.person.name, ...(email.person.context ? [email.person.context] : []), ""] : []),
     ...details.map((detail) => `${detail.label}: ${detail.href && detail.href !== detail.value ? `${detail.value} (${detail.href})` : detail.value}`),
     ...(details.length ? [""] : []),
     ...(email.afterDetails ?? []).flatMap((text) => [text, ""]),
     `${email.primary.label}: ${email.primary.href}`,
     ...(email.secondary ?? []).map((item) => `${item.label}: ${item.href}`),
-    ...(email.calendar?.length ? ["", "Add to calendar:", ...email.calendar.map((item) => `- ${item.label}: ${item.href}`)] : []),
     ...(email.callout ? ["", email.callout.title, email.callout.body, `${email.callout.link.label}: ${email.callout.link.href}`] : []),
     "",
     ...(email.closing ?? []).flatMap((text) => [text, ""]),
