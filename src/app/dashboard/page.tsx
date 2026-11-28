@@ -8,7 +8,6 @@ import {
 } from "@heroicons/react/24/outline"
 import QuietSynapses from "@/components/brand/QuietSynapses"
 import InviteFriendsCard from "@/components/InviteFriendsCard"
-import { WhatsAppIcon } from "@/components/community/WhatsAppCommunityCard"
 import { getDashboardProfile, getDashboardViewer } from "@/lib/supabase/dashboard-viewer"
 import { withTicketRegistrationState } from "@/lib/events/tickets"
 import type { EventRecord, EventWithRegistration } from "@/lib/events/types"
@@ -30,7 +29,6 @@ import UpcomingEventsCarousel from "./UpcomingEventsCarousel"
 import ActivationChecklist from "./ActivationChecklist"
 import FeaturedMembersPreview from "./FeaturedMembersPreview"
 import { recommendFeaturedMembers } from "./featured-member-recommendations"
-import ProductTourLauncher from "@/components/product-tour/ProductTourLauncher"
 import { getProfileCompletion } from "./profile/profile-completion"
 
 type MemberProfile = {
@@ -472,27 +470,18 @@ export default async function DashboardPage() {
   const pendingRequestCount = (featuredConnectionRows ?? []).filter(
     (connection) => connection.status === "pending" && connection.addressee_id === user!.id,
   ).length
-  // One clear next step in the greeting: WhatsApp first, then the profile.
-  const nextStep = !onboardingProgress?.whatsapp_completed_at
+  // The greeting line carries at most one quiet text link: WhatsApp first, then the profile.
+  const nextStep: { message: string; link?: { href: string; label: string } } = !onboardingProgress?.whatsapp_completed_at
     ? {
-        href: "/dashboard/whatsapp",
-        label: "Join IPN on WhatsApp",
-        message: "Members meet day to day on WhatsApp. Joining takes a minute.",
-        whatsapp: true,
+        message: "Members meet day to day on WhatsApp.",
+        link: { href: "/dashboard/whatsapp", label: "Join IPN on WhatsApp" },
       }
     : !profileMilestoneComplete
       ? {
-          href: "/dashboard/profile",
-          label: "Finish your profile",
-          message: `Your profile is ${profileCompletion.completedCount} of ${profileCompletion.totalCount} complete, so members can find you.`,
-          whatsapp: false,
+          message: `Your profile is ${profileCompletion.completedCount} of ${profileCompletion.totalCount} complete.`,
+          link: { href: "/dashboard/profile", label: "Finish your profile" },
         }
-      : {
-          href: "/dashboard/events",
-          label: "Browse events",
-          message: "Here's what's happening across IPN this week.",
-          whatsapp: false,
-        }
+      : { message: "Here's what's happening across IPN this week." }
   const today = new Date()
   const briefingDate = new Intl.DateTimeFormat("en-US", {
     month: "long",
@@ -503,39 +492,46 @@ export default async function DashboardPage() {
 
   return (
     <div className="shrink-0 bg-white">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-7 lg:gap-8 lg:px-8">
-        {/* Compact greeting band: one row on desktop so the next event stays above the fold. */}
-        <section className="relative isolate overflow-hidden rounded-2xl bg-plum px-5 py-4 text-white shadow-sm sm:px-6 sm:py-5">
-          <QuietSynapses fiberOpacity={0.45} brightness={0.65} />
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-            <div className="min-w-0 xl:flex-1">
-              <h1
-                data-tour-page="dashboard"
-                className="text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]"
-              >
-                {greetingForDate(today)}, {firstName}
-              </h1>
-              <p className="mt-1 text-sm leading-6 text-white/80">
-                <span className="font-semibold text-sun">{briefingDate}</span>
-                <span aria-hidden="true" className="px-1.5 text-white/40">·</span>
-                {nextStep.message}
-              </p>
-            </div>
-            {/* Secondary actions first, the one next step last, all on one line on wide screens. */}
-            <div className="flex flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
-              <div className="hidden items-center gap-2 md:flex">
-                <ProductTourLauncher className="btn btn-on-dark" />
-                <InviteFriendsCard id="invite-friends" variant="header" trackOnboardingInvite buttonClassName="btn btn-on-dark" />
-              </div>
-              <Link href={nextStep.href} className="btn btn-sun max-md:w-full">
-                {nextStep.whatsapp && <WhatsAppIcon className="h-[18px] w-[18px]" />}
-                {nextStep.label}
-                {!nextStep.whatsapp && <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />}
-              </Link>
-            </div>
+      {/* Full-bleed greeting band: the neuron artwork runs edge to edge across the top of Home. */}
+      <section className="relative isolate overflow-hidden bg-plum text-white">
+        <QuietSynapses fiberOpacity={0.62} brightness={0.75} />
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-5 sm:px-7 sm:py-6 md:flex-row md:items-center md:justify-between md:gap-6 lg:px-8">
+          <div className="min-w-0 md:flex-1">
+            <h1
+              data-tour-page="dashboard"
+              className="text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]"
+            >
+              {greetingForDate(today)}, {firstName}
+            </h1>
+            <p className="mt-1 text-sm leading-6 text-white/80">
+              <span className="font-semibold text-sun">{briefingDate}</span>
+              <span aria-hidden="true" className="px-1.5 text-white/40">·</span>
+              {nextStep.message}
+              {nextStep.link && (
+                <>
+                  {" "}
+                  <Link
+                    href={nextStep.link.href}
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-sun underline-offset-4 hover:underline"
+                  >
+                    {nextStep.link.label}
+                    <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </>
+              )}
+            </p>
           </div>
-        </section>
+          <InviteFriendsCard
+            id="invite-friends"
+            variant="header"
+            trackOnboardingInvite
+            className="shrink-0"
+            buttonClassName="btn btn-on-dark btn-sm [&_svg]:h-3.5 [&_svg]:w-3.5"
+          />
+        </div>
+      </section>
 
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-7 lg:gap-8 lg:px-8">
         {pendingRequestCount > 0 && (
           <Link
             href="/dashboard/directory?tab=connections"
