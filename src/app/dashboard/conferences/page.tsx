@@ -23,15 +23,12 @@ export default async function ConferencesPage() {
   const pastConferences = mergeCompletedAndHistoricalConferences(completed, historicalConferences)
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 sm:gap-8 sm:px-6 sm:py-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:gap-8 sm:px-6 sm:py-8">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-900">Conferences</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-500 sm:mt-2">
-          Upcoming external conferences with IPN meetups and member discounts. Click on each
-          module to sign up for IPN-sponsored events, see who&apos;s attending, and connect
-          with other members attending the event by joining our WhatsApp conference chat.
-          Check out the previous conferences tab to find highlights and photos from prior
-          conferences IPN has attended.
+        <h1 className="text-3xl font-bold text-zinc-900 sm:text-4xl">Conferences</h1>
+        <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-600">
+          Conferences IPN members are heading to, with member discounts, IPN meetups and
+          who&apos;s going. RSVP so other members can find you there.
         </p>
       </div>
 
