@@ -47,6 +47,8 @@ type QuietSynapsesProps = {
    * clearly across short, wide bands instead of fading into the soft glow.
    */
   detail?: "soft" | "crisp"
+  /** "left" keeps the fibres faint behind text on the left and crisp from the middle across. */
+  fade?: "left"
   className?: string
 }
 
@@ -63,6 +65,7 @@ export default function QuietSynapses({
   fullWidth = true,
   canvas,
   detail = "soft",
+  fade,
   className,
 }: QuietSynapsesProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -87,7 +90,7 @@ export default function QuietSynapses({
   const style = { "--fiber-opacity": String(fiberOpacity), ...(canvas ? { "--synapse-canvas": canvas } : {}) } as CSSProperties
 
   return (
-    <div ref={ref} aria-hidden="true" className={`${styles.layer} ${className ?? ""}`} data-full-width={fullWidth ? "" : undefined} style={style}>
+    <div ref={ref} aria-hidden="true" className={`${styles.layer} ${className ?? ""}`} data-full-width={fullWidth ? "" : undefined} data-fade={fade} style={style}>
       {/* eslint-disable-next-line @next/next/no-img-element -- the renderer traces this exact image and needs a plain <img>. */}
       <img src={detail === "crisp" ? "/brand/neural/quiet-synapses-crisp.webp" : "/brand/neural/quiet-synapses-full-width.webp"} width={1672} height={941} alt="" decoding="async" />
     </div>
