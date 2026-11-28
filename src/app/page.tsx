@@ -11,7 +11,7 @@ import NeuralBackground from "@/components/NeuralBackground"
 // description appears on hover, focus or tap so the card stays compact.
 const FEATURES = [
   {
-    label: "Events & meetups",
+    label: "Events & meetups", short: "Events",
     description: "RSVP for IPN events and meetups at conferences.",
     icon: (
       <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -20,7 +20,7 @@ const FEATURES = [
     ),
   },
   {
-    label: "Conferences",
+    label: "Conferences", short: "Conferences",
     description: "Browse and sign up for upcoming conferences, with IPN-exclusive member discount codes.",
     icon: (
       <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -29,7 +29,7 @@ const FEATURES = [
     ),
   },
   {
-    label: "Member directory",
+    label: "Member directory", short: "Directory",
     description: "Find members in your area and connect with people who share your interests.",
     icon: (
       <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -38,7 +38,7 @@ const FEATURES = [
     ),
   },
   {
-    label: "Discounts & resources",
+    label: "Discounts & resources", short: "Discounts",
     description: "Access a growing collection of IPN-exclusive discounts and resources.",
     icon: (
       <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -47,7 +47,7 @@ const FEATURES = [
     ),
   },
   {
-    label: "WhatsApp community",
+    label: "WhatsApp community", short: "WhatsApp",
     description: "Join announcements, event-specific chats, and conversations with other members.",
     icon: (
       <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -56,7 +56,7 @@ const FEATURES = [
     ),
   },
   {
-    label: "Future programming",
+    label: "Future programming", short: "Programs",
     description: "Get access to future programs, including IPN Connect, Mentorship, and more.",
     icon: (
       <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -110,11 +110,17 @@ export default function Home() {
         </div>
 
         {/* Features: the six from the website. Hover, focus or tap shows the description. */}
-        <ul ref={featuresRef} className="grid w-full grid-cols-3 gap-x-2 gap-y-3 sm:gap-x-4 sm:gap-y-4">
+        <ul ref={featuresRef} className="grid w-full max-w-md grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
           {FEATURES.map((f, index) => {
             const open = openFeature === index
+            const phoneAlign = index % 2 === 0 ? "left-0" : "right-0"
             const column = index % 3
-            const align = column === 0 ? "left-0" : column === 2 ? "right-0" : "left-1/2 -translate-x-1/2"
+            const desktopAlign =
+              column === 0
+                ? "sm:left-0 sm:right-auto sm:translate-x-0"
+                : column === 2
+                  ? "sm:left-auto sm:right-0 sm:translate-x-0"
+                  : "sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
             return (
               <li
                 key={f.label}
@@ -129,17 +135,18 @@ export default function Home() {
                   onClick={() => setOpenFeature(open ? null : index)}
                   onFocus={(event) => event.currentTarget.matches(":focus-visible") && setOpenFeature(index)}
                   onBlur={() => setOpenFeature((current) => (current === index ? null : current))}
-                  className={`group flex w-full flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn sm:py-2.5 ${open ? "bg-ipn-light/60" : "hover:bg-ipn-light/40"}`}
+                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn ${open ? "bg-ipn-light" : "bg-ipn-light/50 hover:bg-ipn-light"}`}
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ipn-light text-ipn sm:h-9 sm:w-9">{f.icon}</span>
-                  <span className="text-xs font-semibold leading-4 text-zinc-800 sm:text-sm sm:leading-5">{f.label}</span>
+                  <span className="shrink-0 text-ipn [&>svg]:h-4 [&>svg]:w-4">{f.icon}</span>
+                  <span className="text-xs font-medium text-zinc-700 sm:text-[13px]">{f.short}</span>
                 </button>
                 {open && (
                   <p
                     id={`feature-tip-${index}`}
                     role="tooltip"
-                    className={`absolute top-full z-20 mt-1 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-xs leading-5 text-zinc-600 shadow-lg sm:w-56 ${align}`}
+                    className={`absolute top-full z-20 mt-1 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-xs leading-5 text-zinc-600 shadow-lg sm:w-56 ${phoneAlign} ${desktopAlign}`}
                   >
+                    <span className="block font-semibold text-zinc-800">{f.label}</span>
                     {f.description}
                   </p>
                 )}
