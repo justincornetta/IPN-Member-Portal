@@ -62,6 +62,8 @@ Object.assign(env, {
   NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${process.env.MEMBER_QA_PORT || "4370"}`,
   NEXT_TELEMETRY_DISABLED: "1",
   WORKFLOW_INTEGRATION_MODE: "off",
+  // Shows the no-account RSVP on public event pages; the preview route stores nothing.
+  GUEST_EVENT_RSVP_ENABLED: "true",
   WHATSAPP_GENERAL_INVITE_URL: "https://chat.whatsapp.com/QAPreviewGeneral",
   WHATSAPP_LABS_INVITE_URL: "https://chat.whatsapp.com/QAPreviewLabs",
   WHATSAPP_CONFERENCES_INVITE_URL: "https://chat.whatsapp.com/QAPreviewConferences",

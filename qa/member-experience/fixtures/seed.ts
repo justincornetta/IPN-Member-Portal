@@ -201,7 +201,7 @@ export function seedDatabase(): Record<string, Row[]> {
       join_url: zoom, registration_url: null, registration_provider: null, external_event_id: null, requires_verified_ticket: false,
       registration_reminder_enabled: true, thumbnail_url: "/qa-assets/event-lab-qualia.webp",
       chat_platform: "whatsapp", chat_external_url: "https://chat.whatsapp.com/QAPreviewQualiaLab", chat_status: "active",
-      is_recording: false, status: "published", base_registration_count: 86,
+      guest_rsvp_enabled: true, is_recording: false, status: "published", base_registration_count: 86,
     },
     {
       id: uuid("c", 2), slug: "nyc-winter-mixer", title: "NYC winter mixer",
@@ -211,7 +211,7 @@ export function seedDatabase(): Record<string, Row[]> {
       speakers: null, location_label: "Brooklyn, NY", location_details: "Greenpoint Commons, 120 Franklin St, Brooklyn, NY",
       join_url: null, registration_url: null, registration_provider: null, external_event_id: null, requires_verified_ticket: false,
       registration_reminder_enabled: true, thumbnail_url: "/qa-assets/event-nyc-mixer.webp",
-      chat_platform: null, chat_external_url: null, chat_status: null, is_recording: false, status: "published", base_registration_count: 34,
+      chat_platform: null, chat_external_url: null, chat_status: null, guest_rsvp_enabled: true, is_recording: false, status: "published", base_registration_count: 34,
     },
     {
       id: uuid("c", 3), slug: "grad-school-applications-roundtable", title: "Grad school applications roundtable",
