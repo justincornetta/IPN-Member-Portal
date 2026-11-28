@@ -143,18 +143,19 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
         </Link>
       </div>
 
-      <div className="mt-2 grid grid-cols-[8rem_minmax(0,1fr)] gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      {/* One standard cover frame: 16:9 like the Mailchimp covers and the Resources cards, always filled. */}
+      <div className="mt-2 grid grid-cols-[9.5rem_minmax(0,1fr)] gap-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
         <a
           href={href}
           {...externalLinkProps}
-          className="relative aspect-square overflow-hidden rounded-xl bg-plum"
+          className="relative aspect-video self-start overflow-hidden rounded-xl bg-plum ring-1 ring-zinc-200"
         >
-          {resource?.thumbnail_url || resource?.image_url ? (
+          {resource?.image_url || resource?.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={resource.thumbnail_url || resource.image_url || ""}
+              src={resource.image_url || resource.thumbnail_url || ""}
               alt={resource.image_alt || ""}
-              className="h-full w-full object-contain"
+              className="h-full w-full object-cover"
             />
           ) : (
             <span className="flex h-full items-center justify-center px-3 text-center text-base font-semibold text-white">
@@ -168,7 +169,7 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
             {published && <span>{published}</span>}
           </div>
           <a href={href} {...externalLinkProps} className="group mt-3 block">
-            <h3 className="line-clamp-2 text-base font-semibold leading-snug text-zinc-950 group-hover:text-ipn sm:text-lg">
+            <h3 className="line-clamp-3 text-base font-semibold leading-snug text-zinc-950 group-hover:text-ipn sm:line-clamp-2 sm:text-lg">
               {resource?.title ?? "Discover the latest news and insights from IPN"}
             </h3>
           </a>
