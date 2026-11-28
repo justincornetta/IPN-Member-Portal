@@ -46,7 +46,7 @@ export type WhatsNewInput = {
   /** Requests the member sent that were accepted since `since`. */
   acceptedCount: number
   newMemberCount: number
-  portalUpdates: { id: string; date: string; title: string; summary: string; href?: string; cta?: string }[]
+  portalUpdates: { id: string; date: string; title: string; summary: string }[]
 }
 
 const time = (value: string | null | undefined) => {
@@ -174,13 +174,13 @@ function portalSection(input: WhatsNewInput, since: number, now: number): WhatsN
     .filter((update) => time(`${update.date}T12:00:00Z`) > since && time(`${update.date}T00:00:00Z`) <= now)
     .sort((a, b) => b.date.localeCompare(a.date))
   if (!updates.length) return null
-  const linked = updates.find((update) => update.href)
   return {
     key: "portal",
     title: "New portal features",
     count: updates.length,
     summary: joinParts(updates.map((update) => update.title)),
-    more: linked?.href ? { label: linked.cta ?? "Take a look", href: linked.href } : null,
+    // The features live across the portal, so there is no single page to link.
+    more: null,
   }
 }
 

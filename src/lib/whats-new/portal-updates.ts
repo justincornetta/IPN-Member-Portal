@@ -3,7 +3,10 @@
  * Add an entry here in the same pull request as the change, dated the day it
  * ships. Members who have not signed in since see it under New portal features
  * when they open "See updates" on Home.
- * Keep it to changes a member would notice; skip fixes and internal work.
+ *
+ * Only key changes to the member experience belong here, written for members.
+ * Never list admin tools, IPN leadership-only features, analytics, internal
+ * work or small fixes.
  */
 export type PortalUpdate = {
   id: string
@@ -11,9 +14,6 @@ export type PortalUpdate = {
   date: string
   title: string
   summary: string
-  /** Where to see it, when the change has a page of its own. */
-  href?: string
-  cta?: string
 }
 
 export const PORTAL_UPDATES: PortalUpdate[] = [
@@ -22,7 +22,5 @@ export const PORTAL_UPDATES: PortalUpdate[] = [
     date: "2026-11-28",
     title: "A calmer Home and faster event RSVPs",
     summary: "See what's new since your last sign-in right from Home, and RSVP to events in one tap.",
-    href: "/dashboard/events",
-    cta: "See events",
   },
 ]

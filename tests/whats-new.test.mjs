@@ -138,7 +138,7 @@ test("New portal features show what shipped since the last sign-in, and the tota
     resources: [{ resource_type: "newsletter", published_at: days(-2) }],
     newMemberCount: 1,
     portalUpdates: [
-      { id: "u1", date: "2026-11-25", title: "Calendar reminders", summary: "Reminders now arrive a day before.", href: "/dashboard/events", cta: "See events" },
+      { id: "u1", date: "2026-11-25", title: "Calendar reminders", summary: "Reminders now arrive a day before." },
       { id: "u0", date: "2026-10-01", title: "Older change", summary: "Already seen." },
     ],
   })
@@ -147,7 +147,7 @@ test("New portal features show what shipped since the last sign-in, and the tota
     title: "New portal features",
     count: 1,
     summary: "Calendar reminders",
-    more: { label: "See events", href: "/dashboard/events" },
+    more: null,
   })
   assert.deepEqual(digest.sections.map((entry) => entry.key), ["resources", "community", "portal"])
   assert.equal(digest.total, 3)
