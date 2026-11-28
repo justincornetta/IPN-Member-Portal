@@ -1,0 +1,35 @@
+/* Plum stage for the living neuron field on the signed-out pages. */
+.field {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -10;
+  width: 100%;
+  height: 100vh;
+  /* The largest viewport, so phone toolbars sliding away never resize it. */
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 42%, rgba(70, 44, 100, 0.55) 0%, rgba(70, 44, 100, 0) 62%),
+    radial-gradient(160% 120% at 50% 50%, #352247 0%, #2b1a40 48%, #1c1028 100%);
+}
+
+.field canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+
+.field[data-ready] canvas {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field canvas {
+    transition: none;
+  }
+}
