@@ -1,75 +1,104 @@
 .card { container-type: inline-size; }
 .layout { display: grid; }
 .artwork { display: block; min-width: 0; }
-.body { min-width: 0; padding: 1rem; }
-.actions { min-width: 0; border-top: 1px solid #f4f4f5; padding: 1rem; }
+.body { min-width: 0; padding: 1.125rem 1.25rem 1rem; }
+.actions { min-width: 0; border-top: 1px solid var(--color-zinc-100); padding: 1rem 1.25rem 1.25rem; }
 
 /* Only use the horizontal composition when the card itself has enough room.
    Narrow pages (including member detail) stack rather than squeezing text. */
-@container (min-width: 68rem) {
+@container (min-width: 60rem) {
   .flush .layout {
-    grid-template-columns: 28rem minmax(0, 1fr) 12.5rem;
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr) 15rem;
     align-items: stretch;
   }
-  .flush .artwork { align-self: start; }
-  .flush .body { align-self: center; padding-block: .75rem; }
+  .flush .artwork { align-self: center; padding: .75rem 0 .75rem .75rem; }
+  .flush .artwork > * { border-radius: .75rem; }
+  .flush .body { align-self: center; padding: 1rem 1.5rem; }
   .flush .body h2, .flush .body h3 {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    font-size: 1.25rem;
-    line-height: 1.5rem;
   }
   .flush .summary {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    line-height: 1.25rem;
   }
-  .flush .metadata { margin-top: .5rem; }
-  .flush .metadata p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .flush .metadata { margin-top: .75rem; flex-direction: row; flex-wrap: wrap; column-gap: 1.25rem; }
+  .flush .metadata p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .flush .actions {
     border-top: 0;
-    border-left: 1px solid #f4f4f5;
+    border-left: 1px solid var(--color-zinc-100);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    font-size: .75rem;
+    padding: 1.25rem;
   }
-  .flush .actions:not(.eventActions) button, .flush .actions:not(.eventActions) a { min-height: 2.5rem; }
+  .flush .actions:not(.eventActions) button, .flush .actions:not(.eventActions) a { min-height: 2.75rem; }
+  .featured.flush .layout { grid-template-columns: minmax(20rem, 28rem) minmax(0, 1fr) 15rem; }
+}
+
+/* Phones and narrow cards: the two main buttons sit side by side. */
+@container (max-width: 59.99rem) {
+  .actionControls { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
 /* Event action panel only: one clear status, aligned controls, quiet utilities. */
 .eventActions { display: flex; flex-direction: column; gap: .75rem; }
-.statusLine { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .5rem; }
-.actionStatus { font-size: .75rem; line-height: 1.125rem; color: #71717a; }
-.registeredStatus { display: inline-flex; align-items: center; gap: .375rem; font-size: .75rem; font-weight: 600; line-height: 1.125rem; color: #176b5b; }
-.attendanceCount { font-size: .6875rem; line-height: 1rem; color: #71717a; }
+.statusLine { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .375rem .75rem; }
+.actionStatus { font-size: .875rem; line-height: 1.35rem; color: var(--color-zinc-600); }
+.registeredStatus { display: inline-flex; align-items: center; gap: .375rem; border-radius: 999px; background: #e9f7ef; padding: .25rem .625rem .25rem .5rem; font-size: .8125rem; font-weight: 600; line-height: 1.125rem; color: #17633a; }
+.attendanceCount { display: inline-flex; align-items: center; gap: .3rem; font-size: .8125rem; font-weight: 500; line-height: 1rem; color: var(--color-zinc-600); }
 .actionControls { display: grid; gap: .5rem; }
 .joinAction { display: grid; gap: .375rem; }
 .primaryButton, .calendarButton {
   display: inline-flex; width: 100%; min-height: 2.75rem;
   align-items: center; justify-content: center; border-radius: .5rem;
-  padding: .625rem .75rem; font-size: .75rem; font-weight: 600;
-  line-height: 1.125rem; text-align: center; transition: background-color .15s, border-color .15s;
+  padding: .625rem .875rem; font-size: .9375rem; font-weight: 600;
+  line-height: 1.2; text-align: center;
+  transition: background-color .15s, border-color .15s, color .15s, transform .1s;
 }
-.primaryButton { border: 1px solid var(--color-ipn); background: var(--color-ipn); color: #fff; }
+.primaryButton:active:not(:disabled), .calendarButton:active:not(:disabled) { transform: scale(.97); }
+.primaryButton { border: 1px solid var(--color-ipn); background: var(--color-ipn); color: #fff; box-shadow: 0 1px 2px rgb(43 26 64 / .12); }
 .primaryButton:hover { border-color: var(--color-ipn-dark); background: var(--color-ipn-dark); }
-.primaryButton:disabled { border-color: #e4e4e7; background: #f4f4f5; color: #a1a1aa; cursor: not-allowed; }
-.calendarButton { border: 1px solid #e4e4e7; background: #fff; color: #52525b; }
-.calendarButton:hover { border-color: #b7a7d4; background: #faf8ff; }
-.primaryButton:focus-visible, .calendarButton:focus-visible, .quietAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 3px; }
-.availabilityNote { font-size: .75rem; line-height: 1rem; color: #71717a; text-align: center; }
-.secondaryActions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .5rem; }
-.quietAction { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; padding: .25rem 0; font-size: .75rem; font-weight: 500; line-height: 1rem; color: var(--color-ipn); background: transparent; border: 0; border-radius: .25rem; }
+.primaryButton:disabled { border-color: var(--color-zinc-200); background: var(--color-zinc-100); color: var(--color-zinc-500); box-shadow: none; cursor: not-allowed; }
+.calendarButton { border: 1px solid #d9c8ea; background: #fff; color: var(--color-ipn); }
+.calendarButton:hover { border-color: var(--color-ipn); background: #faf6fd; color: var(--color-ipn); }
+.primaryButton:focus-visible, .calendarButton:focus-visible, .quietAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
+.availabilityNote { font-size: .8125rem; line-height: 1.1rem; color: var(--color-zinc-500); text-align: center; }
+.secondaryActions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
+.quietAction { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; padding: .25rem 0; font-size: .875rem; font-weight: 600; line-height: 1.1rem; color: var(--color-ipn); background: transparent; border: 0; border-radius: .25rem; }
 .quietAction:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cancelAction { color: #71717a; }
-.cancelAction:hover { color: #b91c1c; }
-.unavailableChat { font-size: .6875rem; line-height: 1rem; color: #71717a; }
-.cancelConfirmation { border-top: 1px solid #e4e4e7; padding-top: .75rem; }
-@container (min-width: 68rem) {
-  .flush .eventActions { padding: .75rem; gap: .375rem; }
-  .flush .eventActions .quietAction { min-height: 2rem; }
+.cancelAction { font-weight: 500; color: var(--color-zinc-500); }
+.cancelAction:hover { color: #b42318; }
+.unavailableChat { font-size: .8125rem; line-height: 1rem; color: var(--color-zinc-500); }
+.cancelConfirmation { border-top: 1px solid var(--color-zinc-200); padding-top: .75rem; }
+@container (min-width: 60rem) {
+  .flush .eventActions { gap: .625rem; }
+  .flush .actionControls { grid-template-columns: 1fr; }
+  .flush .eventActions .quietAction { min-height: 2.25rem; }
+}
+
+/* Event page: story on the left, a sticky RSVP panel on the right. On phones
+   the panel follows the title so RSVP is reachable without scrolling far. */
+.detail {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-areas: "hero" "actions" "content";
+}
+.detailHero { grid-area: hero; min-width: 0; }
+.detailActions { grid-area: actions; min-width: 0; }
+.detailContent { grid-area: content; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
+.detail .actionControls { grid-template-columns: 1fr; }
+@media (min-width: 1024px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-areas: "hero actions" "content actions";
+    grid-template-rows: auto 1fr;
+    column-gap: 2rem;
+    align-items: start;
+  }
+  .detailActions { position: sticky; top: 1.5rem; }
 }

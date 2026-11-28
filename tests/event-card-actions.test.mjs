@@ -18,6 +18,8 @@ const dependencies = {
   "@/components/events/EventArtwork": ({ src }) => React.createElement("img", { src, alt: "" }),
   "@/components/events/AddToCalendarButton": ({ className }) => React.createElement("button", { className, type: "button" }, "Add to Calendar"),
   "@/components/events/EventDateTime": () => React.createElement("span", null, "Example event date"),
+  "@/components/events/EventDateTile": () => React.createElement("span", null, "Example date tile"),
+  "@/components/ui/Dialog": ({ open, children }) => open ? React.createElement("div", { role: "dialog" }, children) : null,
   "@/components/events/ExternalRegistrationAction": ({ url, className }) => React.createElement("a", { href: url, className }, "Register on Eventbrite"),
   "@/components/whatsapp/WhatsAppHandoffAction": ({ label, className }) => React.createElement("button", { className, type: "button" }, label),
   "@/lib/events/actions": { registerForEvent: async () => { throw Error("Not called in render tests") }, unregisterFromEvent: async () => { throw Error("Not called in render tests") } },
@@ -36,8 +38,8 @@ const event = {
   registration_count: 0, is_registered: true, join_url: "https://example.test/join", requires_verified_ticket: false, has_verified_ticket: false,
   registration_url: null, registration_provider: null, chat_platform: null, chat_status: null, chat_external_url: null,
 }
-function render(overrides = {}, variant = "full") {
-  return renderToStaticMarkup(React.createElement(EventCard, { event: { ...event, ...overrides }, variant }))
+function render(overrides = {}, variant = "full", children) {
+  return renderToStaticMarkup(React.createElement(EventCard, { event: { ...event, ...overrides }, variant }, children))
 }
 function joinButton(html) { return html.match(/<button[^>]*>Join event<\/button>/)?.[0] }
 
@@ -85,4 +87,25 @@ test("external ticket access keeps the provider registration path and no portal 
   assert.match(html, /Register on Eventbrite/)
   assert.match(html, /same email/)
   assert.doesNotMatch(html, />RSVP<\/button>|Join event<\/button>/)
+})
+test("unregistered cards say what an RSVP gets you instead of a negative status", () => {
+  const online = render({ is_registered: false })
+  assert.match(online, /RSVP to get reminders and the join link\./)
+  assert.doesNotMatch(online, /Not registered/)
+  const inPerson = render({ is_registered: false, join_url: null, location_label: "Brooklyn, NY" })
+  assert.match(inPerson, /RSVP to save your spot and get reminders\./)
+  assert.match(render({ is_registered: false, registration_count: 24 }), /20\+ going/)
+})
+test("the event page variant leads with the title, facts and one RSVP panel beside the story", () => {
+  const html = render({ is_registered: false }, "detail", React.createElement("section", null, "About this event"))
+  assert.match(html, /<h1[^>]*>IPN Member Office Hours<\/h1>/)
+  assert.match(html, /aria-label="Your RSVP"/)
+  assert.equal(html.match(/>RSVP<\/button>/g)?.length, 1)
+  assert.ok(html.indexOf("Your RSVP") < html.indexOf("About this event"))
+  assert.match(html, /<dt[^>]*>When<\/dt>/)
+})
+test("the Home spotlight keeps one-tap RSVP on the card", () => {
+  const html = render({ is_registered: false }, "featured")
+  assert.match(html, />RSVP<\/button>/)
+  assert.doesNotMatch(html, /View event/)
 })
