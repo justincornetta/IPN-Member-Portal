@@ -2,6 +2,8 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { buildWhatsNew, updatesLine } from "../src/lib/whats-new/digest.ts"
+import { loadPortalUpdates, memberUpdateFromPullRequest } from "../src/lib/whats-new/member-update-prs.ts"
+import { PORTAL_UPDATES } from "../src/lib/whats-new/portal-updates.ts"
 import { readWhatsNewVisit, resolveWhatsNewSince, whatsNewVisitValue, WHATS_NEW_FIRST_VISIT_DAYS, WHATS_NEW_MAX_DAYS } from "../src/lib/whats-new/since.ts"
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
@@ -172,4 +174,51 @@ test("conference saves remember when each meetup and discount first appeared", (
   const actions = read("src/lib/admin/conference-actions.ts")
   assert.match(actions, /addedAt: meetup\.id && existingMeetupAdded\.has\(meetup\.id\)/)
   assert.match(actions, /addedAt: discount\.id && existingDiscountAdded\.has\(discount\.id\)/)
+})
+
+test("New portal features come from member-update PRs, using the member-facing line and never the raw title", () => {
+  const pr = (number, body, merged_at = days(-1)) => ({ number, title: "Media requests: TBD dates", body, pull_request: { merged_at } })
+  assert.deepEqual(
+    memberUpdateFromPullRequest(pr(12, "<!-- note -->\nWhy: internal\n\nMember update: Add events to your calendar in one tap\nMember summary: Confirmations lead with calendar buttons.")),
+    { id: "pr-12", date: days(-1), title: "Add events to your calendar in one tap", summary: "Confirmations lead with calendar buttons." },
+  )
+  assert.equal(memberUpdateFromPullRequest(pr(13, "No member line here")), null)
+  assert.equal(memberUpdateFromPullRequest(pr(14, "Member update: Not merged", null)), null)
+
+  // A merged PR counts from its merge time; the hand-kept list still counts by day.
+  const digest = buildWhatsNew({
+    ...empty,
+    portalUpdates: [
+      { id: "pr-12", date: days(-1), title: "Calendar in one tap", summary: "" },
+      { id: "pr-9", date: days(-7), title: "Before the last visit", summary: "" },
+      { id: "hand", date: "2026-11-27", title: "Calendar in one tap", summary: "" },
+    ],
+  })
+  assert.deepEqual(section(digest, "portal"), { key: "portal", title: "New portal features", count: 1, summary: "Calendar in one tap", more: null })
+})
+
+test("Portal updates fall back to the hand-kept list without a token or when GitHub fails", async () => {
+  const saved = { token: process.env.GITHUB_MEMBER_UPDATES_TOKEN, fetch: globalThis.fetch }
+  try {
+    delete process.env.GITHUB_MEMBER_UPDATES_TOKEN
+    assert.deepEqual(await loadPortalUpdates(), PORTAL_UPDATES)
+
+    process.env.GITHUB_MEMBER_UPDATES_TOKEN = "test-token"
+    let url = ""
+    globalThis.fetch = async (input) => {
+      url = String(input)
+      return new Response(JSON.stringify({ items: [{ number: 7, body: "Member update: Faster RSVPs", pull_request: { merged_at: days(-1) } }] }))
+    }
+    const updates = await loadPortalUpdates()
+    assert.match(decodeURIComponent(url), /is:merged label:member-update/)
+    assert.deepEqual(updates[0], { id: "pr-7", date: days(-1), title: "Faster RSVPs", summary: "" })
+    assert.equal(updates.length, PORTAL_UPDATES.length + 1)
+
+    globalThis.fetch = async () => new Response("nope", { status: 500 })
+    assert.deepEqual(await loadPortalUpdates(), PORTAL_UPDATES)
+  } finally {
+    if (saved.token === undefined) delete process.env.GITHUB_MEMBER_UPDATES_TOKEN
+    else process.env.GITHUB_MEMBER_UPDATES_TOKEN = saved.token
+    globalThis.fetch = saved.fetch
+  }
 })

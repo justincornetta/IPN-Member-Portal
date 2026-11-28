@@ -1,11 +1,11 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js"
 import { buildWhatsNew, type WhatsNewInput } from "./digest"
-import { PORTAL_UPDATES } from "./portal-updates"
+import { loadPortalUpdates } from "./member-update-prs"
 
 /** Counts everything that changed since `since`, per category. */
 export async function loadWhatsNew(supabase: SupabaseClient, user: User, since: string) {
   const now = new Date().toISOString()
-  const [events, recordings, conferences, resources, requests, accepted, newMembers] = await Promise.all([
+  const [events, recordings, conferences, resources, requests, accepted, newMembers, portalUpdates] = await Promise.all([
     supabase
       .from("events")
       .select("starts_at, created_at")
@@ -46,6 +46,7 @@ export async function loadWhatsNew(supabase: SupabaseClient, user: User, since: 
       .eq("is_discoverable", true)
       .neq("id", user.id)
       .gt("created_at", since),
+    loadPortalUpdates(),
   ])
 
   return buildWhatsNew({
@@ -58,6 +59,6 @@ export async function loadWhatsNew(supabase: SupabaseClient, user: User, since: 
     requests: (requests.data ?? []) as WhatsNewInput["requests"],
     acceptedCount: accepted.count ?? 0,
     newMemberCount: newMembers.count ?? 0,
-    portalUpdates: PORTAL_UPDATES,
+    portalUpdates,
   })
 }

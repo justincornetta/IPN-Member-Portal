@@ -169,10 +169,20 @@ function communitySection(input: WhatsNewInput, since: number): WhatsNewSection 
   }
 }
 
+/** A bare day counts from midday UTC, so it reads as "that day" everywhere. */
+const shippedAt = (date: string) => time(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00Z` : date)
+
 function portalSection(input: WhatsNewInput, since: number, now: number): WhatsNewSection | null {
+  const seen = new Set<string>()
   const updates = input.portalUpdates
-    .filter((update) => time(`${update.date}T12:00:00Z`) > since && time(`${update.date}T00:00:00Z`) <= now)
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .filter((update) => shippedAt(update.date) > since && time(update.date.length === 10 ? `${update.date}T00:00:00Z` : update.date) <= now)
+    .sort((a, b) => shippedAt(b.date) - shippedAt(a.date))
+    .filter((update) => {
+      const key = update.title.trim().toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
   if (!updates.length) return null
   return {
     key: "portal",

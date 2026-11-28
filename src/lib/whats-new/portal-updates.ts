@@ -1,7 +1,8 @@
 /**
  * Material changes to the Member Portal that members should hear about.
- * Add an entry here in the same pull request as the change, dated the day it
- * ships. Members who have not signed in since see it under New portal features
+ * Most come from merged pull requests labeled `member-update` (see
+ * member-update-prs.ts). Use this list only for a change without such a PR,
+ * dated the day it ships. Members who have not signed in since see it under New portal features
  * when they open "See updates" on Home.
  *
  * Only key changes to the member experience belong here, written for members.
@@ -10,7 +11,7 @@
  */
 export type PortalUpdate = {
   id: string
-  /** The day it shipped, YYYY-MM-DD. */
+  /** When it shipped: YYYY-MM-DD, or a full ISO time for merged PRs. */
   date: string
   title: string
   summary: string
