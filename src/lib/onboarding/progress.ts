@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+/**
+ * Auth user_metadata key that also remembers the "You're all set" card was
+ * seen, so it shows once per member even when the onboarding table can't be
+ * read or written (an older schema, or a failed write). Set once, never cleared.
+ */
+export const GETTING_STARTED_SEEN_KEY = "getting_started_seen_at"
+
 export type OnboardingStep =
   | "welcome"
   | "profile"

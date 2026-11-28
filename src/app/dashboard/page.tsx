@@ -22,7 +22,7 @@ import {
   withNewsletterCoverImage,
 } from "@/lib/resources/newsletters"
 import { STUDENT_BACKGROUNDS } from "@/lib/constants/registration"
-import type { OnboardingProgress } from "@/lib/onboarding/progress"
+import { GETTING_STARTED_SEEN_KEY, type OnboardingProgress } from "@/lib/onboarding/progress"
 import { activationSummary, isProfileMilestoneComplete } from "./activation-model"
 import UpcomingEventsCarousel from "./UpcomingEventsCarousel"
 import ActivationChecklist from "./ActivationChecklist"
@@ -341,7 +341,18 @@ export default async function DashboardPage() {
   ])
 
   const profile = profileResult.data as MemberProfile | null
-  const onboardingProgress = onboardingResult.data as OnboardingProgress | null
+  const storedOnboardingProgress = onboardingResult.data as OnboardingProgress | null
+  // "You're all set" shows once: either the onboarding row or the account
+  // itself remembers that the member has seen it.
+  const accountSuccessSeenAt = typeof user!.user_metadata?.[GETTING_STARTED_SEEN_KEY] === "string"
+    ? (user!.user_metadata[GETTING_STARTED_SEEN_KEY] as string)
+    : null
+  const onboardingProgress: OnboardingProgress | null = storedOnboardingProgress
+    ? {
+        ...storedOnboardingProgress,
+        getting_started_success_seen_at: storedOnboardingProgress.getting_started_success_seen_at ?? accountSuccessSeenAt,
+      }
+    : null
   const profileCompletion = getProfileCompletion({
     avatarUrl: profile?.avatar_url ?? null,
     bio: profile?.bio ?? "",

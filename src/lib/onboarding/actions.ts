@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
+import { GETTING_STARTED_SEEN_KEY } from "@/lib/onboarding/progress"
 import {
   advanceOnboardingFlow,
   isOnboardingStep,
@@ -66,6 +67,11 @@ export async function markGettingStartedSuccessSeen(): Promise<{
   if (!user) return { error: "Not authenticated" }
 
   const now = new Date().toISOString()
+  const accountSeen = user.user_metadata?.[GETTING_STARTED_SEEN_KEY]
+    ? { error: null }
+    : await supabase.auth.updateUser({ data: { [GETTING_STARTED_SEEN_KEY]: now } })
+  if (accountSeen.error) console.error("[onboarding] failed to remember Getting Started on the account:", accountSeen.error.message)
+  const savedOnAccount = !accountSeen.error
   const { data: existing, error: readError } = await supabase
     .from("member_onboarding_progress")
     .select("getting_started_completed_at, getting_started_success_seen_at")
@@ -76,10 +82,10 @@ export async function markGettingStartedSuccessSeen(): Promise<{
     if (
       isMissingOnboardingColumn(readError)
     ) {
-      return { fallback: true }
+      return savedOnAccount ? {} : { fallback: true }
     }
     console.error("[onboarding] failed to read Getting Started completion:", readError.message)
-    return { error: "Could not save Getting Started completion" }
+    return savedOnAccount ? {} : { error: "Could not save Getting Started completion" }
   }
 
   const { error } = await supabase
@@ -96,7 +102,7 @@ export async function markGettingStartedSuccessSeen(): Promise<{
 
   if (error) {
     console.error("[onboarding] failed to retire Getting Started:", error.message)
-    return { error: "Could not save Getting Started completion" }
+    if (!savedOnAccount) return { error: "Could not save Getting Started completion" }
   }
 
   revalidatePath("/dashboard")
