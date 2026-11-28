@@ -83,7 +83,7 @@ export default function Home() {
           <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto">
             <Link
               href="/register"
-              className="flex min-h-11 items-center justify-center rounded-lg bg-ipn px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-ipn-dark"
+              className="btn btn-primary btn-lg flex items-center justify-center"
             >
               Create account
             </Link>

@@ -94,7 +94,7 @@ export default async function PublicEventPage({ params }: Props) {
             {user ? (
               <Link
                 href={`/dashboard/events/${slug}`}
-                className="rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn/90"
+                className="btn btn-primary"
               >
                 Open in portal →
               </Link>
@@ -103,7 +103,7 @@ export default async function PublicEventPage({ params }: Props) {
                 <Link href={`/login?next=/events/${slug}`} className="text-sm text-zinc-500 transition hover:text-zinc-800">
                   Sign in
                 </Link>
-                <Link href={`/register?next=/events/${slug}`} className="rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn/90">
+                <Link href={`/register?next=/events/${slug}`} className="btn btn-primary">
                   Join IPN
                 </Link>
               </>
@@ -153,7 +153,7 @@ export default async function PublicEventPage({ params }: Props) {
               </div>
               <Link
                 href={`/dashboard/events/${slug}`}
-                className="flex-shrink-0 rounded-lg bg-ipn px-5 py-2.5 text-sm font-medium text-white transition hover:bg-ipn/90"
+                className="btn btn-primary flex-shrink-0"
               >
                 Open in portal →
               </Link>
@@ -173,7 +173,7 @@ export default async function PublicEventPage({ params }: Props) {
                 </Link>
                 <Link
                   href={`/register?next=/events/${slug}`}
-                  className="inline-flex flex-1 items-center justify-center rounded-lg bg-ipn px-4 py-2.5 text-center text-sm font-medium text-white transition hover:bg-ipn/90 sm:flex-none"
+                  className="btn btn-primary inline-flex flex-1 items-center justify-center text-center sm:flex-none"
                 >
                   Join IPN (it&apos;s free)
                 </Link>

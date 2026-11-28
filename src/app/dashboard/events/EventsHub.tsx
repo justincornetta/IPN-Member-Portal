@@ -384,7 +384,7 @@ export default function EventsHub({
                 <button
                   type="button"
                   onClick={() => setVisibleRecordingCount((count) => count + 3)}
-                  className="min-h-11 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm transition hover:border-ipn/30 hover:text-ipn"
+                  className="btn btn-secondary"
                 >
                   Show more recordings
                 </button>

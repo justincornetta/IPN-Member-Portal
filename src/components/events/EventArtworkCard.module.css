@@ -55,21 +55,25 @@
 .joinAction { display: grid; gap: .375rem; }
 .primaryButton, .calendarButton {
   display: inline-flex; width: 100%; min-height: 2.75rem;
-  align-items: center; justify-content: center; border-radius: .5rem;
+  align-items: center; justify-content: center; border-radius: var(--btn-radius);
   padding: .625rem .875rem; font-size: .9375rem; font-weight: 600;
   line-height: 1.2; text-align: center;
-  transition: background-color .15s, border-color .15s, color .15s, transform .1s;
+  transition: transform 180ms var(--btn-ease), box-shadow 180ms var(--btn-ease), border-color 180ms ease, color 180ms ease, filter 180ms ease;
 }
-.primaryButton:active:not(:disabled), .calendarButton:active:not(:disabled) { transform: scale(.97); }
-.primaryButton { border: 1px solid var(--color-ipn); background: var(--color-ipn); color: #fff; box-shadow: 0 1px 2px rgb(43 26 64 / .12); }
-.primaryButton:hover { border-color: var(--color-ipn-dark); background: var(--color-ipn-dark); }
+.primaryButton:hover:not(:disabled), .calendarButton:hover:not(:disabled) { transform: translateY(-1px); }
+.primaryButton:active:not(:disabled), .calendarButton:active:not(:disabled) { transform: translateY(0) scale(.985); transition-duration: 80ms; }
+.primaryButton { border: 1px solid var(--btn-primary-border); background: var(--btn-primary-fill); color: #fff; box-shadow: var(--btn-primary-shadow); }
+.primaryButton:hover:not(:disabled) { filter: brightness(1.07) saturate(1.04); box-shadow: var(--btn-primary-shadow-hover); }
 .primaryButton:disabled { border-color: var(--color-zinc-200); background: var(--color-zinc-100); color: var(--color-zinc-500); box-shadow: none; cursor: not-allowed; }
-.calendarButton { border: 1px solid #d9c8ea; background: #fff; color: var(--color-ipn); }
-.calendarButton:hover { border-color: var(--color-ipn); background: #faf6fd; color: var(--color-ipn); }
+.calendarButton { border: 1px solid var(--btn-secondary-border); background: #fff; color: var(--btn-secondary-ink); box-shadow: var(--btn-secondary-shadow); }
+.calendarButton:hover:not(:disabled) { border-color: var(--btn-secondary-border-hover); color: var(--color-ipn); box-shadow: var(--btn-secondary-shadow-hover); }
+@media (prefers-reduced-motion: reduce) {
+  .primaryButton, .calendarButton, .primaryButton:hover, .calendarButton:hover { transform: none !important; }
+}
 .primaryButton:focus-visible, .calendarButton:focus-visible, .quietAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
 .availabilityNote { font-size: .8125rem; line-height: 1.1rem; color: var(--color-zinc-500); text-align: center; }
 .secondaryActions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
-.quietAction { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; padding: .25rem 0; font-size: .875rem; font-weight: 600; line-height: 1.1rem; color: var(--color-ipn); background: transparent; border: 0; border-radius: .25rem; }
+.quietAction { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; padding: .25rem 0; font-size: .875rem; font-weight: 600; line-height: 1.1rem; color: var(--color-ipn); background: transparent; border: 0; border-radius: .25rem; transition: color 150ms ease; }
 .quietAction:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cancelAction { font-weight: 500; color: var(--color-zinc-500); }
 .cancelAction:hover { color: #b42318; }

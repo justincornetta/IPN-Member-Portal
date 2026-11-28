@@ -481,7 +481,7 @@ function RecordingDetail({ event }: { event: EventRecord }) {
             data-analytics-event="curated_click"
             data-analytics-id={`watch-recording-${event.slug}`}
             data-analytics-label="Watch recording"
-            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
+            className="btn btn-primary mt-6 inline-flex items-center gap-2"
           >
             Watch recording
             <ExternalLinkIcon />

@@ -88,7 +88,7 @@ function LoginCard() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark disabled:opacity-50"
+            className="btn btn-primary mt-1 flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
               <>

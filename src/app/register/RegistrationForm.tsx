@@ -727,7 +727,7 @@ function RegisterPageContent({initial, eventPath}: RegistrationProps) {
             <button
               type="button"
               onClick={next}
-              className="min-h-11 rounded-lg bg-ipn px-5 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
+              className="btn btn-primary"
             >
               Next
             </button>
@@ -736,7 +736,7 @@ function RegisterPageContent({initial, eventPath}: RegistrationProps) {
               type="button"
               onClick={submit}
               disabled={loading}
-              className="min-h-11 rounded-lg bg-ipn px-5 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark disabled:opacity-50"
+              className="btn btn-primary disabled:opacity-50"
             >
               {loading ? "Creating account…" : "Create account"}
             </button>

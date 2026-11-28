@@ -56,7 +56,7 @@ export default function PastConferenceCard({
 
       <div className="mt-4 pt-4">
         {conference.drive_folder_url && preview ? (
-          <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 sm:min-h-0">
+          <span className="btn btn-secondary btn-sm inline-flex items-center gap-2">
             View & share photos
             <ExternalLinkIcon />
           </span>
@@ -65,7 +65,7 @@ export default function PastConferenceCard({
             href={conference.drive_folder_url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition hover:border-ipn/30 hover:text-ipn sm:min-h-0"
+            className="btn btn-secondary btn-sm inline-flex items-center gap-2"
           >
             View & share photos
             <ExternalLinkIcon />
@@ -73,7 +73,7 @@ export default function PastConferenceCard({
         ) : conference.slug && !preview ? (
           <Link
             href={`/dashboard/conferences/${conference.slug}`}
-            className="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition hover:border-ipn/30 hover:text-ipn sm:min-h-0"
+            className="btn btn-secondary btn-sm inline-flex items-center"
           >
             View conference details
           </Link>

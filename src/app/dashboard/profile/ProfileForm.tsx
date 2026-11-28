@@ -554,7 +554,7 @@ function AccountField({ label, value, onEmailChange }: { label: string; value: s
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="min-h-11 cursor-pointer self-end rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn/90 disabled:opacity-50"
+            className="btn btn-primary self-end disabled:opacity-50"
           >
             {saving ? "Saving…" : `Update ${label.toLowerCase()}`}
           </button>
@@ -795,7 +795,7 @@ function TagPickerModal({
           <button
             type="button"
             onClick={() => { onChange(local); onClose() }}
-            className="w-full rounded-lg bg-ipn py-2.5 text-sm font-medium text-white transition hover:bg-ipn-dark"
+            className="btn btn-primary w-full"
           >
             Done
           </button>
@@ -1424,7 +1424,7 @@ export default function ProfileForm({
             <button
               type="button"
               onClick={() => setTagPickerOpen(true)}
-              className="min-h-11 self-start rounded-lg border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50"
+              className="btn btn-secondary btn-sm self-start"
             >
               {data.interest_tags.length > 0 ? "Edit interests" : "Add interests"}
             </button>
@@ -1879,7 +1879,7 @@ export default function ProfileForm({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="min-h-11 rounded-lg bg-ipn px-6 py-2.5 text-sm font-medium text-white transition hover:bg-ipn-dark disabled:opacity-50 sm:min-h-0"
+          className="btn btn-primary disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save changes"}
         </button>
@@ -1955,7 +1955,7 @@ export default function ProfileForm({
                 <button
                   type="button"
                   onClick={handleCropConfirm}
-                  className="min-h-11 flex-1 rounded-lg bg-ipn px-3 py-2.5 text-sm font-medium text-white transition hover:bg-ipn/90"
+                  className="btn btn-primary flex-1"
                 >
                   Save photo
                 </button>

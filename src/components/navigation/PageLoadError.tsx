@@ -16,7 +16,7 @@ export default function PageLoadError({ title, reset }: { title: string; reset?:
       <div role="alert" className="mt-5 rounded-xl border border-zinc-200 bg-white p-5">
         <p className="font-medium text-zinc-900">We couldn’t load this page.</p>
         <p className="mt-2 text-sm text-zinc-600">Please try again. You can also open another page from the navigation.</p>
-        <button type="button" onClick={retry} disabled={pending} className="mt-4 min-h-11 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white hover:bg-ipn/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn">{pending ? "Trying again…" : "Try again"}</button>
+        <button type="button" onClick={retry} disabled={pending} className="btn btn-primary mt-4">{pending ? "Trying again…" : "Try again"}</button>
       </div>
     </section>
   )

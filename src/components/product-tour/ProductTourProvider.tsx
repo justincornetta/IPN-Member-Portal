@@ -364,7 +364,7 @@ export function ProductTourProvider({
                 <button
                   type="button"
                   onClick={() => progress.stepIndex === PRODUCT_TOUR_STEPS.length - 1 ? complete() : move(1)}
-                  className="min-h-11 min-w-11 rounded-lg bg-ipn px-4 text-sm font-semibold text-white hover:bg-ipn-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
+                  className="btn btn-primary min-h-11 min-w-11"
                 >
                   {progress.stepIndex === PRODUCT_TOUR_STEPS.length - 1 ? "Finish" : "Next"}
                 </button>

@@ -112,7 +112,7 @@ function ConfirmRemoveModal({
         <p className="mt-2 text-sm text-zinc-500">{body}</p>
         <div className="mt-5 flex gap-3">
           <button type="button" onClick={onCancel}
-            className="min-h-11 flex-1 rounded-lg border border-zinc-200 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50">
+            className="btn btn-secondary flex-1">
             Never mind
           </button>
           <button
@@ -394,7 +394,7 @@ export default function MemberProfileModal({
               data-analytics-event="curated_click"
               data-analytics-id={`connection-cancel-start-${member.id}`}
               data-analytics-label="Cancel connection request"
-              className="min-h-11 rounded-lg border border-zinc-200 bg-transparent px-4 py-2 text-sm font-medium text-zinc-600 transition hover:border-red-200 hover:text-red-600"
+              className="btn btn-secondary hover:border-red-200 hover:text-red-600"
             >
               Cancel request
             </button>
@@ -452,7 +452,7 @@ export default function MemberProfileModal({
                   data-analytics-event="curated_click"
                   data-analytics-id={`connection-accept-${member.id}`}
                   data-analytics-label="Accept connection request"
-                  className="min-h-11 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn/90"
+                  className="btn btn-primary"
                 >
                   Accept Request
                 </button>
@@ -467,7 +467,7 @@ export default function MemberProfileModal({
                 data-analytics-event="curated_click"
                 data-analytics-id={`connection-request-${member.id}`}
                 data-analytics-label="Send connection request"
-                className="min-h-11 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn/90"
+                className="btn btn-primary"
               >
                 Connect
               </button>

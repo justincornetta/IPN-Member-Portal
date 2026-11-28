@@ -46,7 +46,7 @@ function OutgoingCard({
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-shrink-0">
         <button
           onClick={() => onView(addressee, { status: "pending", amRequester: true })}
-          className="min-h-11 rounded-md bg-ipn px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ipn/90"
+          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
         >
           View profile
         </button>
@@ -101,7 +101,7 @@ function ConnectionCard({
       <div className="flex-shrink-0">
         <button
           onClick={() => onView(other, { status: "accepted", amRequester: row.requester_id === userId })}
-          className="min-h-11 rounded-md bg-ipn px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ipn/90"
+          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
         >
           View
         </button>
@@ -139,7 +139,7 @@ function RequestCard({
       <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-shrink-0">
         <button
           onClick={() => onView(requester, { status: "pending", amRequester: false })}
-          className="min-h-11 rounded-md bg-ipn px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ipn/90"
+          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
         >
           View profile
         </button>
@@ -155,7 +155,7 @@ function RequestCard({
             })
           }}
           disabled={isPending}
-          className="min-h-11 rounded-md bg-ipn px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ipn/90"
+          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
         >
           {isPending ? "Accepting…" : "Accept"}
         </button>

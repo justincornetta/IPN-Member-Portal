@@ -144,7 +144,7 @@ export default function ConferenceDetailOverview({
                       {discount.code && <CopyCodeButton code={discount.code} />}
                       {discount.url && (
                         preview ? (
-                          <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 sm:min-h-0">Get discount <ExternalLinkIcon /></span>
+                          <span className="btn btn-primary btn-sm inline-flex items-center gap-2">Get discount <ExternalLinkIcon /></span>
                         ) : (
                           <a href={discount.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">Get discount <ExternalLinkIcon /></a>
                         )
