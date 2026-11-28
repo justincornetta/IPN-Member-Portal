@@ -97,7 +97,7 @@ async function database({latest=true}={}){
  await db.exec(readFileSync(resolve(root,"supabase/migrations/20261103123749_guest_event_rsvp.sql"),"utf8"))
  await db.exec(readFileSync(resolve(root,"supabase/migrations/20261103130712_guest_event_verified_email_permissions.sql"),"utf8"))
  await db.exec(readFileSync(resolve(root,"supabase/migrations/20261103140000_guest_event_slack_claim.sql"),"utf8"))
- if(latest)await db.exec(readFileSync(resolve(root,"supabase/migrations/20261128120000_guest_rsvp_default_and_post_event_emails.sql"),"utf8"))
+ if(latest)await db.exec(readFileSync(resolve(root,"supabase/migrations/20261128193838_guest_rsvp_default_and_post_event_emails.sql"),"utf8"))
  await db.exec("revoke all on auth.users from service_role")
  await db.query("insert into events(id,starts_at,ends_at,status,guest_rsvp_enabled) values($1,now()+interval '3 days',now()+interval '3 days 1 hour','published',true)",[event.id])
  return db
@@ -317,7 +317,7 @@ test("SQL: guest RSVP is on by default, earlier guests get post-event emails, un
  const db=await database({latest:false});try{
   await db.query("insert into events(id,starts_at,ends_at,status) values('44444444-4444-4444-8444-444444444444',now()+interval '2 days',now()+interval '2 days 1 hour','published')")
   const id=await register(db,true)
-  await db.exec(readFileSync(resolve(root,"supabase/migrations/20261128120000_guest_rsvp_default_and_post_event_emails.sql"),"utf8"))
+  await db.exec(readFileSync(resolve(root,"supabase/migrations/20261128193838_guest_rsvp_default_and_post_event_emails.sql"),"utf8"))
   assert.equal((await db.query("select guest_rsvp_enabled from events where id='44444444-4444-4444-8444-444444444444'")).rows[0].guest_rsvp_enabled,true)
   const jobs=Object.fromEntries((await db.query("select kind,status from guest_event_email_deliveries where registration_id=$1",[id])).rows.map(r=>[r.kind,r.status]))
   assert.equal(jobs.post_event_thanks,"pending");assert.equal(jobs.membership_followup,"pending");assert.equal(jobs.membership_invitation,"skipped")

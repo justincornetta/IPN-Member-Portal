@@ -8,7 +8,7 @@
 2. Event-specific sign-in verifies the member and saves the RSVP automatically. Generic login does not enroll anyone. If login succeeds but saving fails, the member stays signed in and can retry.
 3. Guests provide first name, last name and email. Saving queues confirmation and eligible reminders atomically, then shows joining/calendar links. Retries do not duplicate registrations.
 4. **Join IPN free** opens existing four-step registration. A 30-minute tab-local handoff prefills editable name/email without placing personal details in the URL. Membership is optional; the RSVP remains saved independently. Verified email ownership is required before linking guest RSVPs to an account.
-5. Guest RSVP is on by default for every event that can take portal RSVPs (migration `20261128120000`); admins can turn it off per event. The guest form explains the emails below, and follow-ups can be unsubscribed from at any time. Guests are not subscribed to future-event alerts or a newsletter.
+5. Guest RSVP is on by default for every event that can take portal RSVPs (migration `20261128193838`); admins can turn it off per event. The guest form explains the emails below, and follow-ups can be unsubscribed from at any time. Guests are not subscribed to future-event alerts or a newsletter.
 
 ## Email behavior
 
@@ -24,6 +24,11 @@
 The worker runs every ten minutes, so due messages may arrive up to one interval later. Signed management links allow viewing/canceling an RSVP and unsubscribing from follow-ups. Cancellation suppresses remaining event messages; unsubscribing leaves the RSVP and reminders active. Zoom attendance is not stored live, so the thank-you goes to everyone who RSVP'd.
 
 The outbox persists an immutable payload and Resend idempotency key before sending. Leases prevent concurrent delivery; five failed attempts or 23 hours after first attempt require manual review. Converted guests retain their original ledger so member reminders do not double-send. Review uncertain deliveries in Resend before retrying; do not purge their ledger.
+
+## Post-event emails, November 28
+
+- Applied `supabase/migrations/20261128193838_guest_rsvp_default_and_post_event_emails.sql` to project `plgzakxecjlzepzeqiio` (the filename matches its recorded remote version; do not reapply). Guest RSVP now defaults on, the new email kinds and `unsubscribed_at` exist, and `register_guest_event` remains security definer with no anon/authenticated execute.
+- Regenerated `GUEST_EVENT_TOKEN_SECRET` in Netlify Production. There were zero guest registrations at the time, so no existing links were affected.
 
 ## Production preparation completed November 3
 
