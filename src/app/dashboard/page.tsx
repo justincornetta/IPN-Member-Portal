@@ -477,20 +477,20 @@ export default async function DashboardPage() {
     ? {
         href: "/dashboard/whatsapp",
         label: "Join IPN on WhatsApp",
-        message: "IPN members meet day to day on WhatsApp for introductions, event chats and conference plans. Joining takes a minute.",
+        message: "Members meet day to day on WhatsApp. Joining takes a minute.",
         whatsapp: true,
       }
     : !profileMilestoneComplete
       ? {
           href: "/dashboard/profile",
           label: "Finish your profile",
-          message: `Your profile is ${profileCompletion.completedCount} of ${profileCompletion.totalCount} complete. Finish it so members can find and connect with you.`,
+          message: `Your profile is ${profileCompletion.completedCount} of ${profileCompletion.totalCount} complete, so members can find you.`,
           whatsapp: false,
         }
       : {
           href: "/dashboard/events",
           label: "Browse events",
-          message: "Here is what is happening across IPN this week.",
+          message: "Here's what's happening across IPN this week.",
           whatsapp: false,
         }
   const today = new Date()
@@ -504,32 +504,34 @@ export default async function DashboardPage() {
   return (
     <div className="shrink-0 bg-white">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-7 lg:gap-8 lg:px-8">
-        <section className="relative isolate overflow-hidden rounded-3xl bg-plum px-5 py-7 text-white shadow-sm sm:px-8 sm:py-9">
-          <QuietSynapses fiberOpacity={0.5} brightness={0.7} />
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-sm font-medium text-white/75">
-                Here&apos;s your weekly briefing for{" "}
-                <span className="font-semibold text-sun">{briefingDate}.</span>
-              </p>
+        {/* Compact greeting band: one row on desktop so the next event stays above the fold. */}
+        <section className="relative isolate overflow-hidden rounded-2xl bg-plum px-5 py-4 text-white shadow-sm sm:px-6 sm:py-5">
+          <QuietSynapses fiberOpacity={0.45} brightness={0.65} />
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
+            <div className="min-w-0 xl:flex-1">
               <h1
                 data-tour-page="dashboard"
-                className="mt-2 text-3xl font-bold tracking-tight sm:text-[2.5rem] sm:leading-[1.15]"
+                className="text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]"
               >
                 {greetingForDate(today)}, {firstName}
               </h1>
-              <p className="mt-3 text-base leading-7 text-white/85">{nextStep.message}</p>
+              <p className="mt-1 text-sm leading-6 text-white/80">
+                <span className="font-semibold text-sun">{briefingDate}</span>
+                <span aria-hidden="true" className="px-1.5 text-white/40">·</span>
+                {nextStep.message}
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link href={nextStep.href} className="btn btn-sun btn-lg">
-                {nextStep.whatsapp && <WhatsAppIcon className="h-5 w-5" />}
+            {/* Secondary actions first, the one next step last, all on one line on wide screens. */}
+            <div className="flex flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
+              <div className="hidden items-center gap-2 md:flex">
+                <ProductTourLauncher className="btn btn-on-dark" />
+                <InviteFriendsCard id="invite-friends" variant="header" trackOnboardingInvite buttonClassName="btn btn-on-dark" />
+              </div>
+              <Link href={nextStep.href} className="btn btn-sun max-md:w-full">
+                {nextStep.whatsapp && <WhatsAppIcon className="h-[18px] w-[18px]" />}
                 {nextStep.label}
                 {!nextStep.whatsapp && <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />}
               </Link>
-              <div className="hidden flex-wrap items-center gap-2.5 md:flex">
-                <ProductTourLauncher className="btn btn-on-dark btn-lg" />
-                <InviteFriendsCard id="invite-friends" variant="header" trackOnboardingInvite buttonClassName="btn btn-on-dark btn-lg" />
-              </div>
             </div>
           </div>
         </section>
