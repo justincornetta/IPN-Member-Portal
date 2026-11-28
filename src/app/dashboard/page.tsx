@@ -494,7 +494,7 @@ export default async function DashboardPage() {
     <div className="shrink-0 bg-white">
       {/* Full-bleed greeting band: the neuron artwork runs edge to edge across the top of Home. */}
       <section className="relative isolate overflow-hidden bg-plum text-white">
-        <QuietSynapses fiberOpacity={0.62} brightness={0.75} />
+        <QuietSynapses detail="crisp" fiberOpacity={0.7} brightness={0.75} />
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-5 sm:px-7 sm:py-6 md:flex-row md:items-center md:justify-between md:gap-6 lg:px-8">
           <div className="min-w-0 md:flex-1">
             <h1

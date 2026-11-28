@@ -42,6 +42,11 @@ type QuietSynapsesProps = {
   fullWidth?: boolean
   /** Base colour behind the artwork. */
   canvas?: string
+  /**
+   * "crisp" uses the same artwork with local contrast lifted, so fibres read
+   * clearly across short, wide bands instead of fading into the soft glow.
+   */
+  detail?: "soft" | "crisp"
   className?: string
 }
 
@@ -57,6 +62,7 @@ export default function QuietSynapses({
   rate = 20,
   fullWidth = true,
   canvas,
+  detail = "soft",
   className,
 }: QuietSynapsesProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -83,7 +89,7 @@ export default function QuietSynapses({
   return (
     <div ref={ref} aria-hidden="true" className={`${styles.layer} ${className ?? ""}`} data-full-width={fullWidth ? "" : undefined} style={style}>
       {/* eslint-disable-next-line @next/next/no-img-element -- the renderer traces this exact image and needs a plain <img>. */}
-      <img src="/brand/neural/quiet-synapses-full-width.webp" width={1672} height={941} alt="" decoding="async" />
+      <img src={detail === "crisp" ? "/brand/neural/quiet-synapses-crisp.webp" : "/brand/neural/quiet-synapses-full-width.webp"} width={1672} height={941} alt="" decoding="async" />
     </div>
   )
 }
