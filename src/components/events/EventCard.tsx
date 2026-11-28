@@ -24,6 +24,7 @@ import { externalRegistrationStatus } from "@/lib/events/external-registration"
 import { getPortalAnalyticsContext } from "@/lib/portal-analytics/client"
 import type { EventWithRegistration } from "@/lib/events/types"
 import WhatsAppHandoffAction from "@/components/whatsapp/WhatsAppHandoffAction"
+import { EVENT_CHAT_ACTION, PERMANENT_WHATSAPP_CHANNELS, eventWhatsAppChannel } from "@/lib/whatsapp/channels"
 
 type Props = {
   event: EventWithRegistration
@@ -33,12 +34,6 @@ type Props = {
    */
   variant?: "compact" | "full" | "featured" | "detail"
   children?: ReactNode
-}
-
-function hasEventChat(event: EventWithRegistration) {
-  return event.chat_platform === "whatsapp"
-    && event.chat_status === "active"
-    && Boolean(event.chat_external_url)
 }
 
 function isOnlineEvent(event: EventWithRegistration) {
@@ -59,19 +54,18 @@ function Fact({ icon: Icon, label, children }: { icon: ComponentType<SVGProps<SV
   )
 }
 
-/** One sheet after RSVP: confirmation, calendar in one tap, reminders, and the event chat. */
+/** One sheet after RSVP: confirmation, calendar in one tap, reminders, and the IPN chat for this kind of event. */
 function RsvpConfirmation({
   event,
   open,
-  eventChatAvailable,
   onClose,
 }: {
   event: EventWithRegistration
   open: boolean
-  eventChatAvailable: boolean
   onClose: () => void
 }) {
   const titleId = useId()
+  const chat = eventWhatsAppChannel(event)
 
   return (
     <Dialog open={open} onClose={onClose} labelledBy={titleId} hideClose>
@@ -102,22 +96,20 @@ function RsvpConfirmation({
           </span>
         </p>
 
-        {eventChatAvailable && (
-          <div className="flex flex-col gap-3 rounded-xl border border-ipn-rule p-3.5 sm:flex-row sm:items-center">
-            <ChatBubbleLeftRightIcon className="hidden h-6 w-6 flex-none text-ipn sm:block" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-zinc-900">Event chat on WhatsApp</p>
-              <p className="text-sm leading-5 text-zinc-600">Say hi to other attendees and ask questions.</p>
-            </div>
-            <WhatsAppHandoffAction
-              kind="event"
-              slug={event.slug}
-              source="event-rsvp-confirmation"
-              label="Join chat"
-              className="btn btn-secondary btn-sm w-full sm:w-auto"
-            />
+        <div className="flex flex-col gap-3 rounded-xl border border-ipn-rule p-3.5 sm:flex-row sm:items-center">
+          <ChatBubbleLeftRightIcon className="hidden h-6 w-6 flex-none text-ipn sm:block" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-zinc-900">{PERMANENT_WHATSAPP_CHANNELS[chat].label} on WhatsApp</p>
+            <p className="text-sm leading-5 text-zinc-600">Say hi to other members and ask questions before and after.</p>
           </div>
-        )}
+          <WhatsAppHandoffAction
+            kind="permanent"
+            slug={chat}
+            source="event-rsvp-confirmation"
+            label="Join chat"
+            className="btn btn-secondary btn-sm w-full sm:w-auto"
+          />
+        </div>
 
         <button type="button" onClick={onClose} data-autofocus className="btn btn-primary btn-lg btn-block">
           Done
@@ -130,7 +122,6 @@ function RsvpConfirmation({
 export default function EventCard({ event, variant = "full", children }: Props) {
   const [registered, setRegistered] = useState(event.is_registered)
   const [count, setCount] = useState(event.registration_count)
-  const [eventChatAvailable, setEventChatAvailable] = useState(hasEventChat(event))
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [unrsvpConfirming, setUnrsvpConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -140,7 +131,7 @@ export default function EventCard({ event, variant = "full", children }: Props) 
   const isCompact = variant === "compact"
   const isFeatured = variant === "featured"
   const isDetail = variant === "detail"
-  const showEventChat = registered && eventChatAvailable
+  const chat = eventWhatsAppChannel(event)
   const isExternalRegistration = Boolean(event.registration_url)
   const isLockedTicketedEvent =
     event.requires_verified_ticket && !event.has_verified_ticket
@@ -160,7 +151,6 @@ export default function EventCard({ event, variant = "full", children }: Props) 
       }
 
       if (!registered) setCount((current) => current + 1)
-      if (result.eventChatAvailable !== undefined) setEventChatAvailable(result.eventChatAvailable)
       setRegistered(true)
       setConfirmOpen(true)
     })
@@ -286,15 +276,13 @@ export default function EventCard({ event, variant = "full", children }: Props) 
             <AddToCalendarButton event={event} compact className={styles.calendarButton} />
           </div>
           <div className={styles.secondaryActions}>
-            {showEventChat ? (
-              <WhatsAppHandoffAction
-                kind="event"
-                slug={event.slug}
-                source={isDetail ? "event-detail" : "event-card"}
-                label="Join chat"
-                className={styles.quietAction}
-              />
-            ) : <span className={styles.unavailableChat}>Chat coming soon</span>}
+            <WhatsAppHandoffAction
+              kind="permanent"
+              slug={chat}
+              source={isDetail ? "event-detail" : "event-card"}
+              label={EVENT_CHAT_ACTION[chat]}
+              className={styles.quietAction}
+            />
             {!unrsvpConfirming && (
               <button
                 type="button"
@@ -338,7 +326,6 @@ export default function EventCard({ event, variant = "full", children }: Props) 
     <RsvpConfirmation
       event={event}
       open={confirmOpen}
-      eventChatAvailable={eventChatAvailable}
       onClose={() => setConfirmOpen(false)}
     />
   )

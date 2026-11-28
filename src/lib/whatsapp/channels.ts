@@ -26,6 +26,25 @@ export const PERMANENT_WHATSAPP_CHANNELS = {
 } as const
 
 export type PermanentWhatsAppChannelSlug = keyof typeof PERMANENT_WHATSAPP_CHANNELS
+
+/**
+ * Event chat lives in the standing groups, not in one group per event:
+ * IPN Labs events go to IPN Labs, conference events to Conferences and
+ * everything else to IPN General.
+ */
+export function eventWhatsAppChannel(event: { event_type?: string | null }): PermanentWhatsAppChannelSlug {
+  const type = (event.event_type ?? "").trim().toLowerCase()
+  if (type === "ipn lab" || type === "ipn labs") return "labs"
+  if (/conference|psychedelx/.test(type)) return "conferences"
+  return "general"
+}
+
+/** What the chat button says for each standing group. */
+export const EVENT_CHAT_ACTION: Record<PermanentWhatsAppChannelSlug, string> = {
+  general: "Join IPN General chat",
+  labs: "Join IPN Labs chat",
+  conferences: "Join Conferences chat",
+}
 export type WhatsAppChannelKind = "permanent" | "event"
 
 export function isPermanentWhatsAppChannelSlug(

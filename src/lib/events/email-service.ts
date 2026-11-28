@@ -8,6 +8,7 @@ import {
   type BrandEmailDetail,
 } from "../email/brand-email"
 import type { EventRecord } from "./types"
+import { PERMANENT_WHATSAPP_CHANNELS, eventWhatsAppChannel, validateWhatsAppInviteUrl } from "../whatsapp/channels"
 import { createAdminClient } from "../supabase/admin"
 import { guestFeatureEnabled } from "../guest-events/service"
 
@@ -145,12 +146,8 @@ function emailContent(
     { label: "Outlook", href: buildOutlookCalendarUrl(calendarEvent) },
   ]
   const greeting = `Hi ${displayName(profile)},`
-  const whatsappUrl =
-    event.chat_platform === "whatsapp" &&
-    event.chat_status === "active" &&
-    event.chat_external_url
-      ? event.chat_external_url
-      : null
+  const chat = PERMANENT_WHATSAPP_CHANNELS[eventWhatsAppChannel(event)]
+  const whatsappUrl = validateWhatsAppInviteUrl(process.env[chat.envKey]?.trim())?.toString() ?? null
   const online = isOnlineEvent(event)
   const image = absoluteImageUrl(event.thumbnail_url, siteUrl())
   const shared = {
@@ -160,9 +157,9 @@ function emailContent(
     details: eventDetails(event, formattedTime),
     callout: whatsappUrl
       ? {
-          title: "Event chat on WhatsApp",
-          body: "Meet other attendees and keep the conversation going before and after the event.",
-          link: { label: "Join the event chat", href: whatsappUrl },
+          title: `${chat.label} on WhatsApp`,
+          body: "Meet other members and keep the conversation going before and after the event.",
+          link: { label: `Join the ${chat.label} chat`, href: whatsappUrl },
         }
       : null,
     receiptReason: EVENT_RECEIPT_REASON,
