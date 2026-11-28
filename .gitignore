@@ -67,3 +67,5 @@ next-env.d.ts
 
 /.qa-sign-in-before/
 /.qa-sign-in-after/
+/.qa-member-experience/
+/.qa-member-before/

@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     ".qa-onboarding/**",
     ".qa-sign-in-before/**",
     ".qa-sign-in-after/**",
+    ".qa-member-experience/**",
+    ".qa-member-before/**",
     "test-results/**",
     "test-results-performance/**",
     "playwright-report/**",

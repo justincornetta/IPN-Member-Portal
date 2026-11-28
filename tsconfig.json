@@ -47,6 +47,9 @@
     ".qa-onboarding",
     ".qa-sign-in-before",
     ".qa-sign-in-after",
-    "qa/directory/fixtures"
+    "qa/directory/fixtures",
+    ".qa-member-experience",
+    ".qa-member-before",
+    "qa/member-experience"
   ]
 }
