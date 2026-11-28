@@ -2,7 +2,6 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import {
   ArrowRightIcon,
-  ArrowUpRightIcon,
   CalendarDaysIcon,
   MapPinIcon,
   UserPlusIcon,
@@ -29,6 +28,7 @@ import { activationSummary, isProfileMilestoneComplete } from "./activation-mode
 import UpcomingEventsCarousel from "./UpcomingEventsCarousel"
 import ActivationChecklist from "./ActivationChecklist"
 import FeaturedMembersPreview from "./FeaturedMembersPreview"
+import WhatsNewButton from "./WhatsNewButton"
 import WhatsNewVisit from "./WhatsNewVisit"
 import { updatesLine } from "@/lib/whats-new/digest"
 import { loadWhatsNew } from "@/lib/whats-new/load"
@@ -481,11 +481,8 @@ export default async function DashboardPage() {
   ).length
   // The greeting line carries at most one quiet text link: what's new since the
   // last sign-in first, then WhatsApp, then the profile.
-  const nextStep: { message: string; link?: { href: string; label: string; newTab?: boolean } } = whatsNew.total > 0
-    ? {
-        message: `${updatesLine(whatsNew.total)}.`,
-        link: { href: "/dashboard/whats-new", label: "See updates", newTab: true },
-      }
+  const nextStep: { message: string; link?: { href: string; label: string }; updates?: boolean } = whatsNew.total > 0
+    ? { message: `${updatesLine(whatsNew.total)}.`, updates: true }
     : !onboardingProgress?.whatsapp_completed_at
     ? {
         message: "Members meet day to day on WhatsApp.",
@@ -522,32 +519,22 @@ export default async function DashboardPage() {
               <span className="font-semibold text-sun">{briefingDate}</span>
               <span aria-hidden="true" className="px-1.5 text-white/40">·</span>
               {nextStep.message}
+              {nextStep.updates && (
+                <>
+                  {" "}
+                  <WhatsNewButton digest={whatsNew} />
+                </>
+              )}
               {nextStep.link && (
                 <>
                   {" "}
-                  {nextStep.link.newTab ? (
-                    <a
-                      href={nextStep.link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-analytics-event="curated_click"
-                      data-analytics-id="home-whats-new"
-                      data-analytics-label={nextStep.link.label}
-                      className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-sun underline-offset-4 hover:underline"
-                    >
-                      {nextStep.link.label}
-                      <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  ) : (
-                    <Link
-                      href={nextStep.link.href}
-                      className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-sun underline-offset-4 hover:underline"
-                    >
-                      {nextStep.link.label}
-                      <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  )}
+                  <Link
+                    href={nextStep.link.href}
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-sun underline-offset-4 hover:underline"
+                  >
+                    {nextStep.link.label}
+                    <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
                 </>
               )}
             </p>
