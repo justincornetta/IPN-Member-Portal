@@ -86,21 +86,23 @@
 }
 
 /* Event page: story on the left, a sticky RSVP panel on the right. On phones
-   the panel follows the title so RSVP is reachable without scrolling far. */
+   the panel sits directly under the title, ahead of the details, so RSVP is
+   on the first screen. Shared by the portal and public event pages. */
 .detail {
   display: grid;
   gap: 1.5rem;
-  grid-template-areas: "hero" "actions" "content";
+  grid-template-areas: "hero" "actions" "facts" "content";
 }
 .detailHero { grid-area: hero; min-width: 0; }
 .detailActions { grid-area: actions; min-width: 0; }
+.detailFacts { grid-area: facts; min-width: 0; margin: 0; }
 .detailContent { grid-area: content; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
 .detail .actionControls { grid-template-columns: 1fr; }
 @media (min-width: 1024px) {
   .detail {
     grid-template-columns: minmax(0, 1fr) 21rem;
-    grid-template-areas: "hero actions" "content actions";
-    grid-template-rows: auto 1fr;
+    grid-template-areas: "hero actions" "facts actions" "content actions";
+    grid-template-rows: auto auto 1fr;
     column-gap: 2rem;
     align-items: start;
   }

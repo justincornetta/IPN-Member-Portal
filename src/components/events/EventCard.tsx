@@ -360,20 +360,6 @@ export default function EventCard({ event, variant = "full", children }: Props) 
             {event.summary && (
               <p className="mt-3 max-w-3xl text-[17px] leading-7 text-zinc-600">{event.summary}</p>
             )}
-            <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-              <Fact icon={CalendarDaysIcon} label="When">
-                <EventDateTime
-                  startsAt={event.starts_at}
-                  endsAt={event.ends_at}
-                  timezone={event.timezone}
-                  showEventTimezone
-                  secondaryClassName="text-sm text-zinc-500"
-                />
-              </Fact>
-              {event.location_label && <Fact icon={MapPinIcon} label="Where">{event.location_label}</Fact>}
-              {event.speakers && <Fact icon={MicrophoneIcon} label="With">{event.speakers}</Fact>}
-              {countLabel && <Fact icon={UserGroupIcon} label="Attending">{countLabel}</Fact>}
-            </dl>
           </div>
         </header>
 
@@ -388,6 +374,21 @@ export default function EventCard({ event, variant = "full", children }: Props) 
             <div className={`${styles.eventActions} mt-5 border-t border-zinc-100 pt-5`}>{actions}</div>
           </div>
         </aside>
+
+        <dl className={`${styles.detailFacts} grid gap-4 sm:grid-cols-2`}>
+          <Fact icon={CalendarDaysIcon} label="When">
+            <EventDateTime
+              startsAt={event.starts_at}
+              endsAt={event.ends_at}
+              timezone={event.timezone}
+              showEventTimezone
+              secondaryClassName="text-sm text-zinc-500"
+            />
+          </Fact>
+          {event.location_label && <Fact icon={MapPinIcon} label="Where">{event.location_label}</Fact>}
+          {event.speakers && <Fact icon={MicrophoneIcon} label="With">{event.speakers}</Fact>}
+          {countLabel && <Fact icon={UserGroupIcon} label="Attending">{countLabel}</Fact>}
+        </dl>
 
         {children && <div className={styles.detailContent}>{children}</div>}
         {confirmation}
