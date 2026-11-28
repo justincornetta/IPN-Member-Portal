@@ -160,6 +160,23 @@ function NavContent({
           )
         })}
 
+        <Link
+          href="/dashboard/whatsapp"
+          data-analytics-event="curated_click"
+          data-analytics-id="sidebar-whatsapp"
+          data-analytics-label="WhatsApp"
+          onClick={onClose}
+          aria-current={pathname === "/dashboard/whatsapp" ? "page" : undefined}
+          className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+            pathname === "/dashboard/whatsapp"
+              ? "bg-ipn-light font-medium text-ipn"
+              : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+          }`}
+        >
+          <span className="text-[#1d9a4f]"><WhatsAppIcon className="h-5 w-5" /></span>
+          <span className="flex-1">WhatsApp</span>
+        </Link>
+
         <div className="my-2 border-t border-zinc-100" />
 
         <Link
@@ -266,7 +283,7 @@ export default function Sidebar({ firstName, lastName, email, avatarUrl, pending
 
         <div className="flex items-center gap-1">
           <Link
-            href="/onboarding/whatsapp?motion=editorial"
+            href="/dashboard/whatsapp"
             aria-label="Join IPN on WhatsApp"
             className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ipn transition hover:bg-ipn-light"
           >

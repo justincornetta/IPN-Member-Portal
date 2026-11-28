@@ -568,7 +568,7 @@ function AccountField({ label, value, onEmailChange }: { label: string; value: s
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-4 border-b border-zinc-100 pb-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">
+    <h2 className="mb-4 border-b border-zinc-100 pb-2.5 text-lg font-semibold text-zinc-900">
       {children}
     </h2>
   )
@@ -1314,7 +1314,7 @@ export default function ProfileForm({
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="min-h-11 w-full rounded-lg bg-ipn px-6 py-2.5 text-sm font-medium text-white transition hover:bg-ipn-dark disabled:opacity-50 sm:w-auto sm:min-h-0"
+            className="btn btn-primary w-full sm:w-auto"
           >
             {saving ? "Saving…" : "Save changes"}
           </button>
@@ -1869,9 +1869,10 @@ export default function ProfileForm({
         </div>
       </section>
 
-      {/* ── Save ── */}
+      {/* ── Save (phones: only while there is something to save) ── */}
       <div
-        className="fixed inset-x-4 z-40 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 shadow-lg shadow-zinc-900/10 backdrop-blur sm:hidden"
+        className={`fixed inset-x-4 z-40 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 shadow-lg shadow-zinc-900/10 backdrop-blur transition sm:hidden ${isDirty || saving || error ? "" : "pointer-events-none translate-y-4 opacity-0"}`}
+        inert={!(isDirty || saving || error)}
         style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
       >
         <button

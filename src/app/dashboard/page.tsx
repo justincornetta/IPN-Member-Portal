@@ -4,7 +4,9 @@ import {
   ArrowRightIcon,
   CalendarDaysIcon,
   MapPinIcon,
+  UserPlusIcon,
 } from "@heroicons/react/24/outline"
+import QuietSynapses from "@/components/brand/QuietSynapses"
 import InviteFriendsCard from "@/components/InviteFriendsCard"
 import { WhatsAppIcon } from "@/components/community/WhatsAppCommunityCard"
 import { getDashboardProfile, getDashboardViewer } from "@/lib/supabase/dashboard-viewer"
@@ -15,6 +17,7 @@ import {
   getEducationMapForMembers,
 } from "@/lib/directory/queries"
 import type { ConferenceRecord } from "@/lib/conferences/types"
+import { formatConferenceDateRange } from "@/lib/conferences/format"
 import type { ResourceRecord } from "@/lib/resources/types"
 import {
   latestPublishedDefaultNewsletter,
@@ -45,26 +48,11 @@ type MemberProfile = {
   whatsapp_url: string | null
 }
 
-function formatConferenceDate(conference: ConferenceRecord) {
-  const startsAt = new Date(conference.starts_at)
-  const endsAt = new Date(conference.ends_at)
-  const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(startsAt)
-  const startDay = startsAt.getDate()
-  const endDay = endsAt.getDate()
-  const year = endsAt.getFullYear()
-
-  if (startsAt.toDateString() === endsAt.toDateString()) {
-    return `${month} ${startDay}, ${year}`
-  }
-
-  return `${month} ${startDay} – ${endDay}, ${year}`
-}
-
 function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }) {
   return (
     <section className="border-b border-zinc-200 pb-4" aria-labelledby="conferences-to-plan-for">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="conferences-to-plan-for" className="text-lg font-semibold text-ipn sm:text-xl">
+        <h2 id="conferences-to-plan-for" className="text-xl font-semibold text-zinc-900">
           Conferences to plan for
         </h2>
         <Link
@@ -90,22 +78,22 @@ function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }
                 href={`/dashboard/conferences/${conference.slug}`}
                 className="group flex min-h-24 items-center gap-4 border-b border-zinc-100 px-4 py-3 last:border-b-0 hover:bg-ipn-light/30 sm:border-b-0 sm:px-0 sm:first:pr-7 sm:last:pl-7"
               >
-                <span className="h-14 w-14 flex-none overflow-hidden rounded-full bg-ipn-light sm:h-16 sm:w-16">
+                <span className="relative h-16 w-24 flex-none overflow-hidden rounded-xl bg-plum sm:h-[4.5rem] sm:w-28">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={conference.cover_image_url || "/purple_icon.png"}
+                    src={conference.cover_image_url || "/brand/neural/quiet-synapses-full-width.webp"}
                     alt=""
-                    className={`h-full w-full ${conference.cover_image_url ? "object-cover" : "object-contain p-2"}`}
+                    className={`h-full w-full object-cover ${conference.cover_image_url ? "" : "opacity-70"}`}
                   />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-zinc-950 group-hover:text-ipn">
+                  <span className="block truncate text-[15px] font-semibold text-zinc-900 group-hover:text-ipn">
                     {conference.name}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 sm:text-sm">
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
-                      {formatConferenceDate(conference)}
+                      {formatConferenceDateRange(conference.starts_at, conference.ends_at, conference.timezone)}
                     </span>
                     {location && (
                       <span className="inline-flex items-center gap-1.5">
@@ -145,7 +133,7 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
   return (
     <section aria-labelledby="latest-from-ipn">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="latest-from-ipn" className="text-lg font-semibold text-ipn sm:text-xl">
+        <h2 id="latest-from-ipn" className="text-xl font-semibold text-zinc-900">
           Latest from IPN
         </h2>
         <Link
@@ -161,14 +149,14 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
         <a
           href={href}
           {...externalLinkProps}
-          className="relative aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-[#122271] to-[#8f2792]"
+          className="relative aspect-square overflow-hidden rounded-xl bg-plum"
         >
           {resource?.thumbnail_url || resource?.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={resource.thumbnail_url || resource.image_url || ""}
               alt={resource.image_alt || ""}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           ) : (
             <span className="flex h-full items-center justify-center px-3 text-center text-base font-semibold text-white">
@@ -481,6 +469,30 @@ export default async function DashboardPage() {
   })
 
   const firstName = profile?.first_name ?? user!.email?.split("@")[0] ?? "there"
+  const pendingRequestCount = (featuredConnectionRows ?? []).filter(
+    (connection) => connection.status === "pending" && connection.addressee_id === user!.id,
+  ).length
+  // One clear next step in the greeting: WhatsApp first, then the profile.
+  const nextStep = !onboardingProgress?.whatsapp_completed_at
+    ? {
+        href: "/dashboard/whatsapp",
+        label: "Join IPN on WhatsApp",
+        message: "IPN members meet day to day on WhatsApp for introductions, event chats and conference plans. Joining takes a minute.",
+        whatsapp: true,
+      }
+    : !profileMilestoneComplete
+      ? {
+          href: "/dashboard/profile",
+          label: "Finish your profile",
+          message: `Your profile is ${profileCompletion.completedCount} of ${profileCompletion.totalCount} complete. Finish it so members can find and connect with you.`,
+          whatsapp: false,
+        }
+      : {
+          href: "/dashboard/events",
+          label: "Browse events",
+          message: "Here is what is happening across IPN this week.",
+          whatsapp: false,
+        }
   const today = new Date()
   const briefingDate = new Intl.DateTimeFormat("en-US", {
     month: "long",
@@ -491,32 +503,60 @@ export default async function DashboardPage() {
 
   return (
     <div className="shrink-0 bg-white">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-7 sm:py-7 lg:gap-6 lg:px-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div>
-            <h1
-              data-tour-page="dashboard"
-              className="text-3xl font-semibold tracking-tight text-[#11142D] sm:text-4xl"
-            >
-              {greetingForDate(today)}, {firstName}
-            </h1>
-            <p className="mt-2 text-base text-zinc-600">
-              Here&apos;s your weekly briefing for{" "}
-              <span className="font-semibold text-ipn">{briefingDate}.</span>
-            </p>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-7 lg:gap-8 lg:px-8">
+        <section className="relative isolate overflow-hidden rounded-3xl bg-plum px-5 py-7 text-white shadow-sm sm:px-8 sm:py-9">
+          <QuietSynapses fiberOpacity={0.5} brightness={0.7} />
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-sm font-medium text-white/75">
+                Here&apos;s your weekly briefing for{" "}
+                <span className="font-semibold text-sun">{briefingDate}.</span>
+              </p>
+              <h1
+                data-tour-page="dashboard"
+                className="mt-2 text-3xl font-bold tracking-tight sm:text-[2.5rem] sm:leading-[1.15]"
+              >
+                {greetingForDate(today)}, {firstName}
+              </h1>
+              <p className="mt-3 text-base leading-7 text-white/85">{nextStep.message}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link href={nextStep.href} className="btn btn-sun btn-lg">
+                {nextStep.whatsapp && <WhatsAppIcon className="h-5 w-5" />}
+                {nextStep.label}
+                {!nextStep.whatsapp && <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />}
+              </Link>
+              <div className="hidden flex-wrap items-center gap-2.5 md:flex">
+                <ProductTourLauncher className="btn btn-on-dark btn-lg" />
+                <InviteFriendsCard id="invite-friends" variant="header" trackOnboardingInvite buttonClassName="btn btn-on-dark btn-lg" />
+              </div>
+            </div>
           </div>
-          <div className="hidden flex-wrap items-center justify-end gap-3 md:flex">
-            <Link
-              href="/onboarding/whatsapp?motion=editorial"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-ipn/20 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 transition hover:border-ipn/40 hover:bg-ipn-light"
-            >
-              <WhatsAppIcon className="h-5 w-5" />
-              Join IPN on WhatsApp
-            </Link>
-            <ProductTourLauncher />
-            <InviteFriendsCard id="invite-friends" variant="header" trackOnboardingInvite />
-          </div>
-        </div>
+        </section>
+
+        {pendingRequestCount > 0 && (
+          <Link
+            href="/dashboard/directory?tab=connections"
+            data-analytics-event="curated_click"
+            data-analytics-id="home-pending-connection-requests"
+            data-analytics-label="Review connection requests"
+            className="group flex items-center gap-4 rounded-2xl border border-ipn-rule bg-ipn-light/60 px-4 py-3.5 transition hover:border-ipn/40"
+          >
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white text-ipn shadow-sm">
+              <UserPlusIcon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1 text-[15px] text-zinc-800">
+              <span className="font-semibold">
+                {pendingRequestCount === 1 ? "1 member wants" : `${pendingRequestCount} members want`} to connect with you.
+              </span>{" "}
+              <span className="text-zinc-600">Accept to share contact details.</span>
+            </span>
+            <span className="hidden items-center gap-1.5 text-sm font-semibold text-ipn group-hover:underline sm:inline-flex">
+              Review
+              <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
+        )}
 
         {showGettingStarted && (
           <ActivationChecklist

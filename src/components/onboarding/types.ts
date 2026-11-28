@@ -21,7 +21,7 @@ export type WhatsAppHandoffSurface =
 export type WhatsAppHandoffInput = {
   kind: "permanent"
   slug: WhatsAppChannelId
-  source: "onboarding"
+  source: "onboarding" | "portal-whatsapp"
   surface: WhatsAppHandoffSurface
   sessionId?: string | null
 }
@@ -40,7 +40,7 @@ export type WhatsAppHandoffResult = {
 export type QrTargetInput = {
   kind: "permanent"
   slug: WhatsAppChannelId
-  source: "onboarding"
+  source: "onboarding" | "portal-whatsapp"
   surface: "desktop_qr_scan"
   sessionId?: string | null
 }

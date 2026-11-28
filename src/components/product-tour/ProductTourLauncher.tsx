@@ -2,7 +2,7 @@
 
 import { useProductTour } from "./ProductTourProvider"
 
-export default function ProductTourLauncher() {
+export default function ProductTourLauncher({ className = "btn btn-secondary" }: { className?: string } = {}) {
   const { ready, progress, startOrResume } = useProductTour()
   if (!ready) return null
 
@@ -17,7 +17,7 @@ export default function ProductTourLauncher() {
       type="button"
       data-tour-launcher
       onClick={startOrResume}
-      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-ipn/20 bg-white px-3 py-2 text-sm font-semibold text-ipn transition hover:border-ipn/35 hover:bg-ipn-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
+      className={className}
     >
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" d="m9 18 6-6-6-6M4.5 4.5v15h15" />

@@ -11,6 +11,8 @@ type InviteFriendsCardProps = {
   checklistNumber?: number
   checklistCompleted?: boolean
   trackOnboardingInvite?: boolean
+  /** Header variant only: restyle the single invite button (for example on a dark band). */
+  buttonClassName?: string
 }
 
 const MEMBER_PORTAL_URL = "https://members.intercollegiatepsychedelics.net"
@@ -102,6 +104,7 @@ export default function InviteFriendsCard({
   checklistNumber = 5,
   checklistCompleted = false,
   trackOnboardingInvite = false,
+  buttonClassName,
 }: InviteFriendsCardProps) {
   const router = useRouter()
   const [copied, setCopied] = useState(false)
@@ -162,7 +165,7 @@ export default function InviteFriendsCard({
         <button
           type="button"
           onClick={shareInviteLink}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
+          className={buttonClassName ?? "btn btn-primary"}
         >
           <InviteIcon />
           {copied ? "Copied" : "Invite Your Friends to IPN"}
