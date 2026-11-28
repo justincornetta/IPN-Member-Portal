@@ -9,11 +9,16 @@ import type {
 export type ConferenceEmailDetail = {
   label: string
   value: string
+  /** Shown as a member-code ticket in the branded email. */
+  emphasis?: "code"
 }
 
 export type ConferenceEmailContent = {
   subject: string
   preview: string
+  eyebrow?: string | null
+  headline?: string | null
+  image?: { src: string; alt: string } | null
   greeting: string
   body: string[]
   details?: ConferenceEmailDetail[]
@@ -26,6 +31,12 @@ export type ConferenceEmailContent = {
 
 function greeting(firstName: string | null | undefined) {
   return `Hi ${firstName?.trim() || "there"},`
+}
+
+function conferenceImage(conference: ConferenceRecord) {
+  return conference.cover_image_url
+    ? { src: conference.cover_image_url, alt: conference.name }
+    : null
 }
 
 function conferenceLocation(conference: ConferenceRecord) {
@@ -43,12 +54,14 @@ export function buildNewConferenceEmailContent(
   return {
     subject: `New conference opportunity: ${conference.name}`,
     preview: `${conference.name} is now in the IPN Member Portal.`,
+    eyebrow: "New conference",
+    headline: conference.name,
+    image: conferenceImage(conference),
     greeting: greeting(firstName),
     body: [
       "We just added a new conference opportunity to the IPN Member Portal.",
     ],
     details: [
-      { label: "Conference", value: conference.name },
       {
         label: "When",
         value: formatConferenceDateRange(
@@ -63,7 +76,7 @@ export function buildNewConferenceEmailContent(
         : []),
     ],
     afterDetails: [
-      "Open the portal to learn why this conference may be worth attending, see available IPN member discounts and meetups, and find other members who plan to go.",
+      "Open the portal to see why it may be worth attending, find IPN member discounts and meetups, and RSVP so other members know you’re going.",
     ],
     buttonLabel: "View conference",
     buttonUrl,
@@ -86,12 +99,14 @@ export function buildConferenceMeetupEmailContent(
   return {
     subject: `New IPN meetup at ${conference.name}`,
     preview: `${meetup.title} has been added to ${conference.name}.`,
+    eyebrow: "New IPN meetup",
+    headline: meetup.title,
+    image: conferenceImage(conference),
     greeting: greeting(firstName),
     body: [
       `IPN just added a new member meetup during ${conference.name}.`,
     ],
     details: [
-      { label: "Meetup", value: meetup.title },
       {
         label: "When",
         value: formatMeetupDateTime(meetup.startsAt, conference.timezone, meetup.endsAt),
@@ -131,13 +146,18 @@ export function buildConferenceDiscountEmailContent(
   return {
     subject: `New IPN member discount for ${conference.name}`,
     preview: `${discount.label} is now available to IPN members.`,
+    eyebrow: "New member discount",
+    headline: discount.label,
+    image: conferenceImage(conference),
     greeting: greeting(firstName),
     body: [
       `A new member discount is now available for ${conference.name}.`,
     ],
     details: [
-      { label: "Discount", value: discount.label },
-      ...(discount.code ? [{ label: "Code", value: discount.code }] : []),
+      { label: "Conference", value: conference.name },
+      ...(discount.code
+        ? [{ label: "Your member code", value: discount.code, emphasis: "code" as const }]
+        : []),
       ...(expires ? [{ label: "Expires", value: expires }] : []),
     ],
     afterDetails: [

@@ -1,5 +1,12 @@
 import { Resend } from "resend"
-import { buildGoogleCalendarUrl, formatEventDateTime } from "./calendar"
+import { buildGoogleCalendarUrl, buildOutlookCalendarUrl, formatEventDateTime } from "./calendar"
+import {
+  absoluteImageUrl,
+  renderBrandEmail,
+  renderBrandText,
+  type BrandEmail,
+  type BrandEmailDetail,
+} from "../email/brand-email"
 import type { EventRecord } from "./types"
 import { createAdminClient } from "../supabase/admin"
 import { guestFeatureEnabled } from "../guest-events/service"
@@ -32,17 +39,6 @@ type DeliveryRow = {
 type DeliveryReservation =
   | { ok: true; id: string }
   | { ok: false; reason: "already_sent" | "pending" | "missing_email" }
-
-type EmailDetail = {
-  label: string
-  value: string
-  href?: string | null
-}
-
-type EmailLink = {
-  label: string
-  href: string
-}
 
 export type EventEmailResult = {
   kind: EventEmailKind
@@ -80,19 +76,7 @@ function normalizeEmail(value: string | null | undefined) {
 }
 
 function displayName(profile: ProfileRow) {
-  const name = [profile.first_name, profile.last_name]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(" ")
-  return name || "there"
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
+  return profile.first_name?.trim() || profile.last_name?.trim() || "there"
 }
 
 function tagValue(value: string) {
@@ -114,131 +98,47 @@ function subjectFor(kind: EventEmailKind, event: EventRecord) {
   return `RSVP confirmed: ${event.title}`
 }
 
-function htmlEmail({
-  preview,
-  greeting,
-  headline,
-  body,
-  details,
-  closingBeforeLinks,
-  links,
-  closingAfterLinks,
-}: {
-  preview: string
-  greeting: string
-  headline: string | null
-  body: string[]
-  details: EmailDetail[]
-  closingBeforeLinks?: string[]
-  links: EmailLink[]
-  closingAfterLinks?: string[]
-}) {
-  const paragraphs = body
-    .map((paragraph) => `<p style="margin:0 0 16px;color:#3f3f46;line-height:1.6;">${escapeHtml(paragraph)}</p>`)
-    .join("")
-  const headlineHtml = headline
-    ? `<h1 style="margin:0 0 18px;color:#18181b;font-size:24px;line-height:1.25;">${escapeHtml(headline)}</h1>`
-    : ""
-  const detailRows = details
-    .map((detail) => {
-      const value = detail.href
-        ? `<a href="${escapeHtml(detail.href)}" style="color:#5b3f8c;text-decoration:underline;">${escapeHtml(detail.value)}</a>`
-        : escapeHtml(detail.value)
-      return `<li style="margin:0 0 8px;color:#3f3f46;line-height:1.5;"><strong>${escapeHtml(detail.label)}:</strong> ${value}</li>`
-    })
-    .join("")
-  const ctas = links
-    .map(
-      (link) =>
-        `<p style="margin:0 12px 12px 0;display:inline-block;"><a href="${escapeHtml(link.href)}" style="display:inline-block;background:#5b3f8c;color:#ffffff;text-decoration:none;border-radius:8px;padding:12px 18px;font-weight:600;">${escapeHtml(link.label)}</a></p>`,
-    )
-    .join("")
-  const closingBeforeLinksParagraphs = (closingBeforeLinks ?? [])
-    .map((paragraph) => `<p style="margin:4px 0 16px;color:#3f3f46;line-height:1.6;">${escapeHtml(paragraph)}</p>`)
-    .join("")
-  const closingAfterLinksParagraphs = (closingAfterLinks ?? [])
-    .map((paragraph) => `<p style="margin:4px 0 16px;color:#3f3f46;line-height:1.6;">${escapeHtml(paragraph)}</p>`)
-    .join("")
+const EVENT_RECEIPT_REASON =
+  "You are receiving this because you RSVP'd for this IPN event in the member portal."
 
-  return `<!doctype html>
-<html>
-  <body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
-    <div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(preview)}</div>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f4f5;padding:28px 12px;">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;">
-            <tr>
-              <td style="padding:28px;">
-                <p style="margin:0 0 14px;color:#71717a;font-size:14px;">${escapeHtml(greeting)}</p>
-                ${headlineHtml}
-                ${paragraphs}
-                <ul style="margin:18px 0 22px;padding-left:20px;">${detailRows}</ul>
-                ${closingBeforeLinksParagraphs}
-                <div style="margin:0 0 18px;">${ctas}</div>
-                ${closingAfterLinksParagraphs}
-                <p style="margin:26px 0 0;color:#71717a;font-size:12px;line-height:1.5;">You are receiving this because you RSVP'd for this IPN event in the member portal.</p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`
+type EventEmailContent = BrandEmail & { subject: string }
+
+function isOnlineEvent(event: EventRecord) {
+  if (event.join_url) return true
+  const location = `${event.location_label ?? ""} ${event.location_details ?? ""}`
+  return !location.trim() || /online|zoom|virtual|google meet|teams/i.test(location)
 }
 
-function textEmail({
-  greeting,
-  headline,
-  body,
-  details,
-  closingBeforeLinks,
-  links,
-  closingAfterLinks,
-}: {
-  greeting: string
-  headline: string | null
-  body: string[]
-  details: EmailDetail[]
-  closingBeforeLinks?: string[]
-  links: EmailLink[]
-  closingAfterLinks?: string[]
-}) {
-  return [
-    greeting,
-    "",
-    ...(headline ? [headline, ""] : []),
-    ...body.flatMap((paragraph) => [paragraph, ""]),
-    ...details.map((detail) =>
-      `- ${detail.label}: ${detail.href ? `${detail.value} (${detail.href})` : detail.value}`,
-    ),
-    "",
-    ...(closingBeforeLinks ?? []).flatMap((paragraph) => [paragraph, ""]),
-    ...links.map((link) => `${link.label}: ${link.href}`),
-    "",
-    ...(closingAfterLinks ?? []).flatMap((paragraph) => [paragraph, ""]),
-    "",
-    "You are receiving this because you RSVP'd for this IPN event in the member portal.",
+function eventDetails(event: EventRecord, formattedTime: string): BrandEmailDetail[] {
+  const details: BrandEmailDetail[] = [
+    { label: "When", value: formattedTime },
+    { label: "Where", value: event.location_label ?? event.location_details ?? "Online" },
   ]
-    .filter((line): line is string => line !== null)
-    .join("\n")
+  const speakers = event.speakers?.trim()
+  if (speakers) details.push({ label: "With", value: speakers })
+  if (event.join_url) {
+    details.push({ label: "Join link", value: event.join_url, href: event.join_url })
+  } else if (isOnlineEvent(event)) {
+    details.push({ label: "Join link", value: "Posted on the event page before it starts" })
+  }
+  return details
 }
 
 function emailContent(
   kind: EventEmailKind,
   event: EventRecord,
   profile: ProfileRow,
-) {
+): EventEmailContent {
   const formattedTime = formatEventDateTime(
     event.starts_at,
     event.ends_at,
     event.timezone,
   )
   const portalUrl = eventUrl(event)
-  const calendarEvent =
-    kind === "rsvp_confirmation" ? { ...event, join_url: null } : event
-  const calendarUrl = buildGoogleCalendarUrl(calendarEvent)
+  const calendarEvent = {
+    ...(kind === "rsvp_confirmation" ? { ...event, join_url: null } : event),
+    url: portalUrl,
+  }
   const greeting = `Hi ${displayName(profile)},`
   const whatsappUrl =
     event.chat_platform === "whatsapp" &&
@@ -246,87 +146,87 @@ function emailContent(
     event.chat_external_url
       ? event.chat_external_url
       : null
-  const details: EmailDetail[] = [
-    { label: "Event", value: event.title },
-    { label: "When", value: formattedTime },
-    {
-      label: "Location",
-      value: event.location_label ?? event.location_details ?? "Online",
-    },
-    {
-      label: "Zoom Link",
-      value: event.join_url ?? "Available on the event page before the session starts",
-      href: event.join_url,
-    },
-  ]
+  const online = isOnlineEvent(event)
+  const image = absoluteImageUrl(event.thumbnail_url, siteUrl())
+  const shared = {
+    headline: event.title,
+    greeting,
+    image: image ? { src: image, alt: event.title } : null,
+    details: eventDetails(event, formattedTime),
+    callout: whatsappUrl
+      ? {
+          title: "Event chat on WhatsApp",
+          body: "Meet other attendees and keep the conversation going before and after the event.",
+          link: { label: "Join the event chat", href: whatsappUrl },
+        }
+      : null,
+    receiptReason: EVENT_RECEIPT_REASON,
+  }
 
   if (kind === "rsvp_confirmation") {
     return {
+      ...shared,
       subject: subjectFor(kind, event),
       preview: `You're RSVP'd for ${event.title}.`,
-      greeting,
-      headline: "Your RSVP is confirmed!",
+      eyebrow: "You’re going",
       body: [
-        "Thanks for registering through the IPN member portal.",
-        "We will send reminders 24 hours and 1 hour before the event. You can join either via the IPN Member Portal directly or via the Zoom link below.",
+        "Your RSVP is confirmed. Thanks for registering through the IPN member portal.",
+        online
+          ? "We’ll email you 24 hours and 1 hour before it starts. Join from the event page in the portal or with the join link below."
+          : "We’ll email you a reminder 24 hours and 1 hour before it starts.",
       ],
-      details,
-      closingBeforeLinks: [
-        "Make sure to check out the event page in the member portal for event resources, speaker details, and join the WhatsApp Event Group to join in discussions with other members before and after the event to make the most of your experience.",
+      afterDetails: [
+        "The event page has speaker details and resources, and it’s where you can cancel if your plans change.",
       ],
-      links: [
-        ...(whatsappUrl ? [{ label: "WhatsApp Join Link", href: whatsappUrl }] : []),
-        { label: "Open event page", href: portalUrl },
-        { label: "Add to Calendar", href: calendarUrl },
+      primary: { label: "Open event page", href: portalUrl },
+      calendar: [
+        { label: "Google", href: buildGoogleCalendarUrl(calendarEvent) },
+        { label: "Apple", href: `${siteUrl()}/api/events/${encodeURIComponent(event.slug)}/calendar` },
+        { label: "Outlook", href: buildOutlookCalendarUrl(calendarEvent) },
       ],
-      closingAfterLinks: [
-        "Reach out to us on WhatsApp or via email at info@intercollegiatepsychedelics.net with any questions or feedback.",
-        "Looking forward to seeing you there!",
+      closing: [
+        "Questions or feedback? Reply to this email or write to info@intercollegiatepsychedelics.net.",
+        "See you there!",
       ],
     }
   }
 
-  const startsSoon = kind === "reminder_1h"
-  const body = startsSoon
-    ? [
-        "This IPN event starts soon.",
+  if (kind === "reminder_1h") {
+    return {
+      ...shared,
+      subject: subjectFor(kind, event),
+      preview: `${event.title} is starting soon.`,
+      eyebrow: "Starting soon",
+      body: [
         event.join_url
-          ? "Use the join link below when you're ready, or open the event page in the member portal."
-          : "Open the event page in the member portal for the latest join details.",
-      ]
-    : [
-        "This is a reminder that your IPN event is coming up tomorrow.",
-        "You can join either via the IPN Member Portal directly or via the Zoom link below.",
-      ]
+          ? "Your IPN event starts soon. Use the button below when you’re ready to join."
+          : "Your IPN event starts soon. The event page has the latest details.",
+      ],
+      primary: event.join_url
+        ? { label: "Join event", href: event.join_url }
+        : { label: "Open event page", href: portalUrl },
+      secondary: event.join_url ? [{ label: "Open event page", href: portalUrl }] : [],
+    }
+  }
 
   return {
+    ...shared,
     subject: subjectFor(kind, event),
-    preview: `${event.title} is ${startsSoon ? "starting soon" : "coming up tomorrow"}.`,
-    greeting,
-    headline: null,
-    body,
-    details,
-    closingBeforeLinks: startsSoon
-      ? undefined
-      : [
-          "Make sure to check out the event page in the member portal for event resources, speaker details, and join the WhatsApp Event Group to join in discussions with other members before and after the event to make the most of your experience.",
-        ],
-    links: startsSoon
-      ? [
-          { label: event.join_url ? "Join event" : "Open event page", href: event.join_url ?? portalUrl },
-          ...(event.join_url ? [{ label: "Open event page", href: portalUrl }] : []),
-        ]
-      : [
-          ...(whatsappUrl ? [{ label: "WhatsApp Join Link", href: whatsappUrl }] : []),
-          { label: "Open event page", href: portalUrl },
-          { label: "Add to Calendar", href: calendarUrl },
-        ],
-    closingAfterLinks: startsSoon
-      ? undefined
-      : [
-          "Reach out to us on WhatsApp or via email at info@intercollegiatepsychedelics.net with any questions or feedback.",
-          "Looking forward to seeing you there!",
-        ],
+    preview: `${event.title} is coming up tomorrow.`,
+    eyebrow: "Tomorrow",
+    body: [
+      "A quick reminder that your IPN event is tomorrow.",
+      ...(online
+        ? ["Join from the event page in the portal or with the join link below. We’ll send one more reminder an hour before it starts."]
+        : []),
+    ],
+    primary: { label: "Open event page", href: portalUrl },
+    calendar: [
+      { label: "Google", href: buildGoogleCalendarUrl(calendarEvent) },
+      { label: "Apple", href: `${siteUrl()}/api/events/${encodeURIComponent(event.slug)}/calendar` },
+      { label: "Outlook", href: buildOutlookCalendarUrl(calendarEvent) },
+    ],
+    closing: ["See you there!"],
   }
 }
 
@@ -478,8 +378,8 @@ async function sendEventEmail({
       to: [toEmail],
       replyTo: getEnv("EVENT_EMAIL_REPLY_TO") ?? DEFAULT_EVENT_EMAIL_REPLY_TO,
       subject: content.subject,
-      html: htmlEmail(content),
-      text: textEmail(content),
+      html: renderBrandEmail(content, siteUrl()),
+      text: renderBrandText(content),
       tags: [
         { name: "event", value: tagValue(event.slug) },
         { name: "kind", value: kind },
