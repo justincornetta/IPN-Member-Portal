@@ -61,9 +61,8 @@ export default function WhatsNewButton({ digest }: { digest: WhatsNewDigest }) {
               const Icon = ICONS[section.key]
               return (
                 <li key={section.key} className="flex items-center gap-3.5 py-3 sm:gap-4 sm:py-4">
-                  <span className="flex h-12 w-12 flex-none flex-col items-center justify-center rounded-xl bg-ipn-light text-ipn">
-                    <span className="text-lg font-bold leading-none tabular-nums">{section.count}</span>
-                    <Icon className="mt-1 h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+                  <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-ipn-light text-ipn">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-3">
