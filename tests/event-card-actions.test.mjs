@@ -43,32 +43,32 @@ const event = {
 function render(overrides = {}, variant = "full", children) {
   return renderToStaticMarkup(React.createElement(EventCard, { event: { ...event, ...overrides }, variant }, children))
 }
-function joinButton(html) { return html.match(/<button[^>]*>Join event<\/button>/)?.[0] }
+function joinButton(html) { return html.match(/<button[^>]*>Join event(?:<span[^>]*>[^<]*<\/span>)?<\/button>/)?.[0] }
 
 test("registered join-soon state uses status text, disabled join and quiet secondary controls", () => {
   const html = render()
   assert.match(html, /registeredStatus[\s\S]*You’re registered/)
-  assert.match(joinButton(html), /disabled=""/)
-  assert.match(html, /Opens 24 hours before start\./)
+  assert.match(joinButton(html), /aria-disabled="true"/)
+  assert.match(joinButton(html), /data-tip="Opens 24 hours before start\."/)
+  assert.doesNotMatch(html, /availabilityNote/)
   assert.match(html, /class="iconAction" type="button" aria-label="Join IPN General chat" data-tip="Join IPN General chat"><svg/)
   assert.doesNotMatch(html, /Chat coming soon/)
   assert.match(html, /aria-label="Cancel RSVP" data-tip="Cancel RSVP"[^>]*class="iconAction cancelAction"><svg/)
-  assert.ok(html.indexOf("You’re registered") < html.indexOf("Join event</button>"))
-  assert.ok(html.indexOf("Join event</button>") < html.indexOf("Add to Calendar</button>"))
+  assert.ok(html.indexOf("You’re registered") < html.indexOf(">Join event"))
+  assert.ok(html.indexOf(">Join event") < html.indexOf("Add to Calendar</button>"))
 })
 test("the existing 24-hour gate opens exactly at the boundary, with a join URL", () => {
   for (const hours of [24, 6]) {
     const html = render({ starts_at: new Date(now + hours * 3600000).toISOString() })
-    assert.doesNotMatch(joinButton(html), /disabled/)
+    assert.doesNotMatch(joinButton(html), /disabled|data-tip/)
     assert.doesNotMatch(html, /Opens 24 hours before start/)
   }
   const html = render({ starts_at: new Date(now + 24 * 3600000 + 1).toISOString() })
-  assert.match(joinButton(html), /disabled=""/)
+  assert.match(joinButton(html), /aria-disabled="true"/)
 })
 test("missing join URLs stay disabled even after the time gate opens", () => {
   const html = render({ starts_at: new Date(now + 6 * 3600000).toISOString(), join_url: null })
-  assert.match(joinButton(html), /disabled=""/)
-  assert.match(html, /Join link not available yet\./)
+  assert.match(joinButton(html), /aria-disabled="true" [^>]*data-tip="Join link not available yet\."/)
 })
 test("unregistered and compact states retain RSVP and calendar without member-only actions", () => {
   for (const variant of ["full", "compact"]) {

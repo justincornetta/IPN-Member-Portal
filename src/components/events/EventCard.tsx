@@ -140,6 +140,8 @@ export default function EventCard({ event, variant = "full", children }: Props) 
     isExternalRegistration
     && !(event.requires_verified_ticket && event.has_verified_ticket)
   const canJoin = canJoinEvent(event.starts_at, event.timezone)
+  const joinNoteId = useId()
+  const joinNote = !canJoin ? "Opens 24 hours before start." : "Join link not available yet."
   const eventHref = `/dashboard/events/${event.slug}`
 
   function handleRegister() {
@@ -258,19 +260,19 @@ export default function EventCard({ event, variant = "full", children }: Props) 
                     Join event
                   </button>
                 ) : (
+                  // Not yet joinable. The reason shows as a tip on hover, keyboard
+                  // focus or a tap, instead of a caption under the button.
+                  // aria-disabled (not disabled) keeps it focusable so the tip is reachable.
                   <button
                     type="button"
-                    disabled
-                    title={!canJoin ? "Join link will be available 24 hours before the event starts" : "Join link not available yet"}
+                    aria-disabled="true"
+                    aria-describedby={joinNoteId}
+                    data-tip={joinNote}
                     className={styles.primaryButton}
                   >
                     Join event
+                    <span id={joinNoteId} className="sr-only">{joinNote}</span>
                   </button>
-                )}
-                {(!canJoin || !event.join_url) && (
-                  <p className={styles.availabilityNote}>
-                    {!canJoin ? "Opens 24 hours before start." : "Join link not available yet."}
-                  </p>
                 )}
               </div>
             )}

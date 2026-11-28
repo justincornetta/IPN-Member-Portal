@@ -60,11 +60,15 @@
   line-height: 1.2; text-align: center;
   transition: transform 180ms var(--btn-ease), box-shadow 180ms var(--btn-ease), border-color 180ms ease, color 180ms ease, filter 180ms ease;
 }
-.primaryButton:hover:not(:disabled), .calendarButton:hover:not(:disabled) { transform: translateY(-1px); }
-.primaryButton:active:not(:disabled), .calendarButton:active:not(:disabled) { transform: translateY(0) scale(.985); transition-duration: 80ms; }
+.primaryButton:hover:not(:disabled):not([aria-disabled="true"]), .calendarButton:hover:not(:disabled) { transform: translateY(-1px); }
+.primaryButton:active:not(:disabled):not([aria-disabled="true"]), .calendarButton:active:not(:disabled) { transform: translateY(0) scale(.985); transition-duration: 80ms; }
 .primaryButton { border: 1px solid var(--btn-primary-border); background: var(--btn-primary-fill); color: #fff; box-shadow: var(--btn-primary-shadow); }
-.primaryButton:hover:not(:disabled) { filter: brightness(1.07) saturate(1.04); box-shadow: var(--btn-primary-shadow-hover); }
-.primaryButton:disabled { border-color: var(--color-zinc-200); background: var(--color-zinc-100); color: var(--color-zinc-500); box-shadow: none; cursor: not-allowed; }
+.primaryButton:hover:not(:disabled):not([aria-disabled="true"]) { filter: brightness(1.07) saturate(1.04); box-shadow: var(--btn-primary-shadow-hover); }
+.primaryButton:disabled, .primaryButton[aria-disabled="true"] { border-color: var(--color-zinc-200); background: var(--color-zinc-100); color: var(--color-zinc-500); box-shadow: none; cursor: not-allowed; }
+/* Why a button is unavailable, shown on hover, focus or tap. */
+.primaryButton[data-tip] { position: relative; }
+.primaryButton[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + .375rem); left: 50%; z-index: 20; transform: translate(-50%, .25rem); padding: .3rem .55rem; border-radius: .375rem; background: var(--color-zinc-900); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
+.primaryButton[data-tip]:hover::after, .primaryButton[data-tip]:focus::after { opacity: 1; transform: translate(-50%, 0); }
 .calendarButton { border: 1px solid var(--btn-secondary-border); background: #fff; color: var(--btn-secondary-ink); box-shadow: var(--btn-secondary-shadow); }
 .calendarButton:hover:not(:disabled) { border-color: var(--btn-secondary-border-hover); color: var(--color-ipn); box-shadow: var(--btn-secondary-shadow-hover); }
 @media (prefers-reduced-motion: reduce) {
@@ -72,20 +76,19 @@
 }
 .primaryButton:focus-visible, .calendarButton:focus-visible, .quietAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
 .availabilityNote { font-size: .8125rem; line-height: 1.1rem; color: var(--color-zinc-500); text-align: center; }
-.secondaryActions { display: flex; align-items: center; gap: .5rem; }
-/* Icon-only actions. The label lives in aria-label and shows as a tip on hover or keyboard focus. */
-.iconAction { position: relative; display: inline-flex; height: 2.5rem; width: 2.5rem; align-items: center; justify-content: center; color: var(--color-ipn); background: var(--color-ipn-light); border: 0; border-radius: 9999px; transition: background-color 150ms ease, color 150ms ease; }
-.iconAction:hover { background: color-mix(in srgb, var(--color-ipn) 16%, white); }
+.secondaryActions { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+/* Icon-only actions in the portal's button shape, at opposite ends of the row.
+   The label lives in aria-label and shows as a tip on hover or keyboard focus. */
+.iconAction { position: relative; display: inline-flex; height: 2.25rem; min-width: 3.5rem; align-items: center; justify-content: center; padding: 0 .875rem; color: var(--color-ipn); background: #fff; border: 1px solid var(--btn-secondary-border); border-radius: var(--btn-radius); box-shadow: var(--btn-secondary-shadow); transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+.iconAction:hover { border-color: var(--btn-secondary-border-hover); box-shadow: var(--btn-secondary-shadow-hover); }
 .iconAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
 .iconAction:disabled { opacity: .6; }
-.iconAction[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + .375rem); left: 50%; z-index: 20; transform: translate(-50%, .25rem); padding: .3rem .55rem; border-radius: .375rem; background: var(--color-zinc-900); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
-.iconAction[data-tip]:hover::after, .iconAction[data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
-.secondaryActions > :first-child .iconAction[data-tip]::after { left: 0; transform: translate(0, .25rem); }
-.secondaryActions > :first-child .iconAction[data-tip]:hover::after, .secondaryActions > :first-child .iconAction[data-tip]:focus-visible::after { transform: translate(0, 0); }
-.quietAction { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; padding: .25rem 0; font-size: .875rem; font-weight: 600; line-height: 1.1rem; color: var(--color-ipn); background: transparent; border: 0; border-radius: .25rem; transition: color 150ms ease; }
-.quietAction:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cancelAction { color: var(--color-zinc-500); background: var(--color-zinc-100); }
-.cancelAction:hover { color: #b42318; background: #fef3f2; }
+.iconAction[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + .375rem); left: 0; z-index: 20; transform: translateY(.25rem); padding: .3rem .55rem; border-radius: .375rem; background: var(--color-zinc-900); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
+.iconAction[data-tip]:hover::after, .iconAction[data-tip]:focus-visible::after { opacity: 1; transform: translateY(0); }
+/* The right-hand action's tip lines up with its right edge so it stays inside the card. */
+.secondaryActions > .iconAction:last-child[data-tip]::after { left: auto; right: 0; }
+.cancelAction { color: var(--color-zinc-500); }
+.cancelAction:hover { color: #b42318; border-color: #fecdca; background: #fef3f2; }
 .cancelConfirmation { border-top: 1px solid var(--color-zinc-200); padding-top: .75rem; }
 @container (min-width: 60rem) {
   .flush .eventActions { gap: .625rem; }
