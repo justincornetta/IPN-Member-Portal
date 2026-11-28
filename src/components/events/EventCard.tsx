@@ -9,6 +9,7 @@ import {
   MapPinIcon,
   MicrophoneIcon,
   UserGroupIcon,
+  XCircleIcon,
 } from "@heroicons/react/24/outline"
 import Link from "next/link"
 import EventArtwork from "@/components/events/EventArtwork"
@@ -275,24 +276,28 @@ export default function EventCard({ event, variant = "full", children }: Props) 
             )}
             <AddToCalendarButton event={event} compact className={styles.calendarButton} />
           </div>
+          {/* Chat and cancel share one row of icons; hovering or focusing one names it. */}
           <div className={styles.secondaryActions}>
             <WhatsAppHandoffAction
               kind="permanent"
               slug={chat}
               source={isDetail ? "event-detail" : "event-card"}
               label={EVENT_CHAT_ACTION[chat]}
-              className={styles.quietAction}
+              className={styles.iconAction}
+              icon={<ChatBubbleLeftRightIcon className="h-5 w-5" aria-hidden="true" />}
             />
             {!unrsvpConfirming && (
               <button
                 type="button"
                 onClick={() => setUnrsvpConfirming(true)}
+                aria-label="Cancel RSVP"
+                data-tip="Cancel RSVP"
                 data-analytics-event="curated_click"
                 data-analytics-id={`event-cancel-rsvp-start-${event.slug}`}
                 data-analytics-label="Cancel RSVP"
-                className={`${styles.quietAction} ${styles.cancelAction}`}
+                className={`${styles.iconAction} ${styles.cancelAction}`}
               >
-                Cancel RSVP
+                <XCircleIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
           </div>

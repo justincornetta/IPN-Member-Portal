@@ -72,11 +72,20 @@
 }
 .primaryButton:focus-visible, .calendarButton:focus-visible, .quietAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
 .availabilityNote { font-size: .8125rem; line-height: 1.1rem; color: var(--color-zinc-500); text-align: center; }
-.secondaryActions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
+.secondaryActions { display: flex; align-items: center; gap: .5rem; }
+/* Icon-only actions. The label lives in aria-label and shows as a tip on hover or keyboard focus. */
+.iconAction { position: relative; display: inline-flex; height: 2.5rem; width: 2.5rem; align-items: center; justify-content: center; color: var(--color-ipn); background: var(--color-ipn-light); border: 0; border-radius: 9999px; transition: background-color 150ms ease, color 150ms ease; }
+.iconAction:hover { background: color-mix(in srgb, var(--color-ipn) 16%, white); }
+.iconAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
+.iconAction:disabled { opacity: .6; }
+.iconAction[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + .375rem); left: 50%; z-index: 20; transform: translate(-50%, .25rem); padding: .3rem .55rem; border-radius: .375rem; background: var(--color-zinc-900); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
+.iconAction[data-tip]:hover::after, .iconAction[data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.secondaryActions > :first-child .iconAction[data-tip]::after { left: 0; transform: translate(0, .25rem); }
+.secondaryActions > :first-child .iconAction[data-tip]:hover::after, .secondaryActions > :first-child .iconAction[data-tip]:focus-visible::after { transform: translate(0, 0); }
 .quietAction { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; padding: .25rem 0; font-size: .875rem; font-weight: 600; line-height: 1.1rem; color: var(--color-ipn); background: transparent; border: 0; border-radius: .25rem; transition: color 150ms ease; }
 .quietAction:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cancelAction { font-weight: 500; color: var(--color-zinc-500); }
-.cancelAction:hover { color: #b42318; }
+.cancelAction { color: var(--color-zinc-500); background: var(--color-zinc-100); }
+.cancelAction:hover { color: #b42318; background: #fef3f2; }
 .cancelConfirmation { border-top: 1px solid var(--color-zinc-200); padding-top: .75rem; }
 @container (min-width: 60rem) {
   .flush .eventActions { gap: .625rem; }

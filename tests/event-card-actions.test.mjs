@@ -22,7 +22,7 @@ const dependencies = {
   "@/components/events/EventDateTile": () => React.createElement("span", null, "Example date tile"),
   "@/components/ui/Dialog": ({ open, children }) => open ? React.createElement("div", { role: "dialog" }, children) : null,
   "@/components/events/ExternalRegistrationAction": ({ url, className }) => React.createElement("a", { href: url, className }, "Register on Eventbrite"),
-  "@/components/whatsapp/WhatsAppHandoffAction": ({ label, className }) => React.createElement("button", { className, type: "button" }, label),
+  "@/components/whatsapp/WhatsAppHandoffAction": ({ label, className, icon }) => React.createElement("button", { className, type: "button", "aria-label": icon ? label : undefined, "data-tip": icon ? label : undefined }, icon ?? label),
   "@/lib/events/actions": { registerForEvent: async () => { throw Error("Not called in render tests") }, unregisterFromEvent: async () => { throw Error("Not called in render tests") } },
   "@/lib/events/calendar": { ...calendar, canJoinEvent: (startsAt, timezone) => calendar.canJoinEvent(startsAt, timezone, new Date(now)) },
   "@/lib/events/external-registration": external,
@@ -50,9 +50,9 @@ test("registered join-soon state uses status text, disabled join and quiet secon
   assert.match(html, /registeredStatus[\s\S]*You’re registered/)
   assert.match(joinButton(html), /disabled=""/)
   assert.match(html, /Opens 24 hours before start\./)
-  assert.match(html, /class="quietAction" type="button">Join IPN General chat<\/button>/)
+  assert.match(html, /class="iconAction" type="button" aria-label="Join IPN General chat" data-tip="Join IPN General chat"><svg/)
   assert.doesNotMatch(html, /Chat coming soon/)
-  assert.match(html, /class="quietAction cancelAction">Cancel RSVP/)
+  assert.match(html, /aria-label="Cancel RSVP" data-tip="Cancel RSVP"[^>]*class="iconAction cancelAction"><svg/)
   assert.ok(html.indexOf("You’re registered") < html.indexOf("Join event</button>"))
   assert.ok(html.indexOf("Join event</button>") < html.indexOf("Add to Calendar</button>"))
 })
@@ -75,7 +75,7 @@ test("unregistered and compact states retain RSVP and calendar without member-on
     const html = render({ is_registered: false }, variant)
     assert.match(html, />RSVP<\/button>/)
     assert.match(html, /Add to Calendar/)
-    assert.doesNotMatch(html, /Join event<\/button>|Cancel RSVP|chat<\/button>/)
+    assert.doesNotMatch(html, /Join event<\/button>|Cancel RSVP|chat"/)
     assert.ok(html.indexOf(">RSVP</button>") < html.indexOf("Add to Calendar</button>"))
   }
 })
@@ -85,7 +85,7 @@ test("the chat link goes to the standing group for the event type, only after re
   assert.match(render({ ...overrides, event_type: "PsychedelX" }), /Join Conferences chat/)
   assert.match(render({ ...overrides, event_type: "Office Hours", chat_platform: "whatsapp", chat_status: "active", chat_external_url: "available" }), /Join IPN General chat/)
   assert.match(render(overrides), /registered/)
-  assert.doesNotMatch(render({ ...overrides, is_registered: false }), /chat<\/button>/)
+  assert.doesNotMatch(render({ ...overrides, is_registered: false }), /chat"/)
 })
 test("external ticket access keeps the provider registration path and no portal RSVP", () => {
   const html = render({ registration_url: "https://example.test/tickets", registration_provider: "Eventbrite", requires_verified_ticket: true, has_verified_ticket: false })
