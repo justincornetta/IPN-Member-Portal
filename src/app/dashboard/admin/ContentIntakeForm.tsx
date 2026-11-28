@@ -312,7 +312,7 @@ const EVENT_DEFAULTS: EventFields = {
   hasRegistration: false, registrationUrl: "", registrationProvider: "Eventbrite",
   externalEventId: "", requiresVerifiedTicket: false,
   registrationReminderEnabled: true,
-  guestRsvpEnabled: false,
+  guestRsvpEnabled: true,
   summary: "", description: "", speakers: "", imageUrl: "", slug: "",
   speakerLinks: [], papers: [], eventMaterials: [],
 }

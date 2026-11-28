@@ -119,3 +119,7 @@
   }
   .detailActions { position: sticky; top: 1.5rem; }
 }
+/* Signed-out RSVP: "Have an account?" and "New to IPN?" side by side, stacking on narrow cards. */
+.rsvpPaths { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .5rem .625rem; }
+.rsvpPath { display: grid; gap: .25rem; }
+.pathLabel { font-size: .75rem; font-weight: 600; line-height: 1rem; color: var(--color-zinc-500); }

@@ -466,7 +466,7 @@ create table if not exists public.event_email_deliveries (
   user_id                 uuid not null references auth.users on delete cascade,
   registration_created_at timestamptz not null,
   kind                    text not null
-    check (kind in ('rsvp_confirmation', 'reminder_24h', 'reminder_1h')),
+    check (kind in ('rsvp_confirmation', 'reminder_24h', 'reminder_1h', 'post_event_thanks')),
   to_email                text not null,
   status                  text not null default 'pending'
     check (status in ('pending', 'sent', 'failed', 'skipped')),

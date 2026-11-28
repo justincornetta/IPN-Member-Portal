@@ -33,7 +33,6 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
   const [sessionExpired, setSessionExpired] = useState(false)
   const member = (signedIn || authenticated) && !sessionExpired
   const [identity, setIdentity] = useState({ firstName: "", lastName: "", email: "" })
-  const [optIn, setOptIn] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [justConfirmed, setJustConfirmed] = useState(false)
@@ -103,7 +102,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
     try {
       const response = await fetch("/api/events/" + encodeURIComponent(slug) + "/rsvp", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...identity, marketingOptIn: optIn, website: form.get("website") }),
+        body: JSON.stringify({ ...identity, website: form.get("website") }),
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error)
@@ -179,14 +178,20 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
         <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton}/>
       </div>
     </> : allowGuestRsvp ? <>
-      {/* Visitors RSVP with name and email in one short form; members sign in instead. */}
+      {/* Two clear paths: members sign in and are RSVP'd in one step; everyone else RSVPs with name and email. */}
       <div className={styles.statusLine}>
-        <p className={styles.actionStatus}>No account needed. IPN members can sign in to RSVP.</p>
+        <p className={styles.actionStatus}>{status}</p>
         {attendance}
       </div>
-      <div className={styles.actionControls}>
-        <button type="button" className={styles.primaryButton} onClick={() => openModal("guest")}>RSVP</button>
-        <button type="button" className={styles.calendarButton} onClick={() => openModal("login")}>Sign in &amp; RSVP</button>
+      <div className={styles.rsvpPaths}>
+        <div className={styles.rsvpPath}>
+          <p className={styles.pathLabel}>Have an account?</p>
+          <button type="button" className={styles.primaryButton} onClick={() => openModal("login")}>Sign in &amp; RSVP</button>
+        </div>
+        <div className={styles.rsvpPath}>
+          <p className={styles.pathLabel}>New to IPN?</p>
+          <button type="button" className={styles.calendarButton} onClick={() => openModal("guest")}>RSVP as a guest</button>
+        </div>
       </div>
       <AddToCalendarButton event={calendarEvent} compact label="Add to calendar" className={`${styles.quietAction} self-center`}/>
     </> : <>
@@ -228,7 +233,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
       }}>
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
-          <div><h2 id={mode === "login" ? "member-rsvp-title" : "guest-rsvp-title"} className="text-xl font-semibold">{mode === "login" ? "Sign in & RSVP" : "RSVP for this event"}</h2><p className="mt-2 text-sm leading-6 text-zinc-600">{title}</p></div>
+          <div><h2 id={mode === "login" ? "member-rsvp-title" : "guest-rsvp-title"} className="text-xl font-semibold">{mode === "login" ? "Sign in & RSVP" : "RSVP as a guest"}</h2><p className="mt-2 text-sm leading-6 text-zinc-600">{title}</p></div>
           <button type="button" aria-label="Close RSVP dialog" disabled={pending} onClick={closeModal} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-ipn disabled:opacity-50"><XMarkIcon className="h-5 w-5" aria-hidden="true"/></button>
         </div>
         {mode === "login" ? <form onSubmit={submitLogin} className="space-y-4">
@@ -238,17 +243,16 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
           <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-ipn underline">Forgot password?</Link>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button disabled={pending} className={`${button} w-full`}>{pending ? "Signing in & confirming…" : "Sign in & RSVP"}</button>
-          {allowGuestRsvp && <p className="text-center text-sm text-zinc-600">No account needed. <button type="button" disabled={pending} onClick={() => openModal("guest")} className="inline-flex min-h-11 items-center font-medium text-ipn underline">RSVP without an account</button></p>}
+          {allowGuestRsvp && <p className="text-center text-sm text-zinc-600">No account? <button type="button" disabled={pending} onClick={() => openModal("guest")} className="inline-flex min-h-11 items-center font-medium text-ipn underline">RSVP as a guest</button></p>}
         </form> : mode === "guest" ? <form onSubmit={submitGuest} className="space-y-4">
-          <p className="text-sm text-zinc-600">Reserve your place. No IPN account is required.</p>
+          <p className="text-sm text-zinc-600">Just your name and email. No account or password needed.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium">First name<input ref={firstNameInput} name="firstName" autoComplete="given-name" maxLength={80} required disabled={pending} value={identity.firstName} onChange={e => setIdentity({ ...identity, firstName: e.target.value })} className={field}/></label>
             <label className="block text-sm font-medium">Last name<input name="lastName" autoComplete="family-name" maxLength={80} required disabled={pending} value={identity.lastName} onChange={e => setIdentity({ ...identity, lastName: e.target.value })} className={field}/></label>
           </div>
           <label className="block text-sm font-medium">Email<input name="email" type="email" autoComplete="email" maxLength={254} required disabled={pending} value={identity.email} onChange={e => setIdentity({ ...identity, email: e.target.value })} className={field}/></label>
           <div className="hidden" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-          <label className="flex min-h-11 items-start gap-3 text-sm text-zinc-600"><input name="marketingOptIn" type="checkbox" disabled={pending} checked={optIn} onChange={e => setOptIn(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#664fa1]"/>Email me an invitation to join IPN after this event.</label>
-          <p className="text-xs leading-5 text-zinc-500">We’ll email your confirmation and event reminders. An IPN account is optional.</p>
+          <p className="text-xs leading-5 text-zinc-500">We’ll email your confirmation, reminders 24 hours and 1 hour before, and a short thank-you after the event. You can unsubscribe from follow-ups anytime.</p>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button disabled={pending} className={`${button} w-full`}>{pending ? "Saving your RSVP…" : "Confirm RSVP"}</button>
           <p className="text-center text-sm text-zinc-600">Already have an IPN account? <button type="button" disabled={pending} onClick={() => openModal("login")} className="inline-flex min-h-11 items-center font-medium text-ipn underline">Sign in &amp; RSVP</button></p>

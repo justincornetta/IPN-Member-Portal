@@ -45,10 +45,16 @@ export type BrandEmail = {
    * after the opening paragraphs, so saving the date is the first thing to do.
    */
   calendar?: BrandEmailLink[]
+  /** A short list of prompts, e.g. feedback questions, shown after the opening paragraphs. */
+  prompts?: { title: string; items: string[] } | null
   callout?: BrandEmailCallout | null
   closing?: string[]
   signoff?: boolean
   receiptReason: string
+  /** Where the logo and footer point. Defaults to the member portal; guests get a public page. */
+  home?: BrandEmailLink
+  /** Extra footer links, such as "Unsubscribe" or "View or cancel your RSVP". */
+  footerLinks?: BrandEmailLink[]
 }
 
 const COLOR = {
@@ -138,6 +144,23 @@ function calendarPanel(items: BrandEmailLink[]) {
 </table>`
 }
 
+function promptsPanel(prompts: { title: string; items: string[] }) {
+  const items = prompts.items
+    .map((item) => `<tr>
+        <td width="18" valign="top" style="padding:4px 0 4px;font-family:${BODY_FONT};font-size:15px;line-height:1.5;color:${COLOR.violet};font-weight:700;">&bull;</td>
+        <td valign="top" style="padding:4px 0 4px;font-family:${BODY_FONT};font-size:15px;line-height:1.5;color:${COLOR.ink};">${escapeHtml(item)}</td>
+      </tr>`)
+    .join("")
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 20px;background:${COLOR.violetLight};border:1px solid ${COLOR.rule};border-radius:12px;border-collapse:separate;">
+  <tr>
+    <td style="padding:16px 18px 12px;">
+      <div style="margin:0 0 6px;font-family:${DISPLAY_FONT};font-size:16px;font-weight:700;line-height:1.3;color:${COLOR.plum};">${escapeHtml(prompts.title)}</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${items}</table>
+    </td>
+  </tr>
+</table>`
+}
+
 function detailsPanel(details: BrandEmailDetail[]) {
   if (!details.length) return ""
   const rows = details
@@ -200,6 +223,10 @@ function calloutPanel(callout: BrandEmailCallout) {
 export function renderBrandEmail(email: BrandEmail, siteUrl: string) {
   const base = siteUrl.replace(/\/$/, "")
   const logo = `${base}/brand/ipn-logo-white.png`
+  const home = email.home ?? { label: "Member portal", href: `${base}/dashboard` }
+  const footerLinks = [home, ...(email.footerLinks ?? [])]
+    .map((item) => `<a href="${escapeHtml(item.href)}" style="color:${COLOR.muted};text-decoration:underline;">${escapeHtml(item.label)}</a>`)
+    .join(" &middot; ")
   const details = email.details ?? []
   const codes = details.filter((detail) => detail.emphasis === "code")
   const plainDetails = details.filter((detail) => detail.emphasis !== "code")
@@ -245,7 +272,7 @@ export function renderBrandEmail(email: BrandEmail, siteUrl: string) {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border:1px solid ${COLOR.rule};border-radius:16px;border-collapse:separate;overflow:hidden;">
             <tr>
               <td class="ipn-pad" bgcolor="${COLOR.plum}" style="background:${COLOR.plum};padding:18px 36px;border-radius:15px 15px 0 0;">
-                <a href="${escapeHtml(`${base}/dashboard`)}" style="text-decoration:none;"><img src="${escapeHtml(logo)}" alt="IPN" width="136" height="57" style="display:block;width:136px;height:57px;border:0;color:#ffffff;font-family:${DISPLAY_FONT};font-size:20px;font-weight:700;" /></a>
+                <a href="${escapeHtml(home.href)}" style="text-decoration:none;"><img src="${escapeHtml(logo)}" alt="IPN" width="136" height="57" style="display:block;width:136px;height:57px;border:0;color:#ffffff;font-family:${DISPLAY_FONT};font-size:20px;font-weight:700;" /></a>
               </td>
             </tr>
             <tr><td style="height:3px;line-height:3px;font-size:0;background:${COLOR.sun};">&nbsp;</td></tr>
@@ -257,6 +284,7 @@ export function renderBrandEmail(email: BrandEmail, siteUrl: string) {
                 ${paragraph(email.greeting)}
                 ${email.body.map((text) => paragraph(text)).join("")}
                 ${calendar}
+                ${email.prompts?.items.length ? promptsPanel(email.prompts) : ""}
                 ${email.person ? personCard(email.person) : ""}
                 ${detailsPanel(plainDetails)}
                 ${codes.map(codeTicket).join("")}
@@ -273,7 +301,7 @@ export function renderBrandEmail(email: BrandEmail, siteUrl: string) {
             <tr>
               <td class="ipn-pad" style="padding:20px 36px 8px;font-family:${BODY_FONT};font-size:12px;line-height:1.6;color:${COLOR.muted};">
                 ${escapeHtml(email.receiptReason)}<br />
-                Intercollegiate Psychedelics Network &middot; <a href="${escapeHtml(`${base}/dashboard`)}" style="color:${COLOR.muted};text-decoration:underline;">Member portal</a>
+                Intercollegiate Psychedelics Network &middot; ${footerLinks}
               </td>
             </tr>
           </table>
@@ -293,6 +321,7 @@ export function renderBrandText(email: BrandEmail) {
     "",
     ...email.body.flatMap((text) => [text, ""]),
     ...(email.calendar?.length ? ["Add it to your calendar:", ...email.calendar.map((item) => `- ${item.label}: ${item.href}`), ""] : []),
+    ...(email.prompts?.items.length ? [email.prompts.title, ...email.prompts.items.map((item) => `- ${item}`), ""] : []),
     ...(email.person ? [email.person.name, ...(email.person.context ? [email.person.context] : []), ""] : []),
     ...details.map((detail) => `${detail.label}: ${detail.href && detail.href !== detail.value ? `${detail.value} (${detail.href})` : detail.value}`),
     ...(details.length ? [""] : []),
@@ -304,5 +333,6 @@ export function renderBrandText(email: BrandEmail) {
     ...(email.closing ?? []).flatMap((text) => [text, ""]),
     ...(email.signoff ? ["Sincerely,", "The IPN Team", ""] : []),
     email.receiptReason,
+    ...(email.footerLinks ?? []).map((item) => `${item.label}: ${item.href}`),
   ].join("\n")
 }

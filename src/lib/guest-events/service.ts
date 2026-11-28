@@ -3,7 +3,8 @@ import { createAdminClient } from "../supabase/admin"
 import { buildGoogleCalendarUrl } from "../events/calendar"
 import type { EventRecord } from "../events/types"
 import type { GuestRegistration, GuestEmailKind } from "./domain"
-import { guestRsvpAvailable, parseGuestInput, safeWebUrl } from "./domain"
+import { GUEST_FOLLOWUP_DELAY_MS, eventEndMs, guestRsvpAvailable, parseGuestInput, safeWebUrl } from "./domain"
+import { FEEDBACK_INBOX } from "../events/post-event"
 import { rateKey, guestToken, readGuestToken } from "./tokens"
 import { renderGuestEmail } from "./email-content"
 
@@ -114,25 +115,38 @@ export async function processGuestEventEmails() {
       if(ge) throw ge
       const {data:event,error:ee}=await db.from("events").select("*").eq("id",guest.event_id).single()
       if(ee) throw ee
-      const now=Date.now(),start=new Date(event.starts_at).getTime(),end=new Date(event.ends_at ?? event.starts_at).getTime()
-      let skip=!!guest.cancelled_at || event.status!=="published" || event.is_recording || !event.guest_rsvp_enabled || event.requires_verified_ticket || !!event.registration_url
-      if(job.kind==="membership_invitation") {
-        skip ||= !guest.marketing_opt_in || !!guest.converted_user_id
-        // Suppress invitations to people who already joined through another path.
+      const now=Date.now(),start=new Date(event.starts_at).getTime(),end=eventEndMs(event)
+      const afterEvent=job.kind==="post_event_thanks" || job.kind==="membership_followup" || job.kind==="membership_invitation"
+      let skip=!!guest.cancelled_at || event.status!=="published" || event.is_recording
+      // Before the event, guest RSVP must still be open; afterwards the thank-you goes to everyone who RSVP'd.
+      if(!afterEvent) skip ||= !event.guest_rsvp_enabled || event.requires_verified_ticket || !!event.registration_url || now>=end
+      let hasAccount=!!guest.converted_user_id
+      if(afterEvent && !skip) {
+        // Anyone who has since joined, through this RSVP or another path, gets no Join IPN invite.
         const {data:member,error:me}=await db.from("profiles").select("id").ilike("email",guest.email.replace(/[\\%_]/g,"\\$&")).limit(1)
         if(me) throw me
-        skip ||= !!member?.length
-      } else skip ||= now>=end
+        hasAccount ||= !!member?.length
+      }
+      if(job.kind==="post_event_thanks") {
+        // A converted guest is thanked here (the member run skips them), without the invite.
+        skip ||= now>end+2*86400000
+      } else if(job.kind==="membership_followup") {
+        skip ||= hasAccount || !!guest.unsubscribed_at
+      } else if(job.kind==="membership_invitation") {
+        skip ||= !guest.marketing_opt_in || hasAccount || !!guest.unsubscribed_at
+      }
       if(job.kind==="reminder_24h") skip ||= now>=start-3600000
       if(skip) { await update({status:"skipped"});counts.skipped++;continue }
-      const due=job.kind==="reminder_24h" ? start-86400000 : job.kind==="reminder_1h" ? start-3600000 : job.kind==="membership_invitation" ? end+86400000 : 0
+      const due=job.kind==="reminder_24h" ? start-86400000 : job.kind==="reminder_1h" ? start-3600000
+        : job.kind==="post_event_thanks" ? end : job.kind==="membership_followup" ? end+GUEST_FOLLOWUP_DELAY_MS
+        : job.kind==="membership_invitation" ? end+86400000 : 0
       if(due>now && job.payload) { await update({status:"review",last_error:"Event timing changed during delivery; review before retry"});continue }
       if(due>now) { await update({status:"pending",due_at:new Date(due).toISOString(),locked_at:null,first_attempt_at:null,attempt_count:0,payload:null});continue }
       let payload=job.payload
       if(!payload) {
         payload={from:process.env.EVENT_EMAIL_FROM ?? "IPN Events <events@members.intercollegiatepsychedelics.net>",
-          to:[guest.email],replyTo:process.env.EVENT_EMAIL_REPLY_TO ?? "info@intercollegiatepsychedelics.net",
-          ...renderGuestEmail({kind:job.kind,event,guest,site:guestSiteUrl(),token:guestToken(guest.id)}),
+          to:[guest.email],replyTo:job.kind==="post_event_thanks" ? FEEDBACK_INBOX : process.env.EVENT_EMAIL_REPLY_TO ?? FEEDBACK_INBOX,
+          ...renderGuestEmail({kind:job.kind,event,guest,site:guestSiteUrl(),token:guestToken(guest.id),invite:!hasAccount}),
           tags:[{name:"kind",value:job.kind},{name:"audience",value:"event_guest"}]}
         await update({payload})
       }

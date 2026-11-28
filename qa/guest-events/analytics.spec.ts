@@ -12,7 +12,7 @@ test('guest journey emits privacy-safe observations and signup navigation surviv
  const observations:Record<string,unknown>[]=[]
  page.on('request',r=>{if(r.url().endsWith('/api/portal-analytics')&&r.method()==='POST'){const body=r.postDataJSON();if(body?.metadata?.flow==='event_rsvp')observations.push(body)}})
  await page.goto('/events/guest-rsvp-preview')
- await page.getByRole('button',{name:'RSVP without an account',exact:true}).click()
+ await page.getByRole('button',{name:'RSVP as a guest',exact:true}).click()
  await page.getByLabel('First name',{exact:true}).fill('Private')
  await page.getByLabel('Last name',{exact:true}).fill('Identity')
  await page.getByLabel('Email',{exact:true}).fill('private@example.com')

@@ -11,11 +11,20 @@ import type { EventRecord } from "./types"
 import { PERMANENT_WHATSAPP_CHANNELS, eventWhatsAppChannel, validateWhatsAppInviteUrl } from "../whatsapp/channels"
 import { createAdminClient } from "../supabase/admin"
 import { guestFeatureEnabled } from "../guest-events/service"
+import {
+  FEEDBACK_INBOX,
+  FEEDBACK_PROMPTS,
+  feedbackMailto,
+  postEventThanksDue,
+  thanksBody,
+  thanksSubject,
+} from "./post-event"
 
 export type EventEmailKind =
   | "rsvp_confirmation"
   | "reminder_24h"
   | "reminder_1h"
+  | "post_event_thanks"
 
 type ProfileRow = {
   id: string
@@ -96,6 +105,7 @@ function eventUrl(event: Pick<EventRecord, "slug">) {
 function subjectFor(kind: EventEmailKind, event: EventRecord) {
   if (kind === "reminder_24h") return `Tomorrow: ${event.title}`
   if (kind === "reminder_1h") return `Starting soon: ${event.title}`
+  if (kind === "post_event_thanks") return thanksSubject(event.title)
   return `RSVP confirmed: ${event.title}`
 }
 
@@ -186,6 +196,22 @@ function emailContent(
         "Questions or feedback? Reply to this email or write to info@intercollegiatepsychedelics.net.",
         "See you there!",
       ],
+    }
+  }
+
+  if (kind === "post_event_thanks") {
+    return {
+      ...shared,
+      details: [],
+      callout: null,
+      subject: subjectFor(kind, event),
+      preview: "We’d love to hear how it went. Just hit reply.",
+      eyebrow: "Thanks for joining",
+      body: thanksBody(event.title),
+      prompts: FEEDBACK_PROMPTS,
+      primary: { label: "Reply with feedback", href: feedbackMailto(event.title) },
+      secondary: [{ label: "See upcoming events", href: `${siteUrl()}/dashboard/events` }],
+      closing: ["Thanks again for coming. See you at the next one!"],
     }
   }
 
@@ -370,7 +396,10 @@ async function sendEventEmail({
     {
       from: getEnv("EVENT_EMAIL_FROM") ?? DEFAULT_EVENT_EMAIL_FROM,
       to: [toEmail],
-      replyTo: getEnv("EVENT_EMAIL_REPLY_TO") ?? DEFAULT_EVENT_EMAIL_REPLY_TO,
+      replyTo:
+        kind === "post_event_thanks"
+          ? FEEDBACK_INBOX
+          : getEnv("EVENT_EMAIL_REPLY_TO") ?? DEFAULT_EVENT_EMAIL_REPLY_TO,
       subject: content.subject,
       html: renderBrandEmail(content, siteUrl()),
       text: renderBrandText(content),
@@ -485,26 +514,32 @@ function dueReminderKinds(event: EventRecord, now: Date): EventEmailKind[] {
   return []
 }
 
+function dueEmailKinds(event: EventRecord, now: Date): EventEmailKind[] {
+  return postEventThanksDue(event, now) ? ["post_event_thanks"] : dueReminderKinds(event, now)
+}
+
 export async function processDueEventReminders(
   now = new Date(),
 ): Promise<EventReminderRunResult> {
   const admin = createAdminClient()
-  const nowIso = now.toISOString()
   const horizonIso = new Date(now.getTime() + 25 * 60 * 60 * 1000).toISOString()
 
+  // Upcoming events (reminders) and events that just ended (thank-you). Multi-day
+  // events can start up to a week before they end, so look back that far.
+  const lookbackIso = new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000).toISOString()
   const { data: eventRows, error: eventError } = await admin
     .from("events")
     .select("*")
     .eq("status", "published")
     .eq("is_recording", false)
-    .gt("starts_at", nowIso)
+    .gt("starts_at", lookbackIso)
     .lte("starts_at", horizonIso)
     .order("starts_at", { ascending: true })
 
   if (eventError) throw new Error(eventError.message)
 
   const events = ((eventRows ?? []) as EventRecord[]).filter(
-    (event) => dueReminderKinds(event, now).length > 0,
+    (event) => dueEmailKinds(event, now).length > 0,
   )
   if (!events.length) {
     return {
@@ -565,7 +600,7 @@ export async function processDueEventReminders(
       continue
     }
 
-    for (const kind of dueReminderKinds(event, now)) {
+    for (const kind of dueEmailKinds(event, now)) {
       try {
         results.push(
           await sendEventEmail({
