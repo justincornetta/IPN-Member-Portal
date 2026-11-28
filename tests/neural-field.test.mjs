@@ -1,68 +1,49 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { buildNetwork, pointAt, spacingFor } from "../src/lib/neural-field/geometry.ts"
+import { coverFit, EDGES, NETWORK, sampleEdge, SOMAS, traceDendrites } from "../src/lib/neural-field/quiet-synapses.ts"
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 
-const grow = (width, height) => buildNetwork({ width, height, spacing: spacingFor(width, height), seed: 11 })
-
-test("the same screen always grows the same network", () => {
-  const first = grow(1440, 900)
-  const second = grow(1440, 900)
-  assert.equal(first.somas.length, second.somas.length)
-  assert.equal(first.fibers.length, second.fibers.length)
-  assert.deepEqual(
-    first.somas.map(({ x, y }) => [x, y]),
-    second.somas.map(({ x, y }) => [x, y]),
-  )
-})
-
-test("cell counts stay light on wide screens and full on phones", () => {
-  const wide = grow(1920, 1080)
-  const laptop = grow(1440, 900)
-  const phone = grow(390, 844)
-  assert.ok(wide.somas.length <= 45, `wide screen grew ${wide.somas.length} cells`)
-  assert.ok(laptop.somas.length >= 12, `laptop grew ${laptop.somas.length} cells`)
-  assert.ok(phone.somas.length >= 8, `phone grew ${phone.somas.length} cells`)
-  assert.ok(wide.fibers.length < 1400, `wide screen grew ${wide.fibers.length} fibres`)
-})
-
-test("every signal path joins real cells and can be walked end to end", () => {
-  const network = grow(1440, 900)
-  for (const [index, soma] of network.somas.entries()) {
-    for (const link of soma.links) {
-      const fiber = network.fibers[link.fiber]
-      assert.ok(fiber, "link points at a fibre")
-      assert.notEqual(fiber.kind, "dendrite", "signals only travel axons and free-ending fibres")
-      assert.equal(link.reverse ? fiber.b : fiber.a, index)
-      if (link.to >= 0) {
-        assert.equal(link.reverse ? fiber.a : fiber.b, link.to)
-        assert.ok(
-          network.somas[link.to].links.some((back) => back.fiber === link.fiber && back.to === index),
-          "axons connect both ways",
-        )
-      }
-    }
-  }
-  for (const fiber of network.fibers) {
-    assert.ok(fiber.length > 0 && Number.isFinite(fiber.length))
-    for (let i = 1; i < fiber.cum.length; i++) assert.ok(fiber.cum[i] >= fiber.cum[i - 1])
-    const start = pointAt(fiber, 0)
-    const end = pointAt(fiber, fiber.length)
-    assert.ok(Math.abs(start.x - fiber.xs[0]) < 1e-3 && Math.abs(start.y - fiber.ys[0]) < 1e-3)
-    assert.ok(Math.abs(end.x - fiber.xs.at(-1)) < 1e-3 && Math.abs(end.y - fiber.ys.at(-1)) < 1e-3)
-    const reversed = pointAt(fiber, 0, true)
-    assert.ok(Math.abs(reversed.x - end.x) < 1e-3 && Math.abs(reversed.y - end.y) < 1e-3)
+test("signals travel the website's traced paths, end to end", () => {
+  assert.equal(EDGES.length, NETWORK.edges.length)
+  for (const edge of EDGES) {
+    assert.ok(NETWORK.nodes[edge.a] && NETWORK.nodes[edge.b], "each path joins two named nodes")
+    assert.ok(edge.length > 0 && Number.isFinite(edge.length))
+    for (let i = 1; i < edge.cum.length; i++) assert.ok(edge.cum[i] >= edge.cum[i - 1])
+    const near = ([x, y], [nx, ny]) => Math.hypot(x - nx, y - ny) < 1e-3
+    assert.ok(near(sampleEdge(edge, 0), [edge.xs[0], edge.ys[0]]))
+    assert.ok(near(sampleEdge(edge, edge.length), [edge.xs.at(-1), edge.ys.at(-1)]))
+    assert.ok(near(sampleEdge(edge, 0, true), [edge.xs.at(-1), edge.ys.at(-1)]))
   }
 })
 
-test("the network covers the screen and runs past its edges", () => {
-  const network = grow(1440, 900)
-  const xs = network.somas.map((soma) => soma.x)
-  const ys = network.somas.map((soma) => soma.y)
-  assert.ok(Math.min(...xs) < 60 && Math.max(...xs) > 1380)
-  assert.ok(Math.min(...ys) < 60 && Math.max(...ys) > 840)
+test("cells sit inside the artwork and most are signal nodes", () => {
+  for (const [x, y, size] of SOMAS) {
+    assert.ok(x > 0 && x < NETWORK.width && y > 0 && y < NETWORK.height)
+    assert.ok(size > 0.5 && size < 1.5)
+  }
+  const onNodes = SOMAS.filter(([x, y]) => Object.values(NETWORK.nodes).some(([nx, ny]) => Math.hypot(nx - x, ny - y) < 40))
+  assert.ok(onNodes.length >= 8, `${onNodes.length} cells can fire into the network`)
+})
+
+test("the canvas lines up with the CSS cover fit on any screen", () => {
+  for (const [width, height] of [[1440, 900], [390, 844], [1920, 1080], [768, 1024]]) {
+    const fit = coverFit(width, height)
+    assert.ok(NETWORK.width * fit.scale >= width - 1e-6 && NETWORK.height * fit.scale >= height - 1e-6, "artwork covers the screen")
+    assert.ok(Math.abs(fit.x * 2 + NETWORK.width * fit.scale - width) < 1e-6, "centred across")
+    assert.ok(Math.abs(fit.y * 2 + NETWORK.height * fit.scale - height) < 1e-6, "centred down")
+  }
+})
+
+test("dendrites are traced outward along bright ridges, never across the dark", () => {
+  // A cell at the centre of a dark field with one bright spoke running to the right.
+  const lum = (x, y) => (Math.abs(y - 100) < 3 && x > 100 && x < 200 ? 200 : 10)
+  const [dendrite, ...rest] = traceDendrites(lum, 20, [100, 100, 1])
+  assert.equal(rest.length, 0, "only the bright spoke becomes a dendrite")
+  assert.ok(dendrite.length > 8)
+  for (const [x, y] of dendrite) assert.ok(Math.abs(y - 100) < 6 && x > 100, `point ${x},${y} left the ridge`)
+  assert.deepEqual(traceDendrites(() => 10, 20, [100, 100, 1]), [], "a dark field grows nothing")
 })
 
 test("the background is decorative, calm for reduced motion and light on the device", () => {
