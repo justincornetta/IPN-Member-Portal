@@ -87,9 +87,9 @@ function MemberCard({
       data-analytics-event="curated_click"
       data-analytics-id={`directory-profile-card-${member.id}`}
       data-analytics-label="Directory profile card"
-      className="group flex min-w-0 w-full items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 text-left shadow-sm transition-colors hover:border-ipn/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn sm:items-start sm:gap-4 sm:p-5"
+      className="group flex min-w-0 w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left shadow-sm transition hover:border-ipn/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn sm:items-start sm:gap-4 sm:p-5"
     >
-      <span className="relative mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ipn text-base font-semibold text-white sm:h-14 sm:w-14 sm:text-lg">
+      <span className="relative mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ipn to-plum-mid text-base font-semibold text-white ring-2 ring-ipn-light sm:h-14 sm:w-14 sm:text-lg">
         {member.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={member.avatar_url} alt="" width={56} height={56} className="h-full w-full rounded-full object-cover" />
@@ -275,7 +275,7 @@ function FilterDrawer({
               <button
                 type="button"
                 onClick={onClear}
-                className="min-h-11 flex-1 cursor-pointer rounded-lg border border-zinc-200 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50"
+                className="btn btn-secondary flex-1"
               >
                 Clear
               </button>
@@ -283,7 +283,7 @@ function FilterDrawer({
             <button
               type="button"
               onClick={onApply}
-              className="min-h-11 flex-1 cursor-pointer rounded-lg bg-ipn py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
+              className="btn btn-primary flex-1"
             >
               Apply
             </button>
@@ -589,10 +589,9 @@ export default function DirectoryClient({
   return (
     <div>
       <div className={isMapView ? "mb-3 sm:mb-6" : "mb-4 sm:mb-6"}>
-        <p className="hidden text-sm font-medium text-ipn sm:block">Community</p>
-        <h1 className={`font-semibold text-zinc-900 ${isMapView ? "text-xl sm:mt-1 sm:text-2xl" : "text-2xl sm:mt-1"}`}>Member Directory</h1>
-        <p className="mt-1 line-clamp-2 text-sm leading-5 text-zinc-500 sm:hidden">
-          Search by interests, school, field, or area and connect with members to chat.
+        <h1 className={`font-bold text-zinc-900 ${isMapView ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"}`}>Member Directory</h1>
+        <p className={`mt-2 max-w-2xl text-base leading-7 text-zinc-600 ${isMapView ? "hidden sm:block" : ""}`}>
+          Find members by interest, school, field or city, then connect to start a conversation.
         </p>
       </div>
 
@@ -791,10 +790,11 @@ export default function DirectoryClient({
               key={option}
               type="button"
               onClick={() => setDirectoryView(option)}
-              className={`min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition ${
+              aria-pressed={view === option}
+              className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                 view === option
-                  ? "bg-ipn text-white"
-                  : "text-zinc-500 hover:text-zinc-900"
+                  ? "bg-ipn text-white shadow-sm"
+                  : "text-zinc-600 hover:bg-ipn-light hover:text-ipn"
               }`}
             >
               {option === "list" ? "List" : "Map"}
@@ -832,15 +832,15 @@ export default function DirectoryClient({
               type="button"
               onClick={loadMore}
               disabled={loadingMore}
-              className="min-h-11 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm transition hover:border-ipn/30 hover:text-ipn disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn btn-secondary disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loadingMore ? "Loading…" : "Load more members"}
             </button>
           )}
         </div>
       ) : (
-        <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center shadow-sm">
-          <p className="text-sm font-semibold text-zinc-900">
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center">
+          <p className="text-base font-semibold text-zinc-900">
             {hasActiveFilters || currentParams.q ? "No members match these filters" : "No members yet"}
           </p>
           <p className="mt-1 text-sm text-zinc-500">

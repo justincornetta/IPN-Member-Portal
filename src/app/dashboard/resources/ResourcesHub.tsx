@@ -116,15 +116,17 @@ function ResourceMedia({ resource }: { resource: ResourceRecord }) {
   const isPartner = resource.resource_type === "partner"
   const showContain = isBenefit || isPartner
   const wrapperClass = showContain
-    ? "aspect-video overflow-hidden rounded-t-lg border-b border-zinc-200 bg-white sm:rounded-lg sm:border"
-    : "aspect-video overflow-hidden rounded-t-lg bg-zinc-100 sm:rounded-lg"
+    ? "aspect-video overflow-hidden border-b border-zinc-200 bg-white sm:rounded-xl sm:border"
+    : "aspect-video overflow-hidden bg-zinc-100 sm:rounded-xl"
 
   if (!image) {
+    // No artwork yet: the quiet brand panel, never a lone initial.
     return (
-      <div
-        className={`${wrapperClass} flex items-center justify-center bg-ipn-light text-xl font-semibold text-ipn`}
-      >
-        {resource.title.charAt(0).toUpperCase()}
+      <div className="relative aspect-video overflow-hidden bg-plum sm:rounded-xl">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/neural/quiet-synapses-full-width.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/ipn-mark-white.png" alt="" className="absolute left-1/2 top-1/2 h-1/4 w-auto -translate-x-1/2 -translate-y-1/2 opacity-90" />
       </div>
     )
   }
@@ -163,7 +165,7 @@ function ResourceCard({ resource }: { resource: ResourceRecord }) {
 
   const body = (
     <article
-      className={`flex h-full flex-col overflow-hidden rounded-lg border bg-white shadow-sm transition sm:p-4 ${
+      className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition sm:p-4 ${
         isBlog
           ? "border-zinc-200 hover:-translate-y-0.5 hover:border-ipn/30 hover:shadow-md"
           : isBenefit
@@ -210,7 +212,7 @@ function ResourceCard({ resource }: { resource: ResourceRecord }) {
         <div className="mt-auto pt-3 sm:pt-5">
           {isBlog ? (
             <span className="inline-flex items-center gap-2 text-sm font-medium text-ipn">
-              Read More
+              Read more
               <ArrowIcon />
             </span>
           ) : isNewsletter ? (
@@ -231,9 +233,9 @@ function ResourceCard({ resource }: { resource: ResourceRecord }) {
               data-analytics-event="curated_click"
               data-analytics-id={`resource-external-${resource.slug}`}
               data-analytics-label="Resource external link"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-900 sm:min-h-0"
+              className="btn btn-secondary btn-sm gap-2"
             >
-              Learn More
+              Learn more
               <ExternalLinkIcon />
             </a>
           )}
@@ -411,54 +413,35 @@ export default function ResourcesHub({ resources }: Props) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <section className="hidden rounded-lg border border-ipn/20 bg-ipn/5 p-5 sm:block">
-        <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div>
-            <p className="text-sm font-medium text-ipn">What is included</p>
-            <h2 className="mt-1 text-xl font-semibold text-zinc-900">
-              Newsletters, benefits, writing, and partner links in one member-only hub.
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600">
-              Catch up on monthly member newsletters, browse approved benefits,
-              search IPN Blog articles, and learn about IPN partners.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-center lg:grid-cols-4">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setResourceTab(tab.id)}
-                className="min-h-16 rounded-lg border border-white bg-white px-3 py-3 text-left shadow-sm transition hover:border-ipn/20"
-              >
-                <span className="block text-sm font-semibold text-zinc-900">
-                  {tab.label}
-                </span>
-                <span className="mt-1 block text-xs text-zinc-400">
-                  {tab.countLabel}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      <div className="grid grid-cols-4 gap-1 rounded-lg border border-zinc-200 bg-white p-1 shadow-sm">
+      <div
+        role="group"
+        aria-label="Resource type"
+        className="grid grid-cols-4 gap-1 rounded-xl border border-zinc-200 bg-white p-1 shadow-sm"
+      >
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
+            aria-pressed={activeTab === tab.id}
             onClick={() => setResourceTab(tab.id)}
-            className={`min-h-11 rounded-md px-1.5 py-2 text-xs font-medium transition min-[380px]:text-sm ${
+            className={`flex min-h-11 flex-col items-center justify-center rounded-lg px-1.5 py-2 text-xs font-semibold transition min-[380px]:text-sm sm:min-h-14 ${
               activeTab === tab.id
                 ? "bg-ipn text-white shadow-sm"
-                : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+                : "text-zinc-600 hover:bg-ipn-light hover:text-ipn"
             }`}
           >
             <span className="sm:hidden">
               {tab.id === "affiliate_benefit" ? "Benefits" : tab.id === "blog_post" ? "Blog" : tab.id === "newsletter" ? "News" : "Partners"}
             </span>
             <span className="hidden sm:inline">{tab.label}</span>
+            <span
+              className={`hidden text-xs font-normal sm:block ${
+                activeTab === tab.id ? "text-white/75" : "text-zinc-500"
+              }`}
+            >
+              {tab.countLabel}
+            </span>
           </button>
         ))}
       </div>
@@ -466,7 +449,7 @@ export default function ResourcesHub({ resources }: Props) {
       {activeTab === "affiliate_benefit" && (
         <section className="flex flex-col gap-4">
           <div className="hidden sm:block">
-            <p className="text-sm font-medium text-ipn">Member benefits</p>
+            <p className="eyebrow">Member benefits</p>
             <h2 className="mt-1 text-xl font-semibold text-zinc-900">
               IPN Exclusive Member Benefits
             </h2>
@@ -485,7 +468,7 @@ export default function ResourcesHub({ resources }: Props) {
                 <button
                   type="button"
                   onClick={() => setVisibleResourceCount((count) => count + 3)}
-                  className="min-h-11 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm"
+                  className="btn btn-secondary"
                 >
                   Show more benefits
                 </button>
@@ -504,7 +487,7 @@ export default function ResourcesHub({ resources }: Props) {
         <section className="flex flex-col gap-4">
           <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_20rem] lg:items-end">
             <div className="hidden sm:block">
-              <p className="text-sm font-medium text-ipn">Writing</p>
+              <p className="eyebrow">Writing</p>
               <h2 className="mt-1 text-xl font-semibold text-zinc-900">
                 IPN Blog
               </h2>
@@ -543,7 +526,7 @@ export default function ResourcesHub({ resources }: Props) {
                 <button
                   type="button"
                   onClick={() => setVisibleResourceCount((count) => count + 3)}
-                  className="min-h-11 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm"
+                  className="btn btn-secondary"
                 >
                   Show more articles
                 </button>
@@ -567,7 +550,7 @@ export default function ResourcesHub({ resources }: Props) {
       {activeTab === "newsletter" && (
         <section className="flex flex-col gap-4">
           <div className="hidden sm:block">
-            <p className="text-sm font-medium text-ipn">Member updates</p>
+            <p className="eyebrow">Member updates</p>
             <h2 className="mt-1 text-xl font-semibold text-zinc-900">
               IPN Members Newsletter
             </h2>
@@ -586,7 +569,7 @@ export default function ResourcesHub({ resources }: Props) {
                 <button
                   type="button"
                   onClick={() => setVisibleResourceCount((count) => count + 3)}
-                  className="min-h-11 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm"
+                  className="btn btn-secondary"
                 >
                   Show more issues
                 </button>
@@ -604,7 +587,7 @@ export default function ResourcesHub({ resources }: Props) {
       {activeTab === "partner" && (
         <section className="flex flex-col gap-4">
           <div className="hidden sm:block">
-            <p className="text-sm font-medium text-ipn">Partners</p>
+            <p className="eyebrow">Partners</p>
             <h2 className="mt-1 text-xl font-semibold text-zinc-900">
               Partners and sponsors
             </h2>
@@ -624,7 +607,7 @@ export default function ResourcesHub({ resources }: Props) {
                 <button
                   type="button"
                   onClick={() => setVisibleResourceCount((count) => count + 3)}
-                  className="min-h-11 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm"
+                  className="btn btn-secondary"
                 >
                   Show more partners
                 </button>
