@@ -284,7 +284,7 @@ export function seedDatabase(): Record<string, Row[]> {
       registration_reminder_enabled: false, thumbnail_url: `/qa-assets/recording-${n}.webp`,
       chat_platform: null, chat_external_url: null, chat_status: null, is_recording: true,
       recording_url: "https://www.youtube.com/watch?v=qa-preview", recording_provider: "youtube", recording_category: category,
-      recording_source_id: null, recording_published_at: at(-29 - index * 21, 12), speaker_resources: null,
+      recording_source_id: null, recording_published_at: at(index === 0 ? -3 : -29 - index * 21, 12), speaker_resources: null,
       status: "published", base_registration_count: 0,
     })
   })
@@ -373,6 +373,7 @@ export function seedDatabase(): Record<string, Row[]> {
   connect(member(8), QA_USERS.activeMember.id, "pending", 1)
   connect(member(21), QA_USERS.activeMember.id, "pending", 2)
   connect(QA_USERS.activeMember.id, member(13), "pending", 3)
+  connect(QA_USERS.activeMember.id, member(6), "accepted", 2)
 
   const member_contacts: Row[] = [
     { user_id: QA_USERS.activeMember.id, email: QA_USERS.activeMember.email, whatsapp_url: "https://wa.me/15555550123" },

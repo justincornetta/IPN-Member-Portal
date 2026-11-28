@@ -38,11 +38,3 @@ export async function beginWhatsNewVisit(since: string): Promise<Result> {
   await remember(userId, new Date(at).toISOString())
   return {}
 }
-
-/** "Mark all as seen": the list empties now and stays empty until something new arrives. */
-export async function markWhatsNewSeen(): Promise<Result> {
-  const { error, userId } = await stampLastVisit()
-  if (error || !userId) return { error: error ?? "Not authenticated" }
-  await remember(userId, new Date().toISOString())
-  return {}
-}

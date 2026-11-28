@@ -1,7 +1,8 @@
 /**
  * Material changes to the Member Portal that members should hear about.
  * Add an entry here in the same pull request as the change, dated the day it
- * ships. Members see it in "What's new" on Home if they have not visited since.
+ * ships. Members see it under New portal features in What's new if they have
+ * not signed in since.
  * Keep it to changes a member would notice; skip fixes and internal work.
  */
 export type PortalUpdate = {
@@ -20,7 +21,7 @@ export const PORTAL_UPDATES: PortalUpdate[] = [
     id: "2026-11-member-home",
     date: "2026-11-28",
     title: "A calmer Home and faster event RSVPs",
-    summary: "Home now opens with what's new since your last visit, and RSVPing to an event takes one tap.",
+    summary: "Catch up on everything new since your last sign-in from the link on Home, and RSVP to events in one tap.",
     href: "/dashboard/events",
     cta: "See events",
   },
