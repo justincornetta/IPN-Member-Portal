@@ -1,4 +1,9 @@
-/* Plum stage for the living neuron field on the signed-out pages. */
+/*
+ * The website's Quiet Synapses background behind the signed-out pages: the
+ * fibre artwork on plum, at the homepage's strength. It shows before any
+ * script runs and stays still for reduced motion; the canvas on top draws the
+ * same artwork with the signals and growing neurons once it has loaded.
+ */
 .field {
   position: fixed;
   top: 0;
@@ -10,9 +15,15 @@
   height: 100lvh;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(120% 90% at 50% 42%, rgba(70, 44, 100, 0.55) 0%, rgba(70, 44, 100, 0) 62%),
-    radial-gradient(160% 120% at 50% 50%, #352247 0%, #2b1a40 48%, #1c1028 100%);
+  background: #49305e;
+}
+
+.field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/brand/neural/quiet-synapses-full-width.webp") center / cover no-repeat;
+  opacity: 0.55;
 }
 
 .field canvas {
