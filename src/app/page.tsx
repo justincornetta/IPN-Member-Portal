@@ -92,7 +92,7 @@ export default function Home() {
     <div className="relative flex flex-1 flex-col items-center justify-center px-4 py-4 font-sans sm:px-6 sm:py-16">
       <NeuralBackground avoidRef={cardRef} />
 
-      <main ref={cardRef} className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-5 rounded-2xl border border-zinc-200 bg-white px-5 py-6 text-center shadow-xl sm:gap-8 sm:px-8 sm:py-12">
+      <main ref={cardRef} className="relative z-10 flex w-full max-w-lg flex-col items-center gap-5 rounded-2xl border border-zinc-200 bg-white px-5 py-6 text-center shadow-xl sm:gap-8 sm:px-8 sm:py-12">
 
         {/* Identity */}
         <div className="flex flex-col items-center gap-3 sm:gap-4">
