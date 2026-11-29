@@ -21,7 +21,7 @@ export const PORTAL_UPDATES: PortalUpdate[] = [
   {
     id: "2026-11-member-home",
     date: "2026-11-28",
-    title: "A calmer Home and faster event RSVPs",
-    summary: "See what's new since your last sign-in right from Home, and RSVP to events in one tap.",
+    title: "A fresh look for the member portal",
+    summary: "A cleaner design throughout, a What's new view on Home, simpler event RSVPs with calendar reminders, and quick links to your WhatsApp groups.",
   },
 ]
