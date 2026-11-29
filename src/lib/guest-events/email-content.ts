@@ -1,43 +1,163 @@
-import { buildGoogleCalendarUrl, formatEventDateTime } from "../events/calendar"
+import { buildGoogleCalendarUrl, buildOutlookCalendarUrl, formatEventDateTime } from "../events/calendar"
 import type { EventRecord } from "../events/types"
+import {
+  absoluteImageUrl,
+  renderBrandEmail,
+  renderBrandText,
+  type BrandEmail,
+  type BrandEmailDetail,
+  type BrandEmailLink,
+} from "../email/brand-email"
+import { FEEDBACK_PROMPTS, feedbackMailto, thanksBody, thanksSubject } from "../events/post-event"
 import type { GuestEmailKind, GuestRegistration } from "./domain"
 import { safeWebUrl } from "./domain"
 
-export function escapeHtml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")
+export { escapeHtml } from "../email/brand-email"
+
+type GuestEmailInput = {
+  kind: GuestEmailKind
+  event: EventRecord
+  guest: GuestRegistration
+  site: string
+  token: string
+  /** False once the guest has an IPN account, so the Join IPN invite is left out. */
+  invite?: boolean
 }
-export function renderGuestEmail({ kind, event, guest, site, token }: {
-  kind: GuestEmailKind; event: EventRecord; guest: GuestRegistration; site: string; token: string
-}) {
+
+function isOnline(event: EventRecord) {
+  if (event.join_url) return true
+  const location = `${event.location_label ?? ""} ${event.location_details ?? ""}`
+  return !location.trim() || /online|zoom|virtual|google meet|teams/i.test(location)
+}
+
+// Guests use the same Brand v1 layout as members. They have no portal login, so
+// every link points at a public page or at their private RSVP link instead of /dashboard.
+export function renderGuestEmail({ kind, event, guest, site, token, invite = true }: GuestEmailInput) {
   const manageUrl = site + "/events/rsvp/" + encodeURIComponent(token)
+  const unsubscribeUrl = manageUrl + "?action=unsubscribe"
+  const eventPage = site + "/events/" + encodeURIComponent(event.slug)
+  const registerUrl = site + "/register?next=" + encodeURIComponent("/events/" + event.slug)
   const join = safeWebUrl(event.join_url)
-  const date = formatEventDateTime(event.starts_at, event.ends_at, event.timezone)
-  const invitation = kind === "membership_invitation"
-  const title = invitation ? "Keep connecting with IPN" : kind === "rsvp_confirmation" ? "Your RSVP is confirmed!"
-    : kind === "reminder_24h" ? "Your IPN event is tomorrow" : "Your IPN event starts soon"
-  const subject = invitation ? "Your next step with IPN" : (kind === "rsvp_confirmation" ? "RSVP confirmed: " : kind === "reminder_24h" ? "Tomorrow: " : "Starting soon: ") + event.title
-  const body = invitation
-    ? ["Meet students and early-career professionals, discover upcoming events, and explore the IPN community.", "IPN membership is free. Create an account whenever you’re ready."]
-    : [kind === "rsvp_confirmation" ? "You’re registered. You do not need an IPN account to attend." : "Here are your joining details. No portal login is needed.",
-      ...(!join ? ["Joining details are not available yet. Use your event access page below for the latest information."] : [])]
-  const links = invitation
-    ? [{ label: "Join IPN free", href: site + "/register" }]
-    : [
-      { label: join ? "Join event" : "View joining details", href: join ?? manageUrl },
-      { label: "Add to calendar", href: buildGoogleCalendarUrl({ ...event, join_url: join }) },
-    ]
-  const details = invitation ? [] : [event.title, date, event.location_label ?? "Online", ...(event.speakers ? ["Speaker: " + event.speakers] : [])]
-  const footer = invitation ? "You asked for an invitation to join IPN after this event." : "You’re receiving this because you RSVP’d for this IPN event."
-  const unsubscribe = site + "/events/rsvp/" + encodeURIComponent(token) + "?action=unsubscribe"
-  const html = `<!doctype html><html><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#3f3f46"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:28px 12px" align="center"><table role="presentation" width="100%" style="max-width:600px;background:white;border:1px solid #e4e4e7;border-radius:12px"><tr><td style="padding:28px">
-  <p style="color:#664fa1;font-size:14px;font-weight:600">IPN Events</p>
-  <p>Hi ${escapeHtml(guest.first_name)},</p><h1 style="font-size:24px;color:#18181b">${escapeHtml(title)}</h1>
-  ${body.map(p => '<p style="line-height:1.6">' + escapeHtml(p) + '</p>').join("")}
-  ${details.map(p => '<p style="margin:8px 0;line-height:1.5">' + escapeHtml(p) + '</p>').join("")}
-  <div style="margin:24px 0">${links.map((l,i) => '<p><a href="' + escapeHtml(l.href) + '" style="' + (i === 0 ? 'display:inline-block;padding:12px 18px;background:#664fa1;color:white;border-radius:8px;text-decoration:none;font-weight:600' : 'color:#664fa1') + '">' + escapeHtml(l.label) + '</a></p>').join("")}</div>
-  ${!invitation ? '<p><a style="color:#664fa1" href="' + escapeHtml(manageUrl) + '">View or cancel your RSVP</a></p>' : ""}
-  <p style="font-size:12px;color:#71717a;line-height:1.5">${escapeHtml(footer)} ${invitation ? '<a href="' + escapeHtml(unsubscribe) + '">Unsubscribe</a>' : ""}</p>
-  </td></tr></table></td></tr></table></body></html>`
-  const text = [title, "Hi " + guest.first_name + ",", ...body, ...details, ...links.map(l => l.label + ": " + l.href), !invitation ? "View or cancel RSVP: " + manageUrl : "Unsubscribe: " + unsubscribe, footer].join("\n\n")
-  return { subject, html, text, ...(invitation ? { headers: { "List-Unsubscribe": "<" + site + "/api/events/guest-preferences?token=" + encodeURIComponent(token) + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}) }
+  const online = isOnline(event)
+  const when = formatEventDateTime(event.starts_at, event.ends_at, event.timezone)
+  const image = absoluteImageUrl(event.thumbnail_url, site)
+  const calendarEvent = { ...event, join_url: join, url: eventPage }
+  const calendar: BrandEmailLink[] = [
+    { label: "Google Calendar", href: buildGoogleCalendarUrl(calendarEvent) },
+    { label: "Apple Calendar", href: site + "/api/events/" + encodeURIComponent(event.slug) + "/calendar" },
+    { label: "Outlook", href: buildOutlookCalendarUrl(calendarEvent) },
+  ]
+  const details: BrandEmailDetail[] = [
+    { label: "When", value: when },
+    { label: "Where", value: event.location_label ?? event.location_details ?? "Online" },
+    ...(event.speakers?.trim() ? [{ label: "With", value: event.speakers.trim() }] : []),
+    ...(join
+      ? [{ label: "Join link", value: join, href: join }]
+      : online ? [{ label: "Join link", value: "We’ll email it before the event starts" }] : []),
+  ]
+  const manageLink = { label: "View or cancel your RSVP", href: manageUrl }
+  const unsubscribeLink = { label: "Unsubscribe from follow-ups", href: unsubscribeUrl }
+  const joinCallout = invite
+    ? {
+        title: "Join IPN, it’s free",
+        body: "Members RSVP in one tap, see every upcoming event, and meet students and early-career professionals across the psychedelic field.",
+        link: { label: "Create your free account", href: registerUrl },
+      }
+    : null
+  const base = {
+    greeting: `Hi ${guest.first_name},`,
+    image: image ? { src: image, alt: event.title } : null,
+    home: { label: "Event page", href: eventPage },
+  }
+  const reason = "You’re receiving this because you RSVP’d as a guest for this IPN event."
+
+  let email: BrandEmail & { subject: string }
+  let marketing = false
+  if (kind === "rsvp_confirmation") {
+    email = {
+      ...base,
+      subject: "RSVP confirmed: " + event.title,
+      preview: `You’re registered for ${event.title}.`,
+      eyebrow: "You’re going",
+      headline: event.title,
+      body: [
+        "You’re registered. No IPN account is needed to attend.",
+        online
+          ? "We’ll email you 24 hours and 1 hour before it starts, with the join link."
+          : "We’ll email you a reminder 24 hours and 1 hour before it starts.",
+      ],
+      calendar,
+      details,
+      primary: join ? { label: "Join event", href: join } : { label: "View your RSVP", href: manageUrl },
+      secondary: join ? [manageLink] : [],
+      callout: joinCallout,
+      closing: ["Questions? Reply to this email or write to info@intercollegiatepsychedelics.net.", "See you there!"],
+      receiptReason: reason,
+      footerLinks: [manageLink],
+    }
+  } else if (kind === "reminder_24h" || kind === "reminder_1h") {
+    const soon = kind === "reminder_1h"
+    email = {
+      ...base,
+      subject: (soon ? "Starting soon: " : "Tomorrow: ") + event.title,
+      preview: soon ? `${event.title} is starting soon.` : `${event.title} is coming up tomorrow.`,
+      eyebrow: soon ? "Starting soon" : "Tomorrow",
+      headline: event.title,
+      body: soon
+        ? [join ? "Your IPN event starts soon. Use the button below when you’re ready to join." : "Your IPN event starts soon. Your RSVP page has the latest joining details."]
+        : ["A quick reminder that your IPN event is tomorrow.", ...(online ? ["We’ll send one more reminder an hour before it starts."] : [])],
+      calendar: soon ? [] : calendar,
+      details,
+      primary: join ? { label: "Join event", href: join } : { label: "View joining details", href: manageUrl },
+      secondary: [manageLink],
+      closing: soon ? [] : ["See you there!"],
+      receiptReason: reason,
+      footerLinks: [manageLink],
+    }
+  } else if (kind === "post_event_thanks") {
+    marketing = invite
+    email = {
+      ...base,
+      subject: thanksSubject(event.title),
+      preview: "We’d love to hear how it went. Just hit reply.",
+      eyebrow: "Thanks for joining",
+      headline: event.title,
+      body: thanksBody(event.title),
+      prompts: FEEDBACK_PROMPTS,
+      primary: { label: "Reply with feedback", href: feedbackMailto(event.title) },
+      callout: joinCallout,
+      closing: ["Thanks again for coming. We hope to see you at the next one!"],
+      receiptReason: reason,
+      footerLinks: invite ? [unsubscribeLink] : [],
+    }
+  } else {
+    // membership_followup, and the older opt-in membership_invitation.
+    marketing = true
+    email = {
+      ...base,
+      subject: "Come to the next one as an IPN member",
+      preview: "IPN membership is free. Here’s what you get.",
+      eyebrow: "From IPN",
+      headline: "Keep the conversation going",
+      body: [
+        `Thanks again for joining ${event.title}. If it was your kind of thing, there’s a lot more where that came from.`,
+        "IPN membership is free. Members RSVP to events in one tap, get reminders and recordings, and connect with students and early-career professionals in psychedelic science, medicine and policy.",
+      ],
+      primary: { label: "Join IPN, it’s free", href: registerUrl },
+      closing: ["Not for you right now? No problem. This is the last note we’ll send about joining."],
+      receiptReason: reason,
+      footerLinks: [unsubscribeLink],
+    }
+  }
+
+  const { subject, ...layout } = email
+  return {
+    subject,
+    html: renderBrandEmail(layout, site),
+    text: renderBrandText(layout),
+    ...(marketing ? { headers: {
+      "List-Unsubscribe": "<" + site + "/api/events/guest-preferences?token=" + encodeURIComponent(token) + ">",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    } } : {}),
+  }
 }

@@ -1,0 +1,46 @@
+/*
+ * The website's Quiet Synapses background behind the signed-out pages: the
+ * fibre artwork on plum, at the homepage's strength. It shows before any
+ * script runs and stays still for reduced motion; the canvas on top draws the
+ * same artwork with the signals and growing neurons once it has loaded.
+ */
+.field {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -10;
+  width: 100%;
+  height: 100vh;
+  /* The largest viewport, so phone toolbars sliding away never resize it. */
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  background: #49305e;
+}
+
+.field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/brand/neural/quiet-synapses-full-width.webp") center / cover no-repeat;
+  opacity: 0.55;
+}
+
+.field canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+
+.field[data-ready] canvas {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field canvas {
+    transition: none;
+  }
+}

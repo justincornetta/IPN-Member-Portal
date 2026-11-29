@@ -1,15 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { issueWhatsAppHandoff } from "@/lib/whatsapp/client"
 import { getPortalAnalyticsContext } from "@/lib/portal-analytics/client"
 
-export default function WhatsAppHandoffAction({ kind, slug, source, label, className }: {
+export default function WhatsAppHandoffAction({ kind, slug, source, label, className, icon }: {
   kind: "permanent" | "event"
   slug: string
   source: string
   label: string
   className: string
+  /** Show only this icon; the label becomes the accessible name and the hover tip. */
+  icon?: ReactNode
 }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -36,9 +38,23 @@ export default function WhatsAppHandoffAction({ kind, slug, source, label, class
 
   return (
     <span className="inline-flex flex-col items-stretch gap-1">
-      <button type="button" className={className} disabled={pending} onClick={openHandoff}>
-        {pending ? "Opening…" : label}
-      </button>
+      {icon ? (
+        <button
+          type="button"
+          className={className}
+          disabled={pending}
+          onClick={openHandoff}
+          aria-label={label}
+          aria-busy={pending || undefined}
+          data-tip={pending ? "Opening…" : label}
+        >
+          {icon}
+        </button>
+      ) : (
+        <button type="button" className={className} disabled={pending} onClick={openHandoff}>
+          {pending ? "Opening…" : label}
+        </button>
+      )}
       {error && <span role="alert" className="max-w-64 text-xs text-red-700">{error} Try again.</span>}
     </span>
   )

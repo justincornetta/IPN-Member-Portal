@@ -1,12 +1,5 @@
 import Image from "next/image"
 
-const CATEGORY_GRADIENTS: Record<string, string> = {
-  Academic: "bg-[radial-gradient(circle_at_20%_20%,#a78bfa_0,#664fa1_30%,#18181b_75%)]",
-  Industry: "bg-[radial-gradient(circle_at_20%_20%,#fbbf24_0,#b45309_30%,#18181b_75%)]",
-  Community: "bg-[radial-gradient(circle_at_20%_20%,#5eead4_0,#0f766e_30%,#18181b_75%)]",
-  "Harm Reduction": "bg-[radial-gradient(circle_at_20%_20%,#f9a8d4_0,#9d174d_30%,#18181b_75%)]",
-}
-
 type ConferenceCoverProps = {
   imageUrl: string | null
   category: string | null
@@ -24,10 +17,17 @@ export default function ConferenceCover({
   sizes,
   priority = false,
 }: ConferenceCoverProps) {
-  const gradient = CATEGORY_GRADIENTS[category ?? ""] ?? CATEGORY_GRADIENTS.Community
-
   return (
-    <div className={`relative aspect-video overflow-hidden ${gradient} ${className}`}>
+    <div className={`relative aspect-video overflow-hidden bg-plum ${className}`}>
+      {!imageUrl && (
+        // No photo yet: the brand panel (fibre artwork and IPN mark), never a loud gradient.
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/neural/quiet-synapses-full-width.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/ipn-mark-white.png" alt="" className="absolute left-1/2 top-1/2 h-1/5 w-auto -translate-x-1/2 -translate-y-1/2 opacity-90" />
+        </>
+      )}
       {imageUrl && (
         <>
           <Image

@@ -29,14 +29,14 @@ Use readable branch prefixes:
 
 Commit in small, focused chunks with messages that describe what changed, such as `add member profile page with Supabase fetch`, `fix auth redirect loop on login`, or `update homepage hero copy`. Avoid vague messages like `changes`, `wip`, or `fix stuff`.
 
-Before pushing a branch, opening a PR, or requesting reviewers, show Justin the completed local changes, summarize the verification performed, and wait for explicit approval to publish. After approval, push the branch, open a PR, include a short description of what changed and why, and link the Netlify deploy preview URL when available. Get a quick second review before merging.
+Before pushing a branch, opening a PR, or requesting reviewers, show Justin the completed local changes, summarize the verification performed, and wait for explicit approval to publish. After approval, push the branch, open a PR, include a short description of what changed and why, and link the Netlify deploy preview URL when available. A second review before merging is welcome but optional; Justin decides when to merge.
 
 Loose ownership boundaries:
 
 - Luke: overall architecture, Supabase schema, auth, core layout.
 - Justin: to be defined based on what Justin is actively building.
 
-Flag work first if it needs to touch the other person's area. If production breaks, still use a `fix/` branch and PR; flag Luke first if the issue is urgent and genuinely production-breaking.
+Luke's review is not required for any change, including Supabase schema, migrations or auth, and must not block work. Mention notable database or auth changes in the PR description so they are easy to find. If production breaks, still use a `fix/` branch and PR; flag Luke first if the issue is urgent and genuinely production-breaking.
 
 If `main` changes while a branch is active, sync it into the branch:
 

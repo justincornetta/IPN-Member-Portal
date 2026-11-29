@@ -273,7 +273,6 @@ export default function ConferenceInteractive({
     isGoing && isVisible,
   ), [initialAttendees, currentMemberProfile, isGoing, isVisible])
   const conferenceTotal = Math.max(totalCount + Number(isGoing) - Number(initialIsGoing), 0)
-  const conferenceHidden = Math.max(conferenceTotal - conferenceAttendees.length, 0)
 
   const attendeePool = useMemo(() => {
     const all = [
@@ -398,43 +397,39 @@ export default function ConferenceInteractive({
   return (
     <div className="flex flex-col gap-6">
       <section className="-mt-6 rounded-b-lg border border-t-0 border-zinc-200 bg-white px-5 pb-5 shadow-sm sm:px-7 sm:pb-7">
-        <div className="border-t border-zinc-100 pt-5">
-          <h2 className="text-sm font-semibold text-zinc-900">IPN members attending this conference</h2>
-          <div className="mt-3 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="border-t border-zinc-100 pt-6">
+          <h2 className="text-xl font-semibold text-zinc-900">IPN members attending this conference</h2>
+          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               <AttendeeStack attendees={conferenceAttendees} totalCount={conferenceTotal} />
-              <p className="text-xs text-zinc-500">
-                {conferenceTotal} attending · {conferenceAttendees.length} visible · {conferenceHidden} hidden
+              <p className="text-[15px] text-zinc-700">
+                {conferenceTotal === 0
+                  ? "Be the first IPN member to say you’re going."
+                  : `${conferenceTotal} IPN ${conferenceTotal === 1 ? "member is" : "members are"} going`}
               </p>
+              {conferenceTotal > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setOpenListId((current) => current === "conference" ? null : "conference")}
+                  disabled={preview}
+                  className="min-h-11 text-sm font-semibold text-ipn hover:underline"
+                >
+                  {openListId === "conference" ? "Hide list" : "See who’s going"}
+                </button>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 xl:justify-end">
-              <label className="flex cursor-pointer items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={isVisible}
-                  onChange={(event) => toggleConferenceVisibility(event.target.checked)}
-                  disabled={preview || pending}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#664fa1]"
-                />
-                <span className="text-xs font-medium text-zinc-700">
-                  Show me in the conference attendee list
-                  <span className="mt-0.5 block text-[11px] font-normal text-zinc-400">
-                    Hidden members still count toward the total.
-                  </span>
-                </span>
-              </label>
-
+            <div className="flex flex-wrap items-center gap-3 sm:justify-end">
               {isGoing ? (
                 <>
-                  <span className="inline-flex min-h-11 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 sm:min-h-0">
-                    You&apos;re attending ✓
+                  <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#e9f7ef] px-3.5 text-sm font-semibold text-[#17633a]">
+                    <span aria-hidden="true">✓</span> You&apos;re going
                   </span>
                   <button
                     type="button"
                     onClick={toggleConferenceRsvp}
                     disabled={preview || pending}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 transition hover:border-red-200 hover:text-red-600 disabled:opacity-60 sm:min-h-0"
+                    className="btn btn-quiet btn-sm text-zinc-600 hover:text-red-700"
                   >
                     Cancel RSVP
                   </button>
@@ -444,25 +439,33 @@ export default function ConferenceInteractive({
                   type="button"
                   onClick={toggleConferenceRsvp}
                   disabled={preview || pending}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-ipn px-4 py-2 text-xs font-semibold text-white transition hover:bg-ipn-dark disabled:opacity-60 sm:min-h-0"
+                  className="btn btn-primary btn-lg"
                 >
                   RSVP to conference
                 </button>
               )}
-
-              {conferenceTotal > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setOpenListId((current) => current === "conference" ? null : "conference")}
-                  disabled={preview}
-                  className="min-h-11 text-xs font-medium text-ipn hover:underline sm:min-h-0"
-                >
-                  {openListId === "conference" ? "Hide attendees" : "View all attendees"}
-                </button>
-              )}
             </div>
           </div>
-          {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
+
+          {/* Visibility only matters once you're going, so it appears after RSVP. */}
+          {isGoing && (
+            <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-zinc-50 p-3.5">
+              <input
+                type="checkbox"
+                checked={isVisible}
+                onChange={(event) => toggleConferenceVisibility(event.target.checked)}
+                disabled={preview || pending}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#6f469f]"
+              />
+              <span className="text-sm font-medium text-zinc-800">
+                Show me in the conference attendee list
+                <span className="mt-0.5 block text-sm font-normal text-zinc-600">
+                  Other members can see you’re going and say hi. Hidden members still count toward the total.
+                </span>
+              </span>
+            </label>
+          )}
+          {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
           {openListId === "conference" && (
             <AttendeeList
               attendees={conferenceAttendees}
@@ -475,8 +478,9 @@ export default function ConferenceInteractive({
       </section>
 
       {meetups.length > 0 && (
-        <section id="ipn-meetups" className={`scroll-mt-24 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm ${compact ? "" : "sm:p-7"}`}>
-          {meetupError && <p className="mb-3 text-xs text-red-600">{meetupError}</p>}
+        <section id="ipn-meetups" className={`scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm ${compact ? "" : "sm:p-7"}`}>
+          <h2 className="mb-5 text-xl font-semibold text-zinc-900">IPN meetups at this conference</h2>
+          {meetupError && <p role="alert" className="mb-3 text-sm text-red-700">{meetupError}</p>}
           <div className="flex flex-col gap-6">
             {meetups.map((meetup, index) => {
               const attendance = meetupAttendance[meetup.id] ?? {
@@ -485,7 +489,6 @@ export default function ConferenceInteractive({
                 totalCount: 0,
                 visibleAttendees: [],
               }
-              const hiddenCount = Math.max(attendance.totalCount - attendance.visibleAttendees.length, 0)
               const listId = `meetup:${meetup.id}`
               const isPending = meetupPendingId === meetup.id
 
@@ -513,21 +516,18 @@ export default function ConferenceInteractive({
                       </span>
                     </button>
                     <div className="min-w-0">
-                      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-                        IPN events &amp; meetups
-                      </h2>
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-md bg-ipn-light px-2 py-1 text-[11px] font-medium text-ipn">
                           Community
                         </span>
-                        <span className="text-xs text-zinc-400">
+                        <span className="text-sm font-semibold text-zinc-800">
                           {formatMeetupDateTime(meetup.startsAt, timezone, meetup.endsAt)}
                         </span>
                       </div>
-                      <h3 className="mt-3 text-base font-semibold text-zinc-900">{meetup.title}</h3>
-                      {meetup.location && <p className="mt-1 text-sm text-zinc-500">{meetup.location}</p>}
+                      <h3 className="mt-2 text-lg font-semibold text-zinc-900">{meetup.title}</h3>
+                      {meetup.location && <p className="mt-1 text-[15px] text-zinc-600">{meetup.location}</p>}
                       {meetup.description && (
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-500">{meetup.description}</p>
+                        <p className="mt-3 max-w-2xl text-[15px] leading-6 text-zinc-600">{meetup.description}</p>
                       )}
                     </div>
                   </div>
@@ -551,42 +551,38 @@ export default function ConferenceInteractive({
                     </div>
                   ) : (
                     <div className="mt-5 border-t border-zinc-100 pt-5">
-                    <h3 className="text-sm font-semibold text-zinc-900">IPN members going to this meetup</h3>
-                    <div className="mt-3 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+                    <h3 className="text-base font-semibold text-zinc-900">IPN members going to this meetup</h3>
+                    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 flex-wrap items-center gap-3">
                         <AttendeeStack attendees={attendance.visibleAttendees} totalCount={attendance.totalCount} />
-                        <p className="text-xs text-zinc-500">
-                          {attendance.totalCount} going · {attendance.visibleAttendees.length} visible · {hiddenCount} hidden
+                        <p className="text-[15px] text-zinc-700">
+                          {attendance.totalCount === 0
+                            ? "No one yet. Be the first to RSVP."
+                            : `${attendance.totalCount} going`}
                         </p>
+                        {attendance.totalCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setOpenListId((current) => current === listId ? null : listId)}
+                            disabled={preview}
+                            className="min-h-11 text-sm font-semibold text-ipn hover:underline"
+                          >
+                            {openListId === listId ? "Hide list" : "See who’s going"}
+                          </button>
+                        )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 xl:justify-end">
-                        <label className="flex cursor-pointer items-start gap-2">
-                          <input
-                            type="checkbox"
-                            checked={attendance.isVisible}
-                            onChange={(event) => toggleMeetupVisibility(meetup.id, event.target.checked)}
-                            disabled={preview || isPending}
-                            className="mt-0.5 h-4 w-4 shrink-0 accent-[#664fa1]"
-                          />
-                          <span className="text-xs font-medium text-zinc-700">
-                            Show me in the meetup attendee list
-                            <span className="mt-0.5 block text-[11px] font-normal text-zinc-400">
-                              Hidden members still count toward the total.
-                            </span>
-                          </span>
-                        </label>
-
+                      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                         {attendance.isGoing ? (
                           <>
-                            <span className="inline-flex min-h-11 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 sm:min-h-0">
-                              Going to meetup ✓
+                            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#e9f7ef] px-3.5 text-sm font-semibold text-[#17633a]">
+                              <span aria-hidden="true">✓</span> You&apos;re going
                             </span>
                             <button
                               type="button"
                               onClick={() => toggleMeetupRsvp(meetup.id)}
                               disabled={preview || isPending}
-                              className="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 transition hover:border-red-200 hover:text-red-600 disabled:opacity-60 sm:min-h-0"
+                              className="btn btn-quiet btn-sm text-zinc-600 hover:text-red-700"
                             >
                               Cancel RSVP
                             </button>
@@ -596,24 +592,30 @@ export default function ConferenceInteractive({
                             type="button"
                             onClick={() => toggleMeetupRsvp(meetup.id)}
                             disabled={preview || isPending}
-                            className="inline-flex min-h-11 items-center rounded-lg bg-ipn px-4 py-2 text-xs font-semibold text-white transition hover:bg-ipn-dark disabled:opacity-60 sm:min-h-0"
+                            className="btn btn-primary"
                           >
                             RSVP to meetup
                           </button>
                         )}
-
-                        {attendance.totalCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setOpenListId((current) => current === listId ? null : listId)}
-                            disabled={preview}
-                            className="min-h-11 text-xs font-medium text-ipn hover:underline sm:min-h-0"
-                          >
-                            {openListId === listId ? "Hide attendees" : "View all attendees"}
-                          </button>
-                        )}
                       </div>
                     </div>
+                    {attendance.isGoing && (
+                      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-zinc-50 p-3.5">
+                        <input
+                          type="checkbox"
+                          checked={attendance.isVisible}
+                          onChange={(event) => toggleMeetupVisibility(meetup.id, event.target.checked)}
+                          disabled={preview || isPending}
+                          className="mt-0.5 h-5 w-5 shrink-0 accent-[#6f469f]"
+                        />
+                        <span className="text-sm font-medium text-zinc-800">
+                          Show me in the meetup attendee list
+                          <span className="mt-0.5 block text-sm font-normal text-zinc-600">
+                            Hidden members still count toward the total.
+                          </span>
+                        </span>
+                      </label>
+                    )}
                     {openListId === listId && (
                       <AttendeeList
                         attendees={attendance.visibleAttendees}

@@ -1,10 +1,18 @@
 import type { EventRecord } from "../events/types"
 
 export type GuestInput = { firstName: string; lastName: string; email: string; marketingOptIn: boolean }
-export type GuestEmailKind = "rsvp_confirmation" | "reminder_24h" | "reminder_1h" | "membership_invitation"
+/**
+ * Before the event: confirmation and two reminders. After it: a thank-you that
+ * asks for feedback (with a Join IPN invite), then one gentle Join IPN follow-up.
+ * "membership_invitation" is the older opt-in invite, kept for rows queued before it was replaced.
+ */
+export type GuestEmailKind = "rsvp_confirmation" | "reminder_24h" | "reminder_1h" | "post_event_thanks" | "membership_followup" | "membership_invitation"
+/** The Join IPN follow-up goes out this long after the event ends. */
+export const GUEST_FOLLOWUP_DELAY_MS = 3 * 86400000
 export type GuestRegistration = {
   id: string; event_id: string; first_name: string; last_name: string; email: string
   marketing_opt_in: boolean; cancelled_at: string | null; converted_user_id: string | null
+  unsubscribed_at?: string | null
   created_at: string
 }
 export function parseGuestInput(input: unknown): GuestInput {
@@ -33,12 +41,16 @@ export function safeWebUrl(value: string | null | undefined): string | null {
   if (!value) return null
   try { const url = new URL(value); return url.protocol === "https:" ? url.href : null } catch { return null }
 }
-export function emailSchedule(event: Pick<EventRecord, "starts_at" | "ends_at">, optIn: boolean, now = Date.now()) {
+export function eventEndMs(event: Pick<EventRecord, "starts_at" | "ends_at">) {
+  return new Date(event.ends_at ?? event.starts_at).getTime()
+}
+export function emailSchedule(event: Pick<EventRecord, "starts_at" | "ends_at">, now = Date.now()) {
   const start = new Date(event.starts_at).getTime()
-  const end = new Date(event.ends_at ?? event.starts_at).getTime()
+  const end = eventEndMs(event)
   const jobs: { kind: GuestEmailKind; due_at: string }[] = [{ kind: "rsvp_confirmation", due_at: new Date(now).toISOString() }]
   if (start - 86400000 > now) jobs.push({ kind: "reminder_24h", due_at: new Date(start - 86400000).toISOString() })
   if (start - 3600000 > now) jobs.push({ kind: "reminder_1h", due_at: new Date(start - 3600000).toISOString() })
-  if (optIn) jobs.push({ kind: "membership_invitation", due_at: new Date(end + 86400000).toISOString() })
+  jobs.push({ kind: "post_event_thanks", due_at: new Date(end).toISOString() })
+  jobs.push({ kind: "membership_followup", due_at: new Date(end + GUEST_FOLLOWUP_DELAY_MS).toISOString() })
   return jobs
 }

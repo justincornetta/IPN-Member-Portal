@@ -312,7 +312,7 @@ const EVENT_DEFAULTS: EventFields = {
   hasRegistration: false, registrationUrl: "", registrationProvider: "Eventbrite",
   externalEventId: "", requiresVerifiedTicket: false,
   registrationReminderEnabled: true,
-  guestRsvpEnabled: false,
+  guestRsvpEnabled: true,
   summary: "", description: "", speakers: "", imageUrl: "", slug: "",
   speakerLinks: [], papers: [], eventMaterials: [],
 }
@@ -969,6 +969,7 @@ function ConferenceEmailPreview({ label, content }: { label: string; content: Co
         <p className="mt-0.5 text-xs text-zinc-500">Preview text: {content.preview}</p>
       </div>
       <div className="space-y-4 px-4 py-5 text-sm leading-6 text-zinc-700 sm:px-6">
+        {content.headline && <p className="text-base font-semibold text-zinc-900">{content.headline}</p>}
         <p>{content.greeting}</p>
         {content.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         {content.details?.length ? (

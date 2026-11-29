@@ -8,8 +8,7 @@ type Props = {
   preview?: boolean
 }
 
-const DEFAULT_CLASS_NAME =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark sm:min-h-0"
+const DEFAULT_CLASS_NAME = "btn btn-primary"
 
 export default function ExternalRegistrationAction({
   url,

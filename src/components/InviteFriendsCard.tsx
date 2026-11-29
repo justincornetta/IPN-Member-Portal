@@ -11,6 +11,8 @@ type InviteFriendsCardProps = {
   checklistNumber?: number
   checklistCompleted?: boolean
   trackOnboardingInvite?: boolean
+  /** Header variant only: restyle the single invite button (for example on a dark band). */
+  buttonClassName?: string
 }
 
 const MEMBER_PORTAL_URL = "https://members.intercollegiatepsychedelics.net"
@@ -102,6 +104,7 @@ export default function InviteFriendsCard({
   checklistNumber = 5,
   checklistCompleted = false,
   trackOnboardingInvite = false,
+  buttonClassName,
 }: InviteFriendsCardProps) {
   const router = useRouter()
   const [copied, setCopied] = useState(false)
@@ -162,7 +165,7 @@ export default function InviteFriendsCard({
         <button
           type="button"
           onClick={shareInviteLink}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
+          className={buttonClassName ?? "btn btn-primary"}
         >
           <InviteIcon />
           {copied ? "Copied" : "Invite Your Friends to IPN"}
@@ -239,7 +242,7 @@ export default function InviteFriendsCard({
         <button
           type="button"
           onClick={copyInviteLink}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-ipn px-3 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
+          className="btn btn-primary inline-flex flex-1 items-center justify-center gap-2"
         >
           <CopyIcon />
           {copied ? "Copied" : "Copy link"}
@@ -247,7 +250,7 @@ export default function InviteFriendsCard({
         <button
           type="button"
           onClick={shareInviteLink}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-900"
+          className="btn btn-secondary inline-flex items-center justify-center gap-2"
         >
           <ShareIcon />
           Share
@@ -256,7 +259,7 @@ export default function InviteFriendsCard({
           <a
             href={emailHref}
             onClick={openEmailInvite}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-900"
+            className="btn btn-secondary inline-flex items-center justify-center"
           >
             Email
           </a>

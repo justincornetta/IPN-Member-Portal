@@ -664,3 +664,7 @@
     transform: none;
   }
 }
+
+/* The same channel picker inside the member portal (Sidebar > WhatsApp). */
+.onboardingShell.portalShell { height: auto; min-height: 0; padding: 0; overflow: hidden; border-radius: 24px; }
+.portalShell .whatsappFrame { width: 100%; }

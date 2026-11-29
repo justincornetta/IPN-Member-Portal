@@ -71,7 +71,7 @@ export function FeedbackForm({
             <p className="text-xs text-zinc-400">We read every submission.</p>
             {onComplete && (
               <button type="button" onClick={onComplete}
-                className="mt-2 min-h-11 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50">
+                className="btn btn-secondary mt-2">
                 Close
               </button>
             )}
@@ -126,7 +126,7 @@ export function FeedbackForm({
                 type="button"
                 onClick={handleSubmit}
                 disabled={!message.trim() || status === "submitting"}
-                className="min-h-11 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn/90 disabled:opacity-50"
+                className="btn btn-primary disabled:opacity-50"
               >
                 {status === "submitting" ? "Sending…" : "Send"}
               </button>

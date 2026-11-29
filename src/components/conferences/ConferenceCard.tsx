@@ -16,33 +16,36 @@ export default function ConferenceCard({
 }) {
   const location = [conference.city, conference.state, conference.country].filter(Boolean).join(", ")
   const card = (
-    <article className={`flex h-full min-w-0 flex-col rounded-lg border border-zinc-200 bg-white p-3 shadow-sm transition group-hover:-translate-y-0.5 group-hover:border-ipn/30 group-hover:shadow-md ${compact ? "" : "sm:p-4"}`}>
+    <article className={`flex h-full min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition group-hover:-translate-y-0.5 group-hover:border-ipn/30 group-hover:shadow-md ${compact ? "" : "sm:p-4"}`}>
       <ConferenceCover
         imageUrl={conference.cover_image_url}
         category={conference.category}
         hasMeetup={conference.meetups.length > 0}
         sizes="(max-width: 639px) calc(100vw - 56px), (max-width: 1023px) 44vw, 27vw"
-        className="rounded-lg"
+        className="rounded-xl"
         priority={priority}
       />
 
       <div className={`mt-3 flex min-w-0 flex-1 flex-col ${compact ? "" : "sm:mt-4"}`}>
-        <p className="text-xs font-medium text-zinc-500">
+        <p className="text-sm font-semibold text-ipn">
           {formatConferenceDateRange(conference.starts_at, conference.ends_at, conference.timezone)}
         </p>
-        <h3 className="mt-1 text-base font-semibold leading-snug text-zinc-900 group-hover:text-ipn">{conference.name}</h3>
-        <p className="mt-1 text-xs text-zinc-500">{location}</p>
-        {conference.summary && <p className="mt-2 line-clamp-2 text-sm leading-6 text-zinc-500">{conference.summary}</p>}
+        <h3 className="mt-1 text-lg font-semibold leading-snug text-zinc-900 group-hover:text-ipn">{conference.name}</h3>
+        <p className="mt-1 text-sm text-zinc-600">{location}</p>
+        {conference.summary && <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-zinc-600">{conference.summary}</p>}
         {conference.discounts.length > 0 && (
-          <p className="mt-2 line-clamp-1 text-xs font-medium text-ipn">
-            {conference.discounts[0].label}{conference.discounts[0].code ? ` — code ${conference.discounts[0].code}` : ""}
+          <p className="mt-3 inline-flex max-w-full items-center gap-2 self-start rounded-lg bg-[#fffaea] px-2.5 py-1.5 text-sm font-semibold text-sun-ink ring-1 ring-sun-dark/50">
+            <span aria-hidden="true">🏷</span>
+            <span className="truncate">
+              {conference.discounts[0].label}{conference.discounts[0].code ? ` · ${conference.discounts[0].code}` : ""}
+            </span>
           </p>
         )}
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-          <span className="text-xs text-zinc-500">
-            {conference.rsvp_count ? `${conference.rsvp_count} member${conference.rsvp_count === 1 ? "" : "s"} going` : "No RSVPs yet"}
+          <span className="text-sm text-zinc-600">
+            {conference.rsvp_count ? `${conference.rsvp_count} IPN member${conference.rsvp_count === 1 ? "" : "s"} going` : "Be the first to RSVP"}
           </span>
-          <span className="text-sm font-medium text-ipn">View details</span>
+          <span className="text-sm font-semibold text-ipn">View details →</span>
         </div>
       </div>
     </article>

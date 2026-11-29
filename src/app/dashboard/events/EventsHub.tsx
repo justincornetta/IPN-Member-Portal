@@ -101,7 +101,7 @@ function RecordingCard({ recording }: { recording: EventRecord }) {
       data-analytics-label="Recording detail card"
       className="block h-full min-w-0"
     >
-      <article className="flex h-full min-w-0 flex-col rounded-lg border border-zinc-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-ipn/30 hover:shadow-md sm:p-4">
+      <article className="flex h-full min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-ipn/30 hover:shadow-md sm:p-4">
         <div className="relative aspect-video overflow-hidden rounded-lg bg-zinc-900">
           {recording.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -111,7 +111,7 @@ function RecordingCard({ recording }: { recording: EventRecord }) {
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="h-full w-full bg-[radial-gradient(circle_at_25%_25%,#a78bfa_0,#664fa1_35%,#18181b_75%)]" />
+            <div className="h-full w-full bg-plum bg-[url(/brand/neural/quiet-synapses-full-width.webp)] bg-cover bg-center" />
           )}
           <div className="absolute inset-0 flex items-center justify-center bg-black/10">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-ipn shadow-sm">
@@ -140,7 +140,7 @@ function RecordingCard({ recording }: { recording: EventRecord }) {
           <h3 className="mt-3 text-base font-semibold leading-snug text-zinc-900">
             {recording.title}
           </h3>
-          <p className="mt-2 text-xs text-zinc-400">
+          <p className="mt-2 text-sm text-zinc-500">
             <EventDateTime
               startsAt={recording.recording_published_at ?? recording.starts_at}
               endsAt={null}
@@ -170,7 +170,7 @@ function RecordingCard({ recording }: { recording: EventRecord }) {
 
 function EmptyPanel({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center shadow-sm">
+    <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center">
       <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">{body}</p>
     </div>
@@ -294,16 +294,7 @@ export default function EventsHub({
       {activeTab === "recordings" && (
         <section className="flex flex-col gap-4">
           <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div className="hidden sm:block">
-              <p className="text-sm font-medium text-ipn">Past recordings</p>
-              <h2 className="mt-1 text-xl font-semibold text-zinc-900">
-                Event recordings
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-                Watch past IPN Labs and PsychedelX sessions from the member
-                portal.
-              </p>
-            </div>
+            <div className="hidden lg:block" />
             <div className="flex flex-col gap-3 sm:min-w-80">
               <label className="relative block">
                 <span className="sr-only">Search recordings by title</span>
@@ -393,7 +384,7 @@ export default function EventsHub({
                 <button
                   type="button"
                   onClick={() => setVisibleRecordingCount((count) => count + 3)}
-                  className="min-h-11 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm transition hover:border-ipn/30 hover:text-ipn"
+                  className="btn btn-secondary"
                 >
                   Show more recordings
                 </button>

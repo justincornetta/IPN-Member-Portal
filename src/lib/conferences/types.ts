@@ -18,6 +18,8 @@ export type ConferenceMeetup = {
   notificationMessage?: string | null
   registrationUrl?: string | null
   registrationProvider?: string | null
+  /** When it was first added, so Home can show it as new. */
+  addedAt?: string | null
 }
 
 export type ConferenceDiscount = {
@@ -29,6 +31,8 @@ export type ConferenceDiscount = {
   notificationMessage?: string | null
   howToApply: string | null
   expiresAt: string | null
+  /** When it was first added, so Home can show it as new. */
+  addedAt?: string | null
 }
 
 export type ConferenceRecord = {

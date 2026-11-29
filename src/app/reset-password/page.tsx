@@ -90,7 +90,7 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 min-h-11 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark disabled:opacity-50"
+            className="btn btn-primary mt-1 disabled:opacity-50"
           >
             {loading ? "Updating…" : "Update password"}
           </button>

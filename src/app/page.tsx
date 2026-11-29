@@ -1,36 +1,66 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import icon from "../../assets/purple_icon.png"
 import NeuralBackground from "@/components/NeuralBackground"
 
+// The same six features and descriptions as the "Member portal" section of
+// intercollegiatepsychedelics.net. Only the icons and titles show; the
+// description appears on hover, focus or tap so the card stays compact.
 const FEATURES = [
   {
-    label: "Member Directory",
-    description: "Find researchers, students, and professionals by school, field, and location.",
+    label: "Events & meetups", short: "Events",
+    description: "RSVP for IPN events and meetups at conferences.",
     icon: (
-      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4.5" width="18" height="16.5" rx="2" /><path d="M8 2.5v4M16 2.5v4M3 9.5h18M9 15l2 2 4-4" />
       </svg>
     ),
   },
   {
-    label: "Events",
-    description: "Discover and register for IPN events, workshops, and webinars.",
+    label: "Conferences", short: "Conferences",
+    description: "Browse and sign up for upcoming conferences, with IPN-exclusive member discount codes.",
     icon: (
-      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6V7Z" /><path d="M13 5v2M13 11v2M13 17v2" />
       </svg>
     ),
   },
   {
-    label: "Resources",
-    description: "Access curated research, video content, and community-vetted reading lists.",
+    label: "Member directory", short: "Directory",
+    description: "Find members in your area and connect with people who share your interests.",
     icon: (
-      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20" /><circle cx="9.5" cy="7.5" r="3.5" /><path d="M21 20v-1.5a4 4 0 0 0-3-3.87M16 4.13a3.5 3.5 0 0 1 0 6.75" />
+      </svg>
+    ),
+  },
+  {
+    label: "Discounts & resources", short: "Discounts",
+    description: "Access a growing collection of IPN-exclusive discounts and resources.",
+    icon: (
+      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2 4.5h6a4 4 0 0 1 4 4V21a3 3 0 0 0-3-3H2V4.5ZM22 4.5h-6a4 4 0 0 0-4 4V21a3 3 0 0 1 3-3h7V4.5Z" />
+      </svg>
+    ),
+  },
+  {
+    label: "WhatsApp community", short: "WhatsApp",
+    description: "Join announcements, event-specific chats, and conversations with other members.",
+    icon: (
+      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22l5.9-2Z" /><path d="M8 12h.01M12 12h.01M16 12h.01" />
+      </svg>
+    ),
+  },
+  {
+    label: "Future programming", short: "Programs",
+    description: "Get access to future programs, including IPN Connect, Mentorship, and more.",
+    icon: (
+      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 21v-9" /><path d="M12 12c0-3.9 2.7-6.5 7-7 0 4.3-2.6 7-7 7Z" /><path d="M12 14.5C12 11.4 9.8 9.4 5 9c0 3.6 2.3 5.5 7 5.5Z" />
       </svg>
     ),
   },
@@ -38,12 +68,31 @@ const FEATURES = [
 
 export default function Home() {
   const cardRef = useRef<HTMLElement>(null)
+  const featuresRef = useRef<HTMLUListElement>(null)
+  const [openFeature, setOpenFeature] = useState<number | null>(null)
+
+  // A tap opens a description; tapping elsewhere or pressing Escape closes it.
+  useEffect(() => {
+    if (openFeature === null) return
+    const close = (event: PointerEvent) => {
+      if (!featuresRef.current?.contains(event.target as Node)) setOpenFeature(null)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenFeature(null)
+    }
+    document.addEventListener("pointerdown", close)
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", close)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [openFeature])
 
   return (
     <div className="relative flex flex-1 flex-col items-center justify-center px-4 py-4 font-sans sm:px-6 sm:py-16">
       <NeuralBackground avoidRef={cardRef} />
 
-      <main ref={cardRef} className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-5 rounded-2xl border border-zinc-200 bg-white px-5 py-6 text-center shadow-xl sm:gap-10 sm:px-8 sm:py-12">
+      <main ref={cardRef} className="relative z-10 flex w-full max-w-lg flex-col items-center gap-5 rounded-2xl border border-zinc-200 bg-white px-5 py-6 text-center shadow-xl sm:gap-8 sm:px-8 sm:py-12">
 
         {/* Identity */}
         <div className="flex flex-col items-center gap-3 sm:gap-4">
@@ -60,30 +109,58 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Feature cards */}
-        <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
-          {FEATURES.map((f) => (
-            <div
-              key={f.label}
-              className="grid grid-cols-[2.5rem_1fr] gap-2 rounded-xl border border-zinc-200 bg-white/70 p-3 text-left backdrop-blur-sm sm:flex sm:flex-col sm:gap-2 sm:p-4"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ipn-light text-ipn">
-                {f.icon}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-zinc-800">{f.label}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-zinc-500 sm:line-clamp-none sm:leading-relaxed">{f.description}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Features: the six from the website. Hover, focus or tap shows the description. */}
+        <ul ref={featuresRef} className="grid w-full max-w-md grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
+          {FEATURES.map((f, index) => {
+            const open = openFeature === index
+            const phoneAlign = index % 2 === 0 ? "left-0" : "right-0"
+            const column = index % 3
+            const desktopAlign =
+              column === 0
+                ? "sm:left-0 sm:right-auto sm:translate-x-0"
+                : column === 2
+                  ? "sm:left-auto sm:right-0 sm:translate-x-0"
+                  : "sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
+            return (
+              <li
+                key={f.label}
+                className="relative"
+                onPointerEnter={(event) => event.pointerType === "mouse" && setOpenFeature(index)}
+                onPointerLeave={(event) => event.pointerType === "mouse" && setOpenFeature((current) => (current === index ? null : current))}
+              >
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-describedby={open ? `feature-tip-${index}` : undefined}
+                  onClick={() => setOpenFeature(open ? null : index)}
+                  onFocus={(event) => event.currentTarget.matches(":focus-visible") && setOpenFeature(index)}
+                  onBlur={() => setOpenFeature((current) => (current === index ? null : current))}
+                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn ${open ? "bg-ipn-light" : "bg-ipn-light/50 hover:bg-ipn-light"}`}
+                >
+                  <span className="shrink-0 text-ipn [&>svg]:h-4 [&>svg]:w-4">{f.icon}</span>
+                  <span className="text-xs font-medium text-zinc-700 sm:text-[13px]">{f.short}</span>
+                </button>
+                {open && (
+                  <p
+                    id={`feature-tip-${index}`}
+                    role="tooltip"
+                    className={`absolute top-full z-20 mt-1 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-xs leading-5 text-zinc-600 shadow-lg sm:w-56 ${phoneAlign} ${desktopAlign}`}
+                  >
+                    <span className="block font-semibold text-zinc-800">{f.label}</span>
+                    {f.description}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ul>
 
         {/* CTAs */}
         <div className="flex flex-col items-center gap-3">
           <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto">
             <Link
               href="/register"
-              className="flex min-h-11 items-center justify-center rounded-lg bg-ipn px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-ipn-dark"
+              className="btn btn-primary btn-lg flex items-center justify-center"
             >
               Create account
             </Link>

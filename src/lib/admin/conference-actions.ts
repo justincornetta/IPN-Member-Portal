@@ -131,6 +131,15 @@ export async function publishAdminConference(
     }
   }
 
+  // Keep when each meetup and discount first appeared; new ones are stamped now.
+  const savedAt = new Date().toISOString()
+  const existingMeetupAdded = new Map(
+    ((existingConference?.meetups ?? []) as ConferenceMeetup[]).map((meetup) => [meetup.id, meetup.addedAt ?? null]),
+  )
+  const existingDiscountAdded = new Map(
+    ((existingConference?.discounts ?? []) as ConferenceDiscount[]).map((discount) => [discount.id, discount.addedAt ?? null]),
+  )
+
   const meetups: ConferenceMeetup[] = meetupInputs
     .map((meetup) => {
       const meetupStartsAt = toIsoInTimeZone(meetup.startsAt, timezone)!
@@ -147,6 +156,7 @@ export async function publishAdminConference(
         notificationMessage: clean(meetup.notificationMessage),
         registrationUrl: clean(meetup.registrationUrl),
         registrationProvider: clean(meetup.registrationProvider),
+        addedAt: meetup.id && existingMeetupAdded.has(meetup.id) ? existingMeetupAdded.get(meetup.id) : savedAt,
       }
     })
 
@@ -161,6 +171,7 @@ export async function publishAdminConference(
       notificationMessage: clean(discount.notificationMessage),
       howToApply: clean(discount.howToApply),
       expiresAt: toIsoInTimeZone(discount.expiresAt, timezone),
+      addedAt: discount.id && existingDiscountAdded.has(discount.id) ? existingDiscountAdded.get(discount.id) : savedAt,
     }))
 
   const conferencePayload = {

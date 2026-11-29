@@ -5,8 +5,8 @@ import {
   CalendarDaysIcon,
   MapPinIcon,
 } from "@heroicons/react/24/outline"
+import QuietSynapses from "@/components/brand/QuietSynapses"
 import InviteFriendsCard from "@/components/InviteFriendsCard"
-import { WhatsAppIcon } from "@/components/community/WhatsAppCommunityCard"
 import { getDashboardProfile, getDashboardViewer } from "@/lib/supabase/dashboard-viewer"
 import { withTicketRegistrationState } from "@/lib/events/tickets"
 import type { EventRecord, EventWithRegistration } from "@/lib/events/types"
@@ -15,19 +15,24 @@ import {
   getEducationMapForMembers,
 } from "@/lib/directory/queries"
 import type { ConferenceRecord } from "@/lib/conferences/types"
+import { formatConferenceDateRange } from "@/lib/conferences/format"
 import type { ResourceRecord } from "@/lib/resources/types"
 import {
   latestPublishedDefaultNewsletter,
   withNewsletterCoverImage,
 } from "@/lib/resources/newsletters"
 import { STUDENT_BACKGROUNDS } from "@/lib/constants/registration"
-import type { OnboardingProgress } from "@/lib/onboarding/progress"
+import { GETTING_STARTED_SEEN_KEY, type OnboardingProgress } from "@/lib/onboarding/progress"
 import { activationSummary, isProfileMilestoneComplete } from "./activation-model"
 import UpcomingEventsCarousel from "./UpcomingEventsCarousel"
 import ActivationChecklist from "./ActivationChecklist"
 import FeaturedMembersPreview from "./FeaturedMembersPreview"
+import WhatsNewButton from "./WhatsNewButton"
+import WhatsNewVisit from "./WhatsNewVisit"
+import { updatesLine } from "@/lib/whats-new/digest"
+import { loadWhatsNew } from "@/lib/whats-new/load"
+import { whatsNewWindow } from "@/lib/whats-new/window"
 import { recommendFeaturedMembers } from "./featured-member-recommendations"
-import ProductTourLauncher from "@/components/product-tour/ProductTourLauncher"
 import { getProfileCompletion } from "./profile/profile-completion"
 
 type MemberProfile = {
@@ -45,26 +50,11 @@ type MemberProfile = {
   whatsapp_url: string | null
 }
 
-function formatConferenceDate(conference: ConferenceRecord) {
-  const startsAt = new Date(conference.starts_at)
-  const endsAt = new Date(conference.ends_at)
-  const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(startsAt)
-  const startDay = startsAt.getDate()
-  const endDay = endsAt.getDate()
-  const year = endsAt.getFullYear()
-
-  if (startsAt.toDateString() === endsAt.toDateString()) {
-    return `${month} ${startDay}, ${year}`
-  }
-
-  return `${month} ${startDay} – ${endDay}, ${year}`
-}
-
 function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }) {
   return (
     <section className="border-b border-zinc-200 pb-4" aria-labelledby="conferences-to-plan-for">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="conferences-to-plan-for" className="text-lg font-semibold text-ipn sm:text-xl">
+        <h2 id="conferences-to-plan-for" className="text-xl font-semibold text-zinc-900">
           Conferences to plan for
         </h2>
         <Link
@@ -90,22 +80,22 @@ function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }
                 href={`/dashboard/conferences/${conference.slug}`}
                 className="group flex min-h-24 items-center gap-4 border-b border-zinc-100 px-4 py-3 last:border-b-0 hover:bg-ipn-light/30 sm:border-b-0 sm:px-0 sm:first:pr-7 sm:last:pl-7"
               >
-                <span className="h-14 w-14 flex-none overflow-hidden rounded-full bg-ipn-light sm:h-16 sm:w-16">
+                <span className="relative h-16 w-24 flex-none overflow-hidden rounded-xl bg-plum sm:h-[4.5rem] sm:w-28">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={conference.cover_image_url || "/purple_icon.png"}
+                    src={conference.cover_image_url || "/brand/neural/quiet-synapses-full-width.webp"}
                     alt=""
-                    className={`h-full w-full ${conference.cover_image_url ? "object-cover" : "object-contain p-2"}`}
+                    className={`h-full w-full object-cover ${conference.cover_image_url ? "" : "opacity-70"}`}
                   />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-zinc-950 group-hover:text-ipn">
+                  <span className="block truncate text-[15px] font-semibold text-zinc-900 group-hover:text-ipn">
                     {conference.name}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 sm:text-sm">
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
-                      {formatConferenceDate(conference)}
+                      {formatConferenceDateRange(conference.starts_at, conference.ends_at, conference.timezone)}
                     </span>
                     {location && (
                       <span className="inline-flex items-center gap-1.5">
@@ -145,7 +135,7 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
   return (
     <section aria-labelledby="latest-from-ipn">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="latest-from-ipn" className="text-lg font-semibold text-ipn sm:text-xl">
+        <h2 id="latest-from-ipn" className="text-xl font-semibold text-zinc-900">
           Latest from IPN
         </h2>
         <Link
@@ -157,16 +147,17 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
         </Link>
       </div>
 
-      <div className="mt-2 grid grid-cols-[8rem_minmax(0,1fr)] gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      {/* One standard cover frame: 16:9 like the Mailchimp covers and the Resources cards, always filled. */}
+      <div className="mt-2 grid grid-cols-[9.5rem_minmax(0,1fr)] gap-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
         <a
           href={href}
           {...externalLinkProps}
-          className="relative aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-[#122271] to-[#8f2792]"
+          className="relative aspect-video self-start overflow-hidden rounded-xl bg-plum ring-1 ring-zinc-200"
         >
-          {resource?.thumbnail_url || resource?.image_url ? (
+          {resource?.image_url || resource?.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={resource.thumbnail_url || resource.image_url || ""}
+              src={resource.image_url || resource.thumbnail_url || ""}
               alt={resource.image_alt || ""}
               className="h-full w-full object-cover"
             />
@@ -182,7 +173,7 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
             {published && <span>{published}</span>}
           </div>
           <a href={href} {...externalLinkProps} className="group mt-3 block">
-            <h3 className="line-clamp-2 text-base font-semibold leading-snug text-zinc-950 group-hover:text-ipn sm:text-lg">
+            <h3 className="line-clamp-3 text-base font-semibold leading-snug text-zinc-950 group-hover:text-ipn sm:line-clamp-2 sm:text-lg">
               {resource?.title ?? "Discover the latest news and insights from IPN"}
             </h3>
           </a>
@@ -232,6 +223,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/login")
 
   const now = new Date().toISOString()
+  const { since: whatsNewSince, visitOpen: whatsNewVisitOpen } = await whatsNewWindow(user, now)
   const onboardingResultPromise = (async () => {
     const fullResult = await supabase
       .from("member_onboarding_progress")
@@ -280,6 +272,7 @@ export default async function DashboardPage() {
     meetupParticipationResult,
     connectionParticipationResult,
     featuredConnectionResult,
+    whatsNew,
   ] = await Promise.all([
     getDashboardProfile(user.id),
     supabase
@@ -344,10 +337,22 @@ export default async function DashboardPage() {
       .from("connections")
       .select("requester_id, addressee_id, status")
       .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
+    loadWhatsNew(supabase, user, whatsNewSince),
   ])
 
   const profile = profileResult.data as MemberProfile | null
-  const onboardingProgress = onboardingResult.data as OnboardingProgress | null
+  const storedOnboardingProgress = onboardingResult.data as OnboardingProgress | null
+  // "You're all set" shows once: either the onboarding row or the account
+  // itself remembers that the member has seen it.
+  const accountSuccessSeenAt = typeof user!.user_metadata?.[GETTING_STARTED_SEEN_KEY] === "string"
+    ? (user!.user_metadata[GETTING_STARTED_SEEN_KEY] as string)
+    : null
+  const onboardingProgress: OnboardingProgress | null = storedOnboardingProgress
+    ? {
+        ...storedOnboardingProgress,
+        getting_started_success_seen_at: storedOnboardingProgress.getting_started_success_seen_at ?? accountSuccessSeenAt,
+      }
+    : null
   const profileCompletion = getProfileCompletion({
     avatarUrl: profile?.avatar_url ?? null,
     bio: profile?.bio ?? "",
@@ -481,6 +486,21 @@ export default async function DashboardPage() {
   })
 
   const firstName = profile?.first_name ?? user!.email?.split("@")[0] ?? "there"
+  // The greeting line carries at most one quiet text link: what's new since the
+  // last sign-in first, then WhatsApp, then the profile.
+  const nextStep: { message: string; link?: { href: string; label: string }; updates?: boolean } = whatsNew.total > 0
+    ? { message: `${updatesLine(whatsNew.total)}.`, updates: true }
+    : !onboardingProgress?.whatsapp_completed_at
+    ? {
+        message: "Members meet day to day on WhatsApp.",
+        link: { href: "/dashboard/whatsapp", label: "Join IPN on WhatsApp" },
+      }
+    : !profileMilestoneComplete
+      ? {
+          message: `Your profile is ${profileCompletion.completedCount} of ${profileCompletion.totalCount} complete.`,
+          link: { href: "/dashboard/profile", label: "Finish your profile" },
+        }
+      : { message: "Here's what's happening across IPN this week." }
   const today = new Date()
   const briefingDate = new Intl.DateTimeFormat("en-US", {
     month: "long",
@@ -491,32 +511,53 @@ export default async function DashboardPage() {
 
   return (
     <div className="shrink-0 bg-white">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-7 sm:py-7 lg:gap-6 lg:px-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div>
+      {/* Full-bleed greeting band: the neuron artwork runs edge to edge across the top of Home. */}
+      <section className="relative isolate overflow-hidden bg-plum text-white">
+        <QuietSynapses detail="crisp" fade="left" fiberOpacity={0.7} brightness={0.75} />
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-5 sm:px-7 sm:py-6 md:flex-row md:items-center md:justify-between md:gap-6 lg:px-8">
+          <div className="min-w-0 md:flex-1">
             <h1
               data-tour-page="dashboard"
-              className="text-3xl font-semibold tracking-tight text-[#11142D] sm:text-4xl"
+              className="text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]"
             >
               {greetingForDate(today)}, {firstName}
             </h1>
-            <p className="mt-2 text-base text-zinc-600">
-              Here&apos;s your weekly briefing for{" "}
-              <span className="font-semibold text-ipn">{briefingDate}.</span>
+            <p className="mt-1 text-sm leading-6 text-white/80">
+              <span className="font-semibold text-sun">{briefingDate}</span>
+              <span aria-hidden="true" className="px-1.5 text-white/40">·</span>
+              {nextStep.message}
+              {nextStep.updates && (
+                <>
+                  {" "}
+                  <WhatsNewButton digest={whatsNew} />
+                </>
+              )}
+              {nextStep.link && (
+                <>
+                  {" "}
+                  <Link
+                    href={nextStep.link.href}
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-sun underline-offset-4 hover:underline"
+                  >
+                    {nextStep.link.label}
+                    <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </>
+              )}
             </p>
           </div>
-          <div className="hidden flex-wrap items-center justify-end gap-3 md:flex">
-            <Link
-              href="/onboarding/whatsapp?motion=editorial"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-ipn/20 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 transition hover:border-ipn/40 hover:bg-ipn-light"
-            >
-              <WhatsAppIcon className="h-5 w-5" />
-              Join IPN on WhatsApp
-            </Link>
-            <ProductTourLauncher />
-            <InviteFriendsCard id="invite-friends" variant="header" trackOnboardingInvite />
-          </div>
+          <InviteFriendsCard
+            id="invite-friends"
+            variant="header"
+            trackOnboardingInvite
+            className="shrink-0"
+            buttonClassName="btn btn-on-dark btn-sm [&_svg]:h-3.5 [&_svg]:w-3.5"
+          />
         </div>
+      </section>
+
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-7 lg:gap-8 lg:px-8">
+        <WhatsNewVisit since={whatsNew.since} visitOpen={whatsNewVisitOpen} />
 
         {showGettingStarted && (
           <ActivationChecklist

@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import EventCard from "@/components/events/EventCard"
 import EventDateTime from "@/components/events/EventDateTime"
-import WhatsAppHandoffAction from "@/components/whatsapp/WhatsAppHandoffAction"
 import { withTicketRegistrationState } from "@/lib/events/tickets"
 import type {
   EventRecord,
@@ -224,7 +223,7 @@ function ResourceRow({
         {kind === "paper" ? <DocumentIcon /> : <ResourceIcon />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-medium uppercase tracking-wide text-zinc-400">
+        <span className="block text-xs font-medium uppercase tracking-wide text-zinc-500">
           {label}
         </span>
         <span className="mt-0.5 block text-sm font-medium leading-5 text-zinc-900">
@@ -283,8 +282,8 @@ function ResourceRow({
 
 function SpeakerLinksPanel({ links }: { links: EventSpeakerLink[] }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-ipn">
         Speaker Links
       </h2>
       <div className="mt-4 flex flex-col gap-2">
@@ -349,12 +348,12 @@ function SpeakerResourcesSection({
   const hasLinks = resources.speakerLinks.length > 0
 
   return (
-    <section className={`grid gap-4 ${hasContent && hasLinks ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}`}>
+    <section className={`grid gap-4`}>
       {hasContent && (
-        <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-ipn">
                 Event materials
               </p>
               <h2 className="mt-1 text-lg font-semibold text-zinc-900">
@@ -377,7 +376,7 @@ function SpeakerResourcesSection({
             ))}
             {resources.papers.length > 0 && (
               <div className={resources.resources.length > 0 ? "pt-2" : ""}>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
                   Suggested reading
                 </p>
                 <div className="flex flex-col gap-2">
@@ -408,7 +407,7 @@ function RecordingDetail({ event }: { event: EventRecord }) {
   const youtubeVideoId = getYouTubeVideoId(event)
 
   return (
-    <article className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
+    <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
       <div className="relative aspect-video bg-zinc-950">
         {youtubeVideoId ? (
           <iframe
@@ -427,7 +426,7 @@ function RecordingDetail({ event }: { event: EventRecord }) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="h-full w-full bg-[radial-gradient(circle_at_25%_25%,#a78bfa_0,#664fa1_35%,#18181b_75%)]" />
+          <div className="h-full w-full bg-plum bg-[url(/brand/neural/quiet-synapses-full-width.webp)] bg-cover bg-center" />
         )}
         {!youtubeVideoId && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20">
@@ -482,7 +481,7 @@ function RecordingDetail({ event }: { event: EventRecord }) {
             data-analytics-event="curated_click"
             data-analytics-id={`watch-recording-${event.slug}`}
             data-analytics-label="Watch recording"
-            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
+            className="btn btn-primary mt-6 inline-flex items-center gap-2"
           >
             Watch recording
             <ExternalLinkIcon />
@@ -578,74 +577,51 @@ export default async function EventDetailPage({ params }: Props) {
     chat_external_url: eventChatAvailable ? "available" : null,
   }
 
+  const hasSpeakerResources = isIpnLabEvent(eventRecord) &&
+    (speakerResources.papers.length > 0 ||
+      speakerResources.resources.length > 0 ||
+      speakerResources.speakerLinks.length > 0)
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-8">
       <Link
         href="/dashboard/events"
-        className="text-sm font-medium text-ipn hover:underline"
+        className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-ipn hover:underline"
       >
-        Back to events
+        <span aria-hidden="true">←</span> All events
       </Link>
 
-      <EventCard event={clientEvent} variant="full" />
+      <EventCard event={clientEvent} variant="detail">
+        {(eventRecord.description || eventRecord.location_details) && (
+          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-7">
+            {eventRecord.description && (
+              <>
+                <h2 className="text-xl font-semibold text-zinc-900">
+                  About this event
+                </h2>
+                <div className="mt-3 space-y-4 text-base leading-7 text-zinc-700">
+                  {eventRecord.description.split("\n").filter(Boolean).map((paragraph, index) => (
+                    <p key={`${index}-${paragraph}`}>{paragraph}</p>
+                  ))}
+                </div>
+              </>
+            )}
 
-      {eventChatAvailable && (
-        <section className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-                Event Chat
-              </h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-500">
-                Join the WhatsApp chat for this event to connect with other
-                registered IPN members before and after the session.
-              </p>
-            </div>
-            <WhatsAppHandoffAction
-              kind="event"
-              slug={eventWithRegistration.slug}
-              source="event-detail"
-              label="Join chat"
-              className="inline-flex flex-shrink-0 items-center justify-center rounded-lg bg-ipn px-4 py-2 text-sm font-medium text-white transition hover:bg-ipn-dark"
-            />
-          </div>
-        </section>
-      )}
-
-      {(eventRecord.description || eventRecord.location_details) && (
-        <section className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
-          {eventRecord.description && (
-            <>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-                About this event
-              </h2>
-              <div className="mt-4 space-y-4 text-sm leading-7 text-zinc-600">
-                {eventRecord.description.split("\n").map((paragraph, index) => (
-                  <p key={`${index}-${paragraph}`}>{paragraph}</p>
-                ))}
+            {eventRecord.location_details && (
+              <div className={eventRecord.description ? "mt-6 border-t border-zinc-100 pt-6" : ""}>
+                <h2 className="text-xl font-semibold text-zinc-900">
+                  Getting there
+                </h2>
+                <p className="mt-2 text-base leading-7 text-zinc-700">
+                  {eventRecord.location_details}
+                </p>
               </div>
-            </>
-          )}
+            )}
+          </section>
+        )}
 
-          {eventRecord.location_details && (
-            <div className={eventRecord.description ? "mt-6" : ""}>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-                Location
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-zinc-600">
-                {eventRecord.location_details}
-              </p>
-            </div>
-          )}
-        </section>
-      )}
-
-      {isIpnLabEvent(eventRecord) &&
-        (speakerResources.papers.length > 0 ||
-          speakerResources.resources.length > 0 ||
-          speakerResources.speakerLinks.length > 0) && (
-        <SpeakerResourcesSection resources={speakerResources} />
-      )}
+        {hasSpeakerResources && <SpeakerResourcesSection resources={speakerResources} />}
+      </EventCard>
     </div>
   )
 }

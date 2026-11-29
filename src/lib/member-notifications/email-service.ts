@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto"
 import { Resend } from "resend"
 import type { ConferenceDiscount, ConferenceMeetup, ConferenceRecord } from "@/lib/conferences/types"
+import { memberStage } from "@/lib/directory/presentation"
+import {
+  absoluteImageUrl,
+  renderBrandEmail,
+  renderBrandText,
+  type BrandEmail,
+} from "@/lib/email/brand-email"
 import { formatEventDateTime } from "@/lib/events/calendar"
 import type { EventRecord } from "@/lib/events/types"
 import {
@@ -52,6 +59,8 @@ type ProfileRow = {
   first_name: string | null
   last_name: string | null
   is_banned?: boolean | null
+  affiliation?: string | null
+  persona?: string | null
 }
 
 type ConnectionRow = {
@@ -85,11 +94,17 @@ type DeliveryRow = {
 type EmailDetail = {
   label: string
   value: string
+  emphasis?: "code"
 }
 
 type EmailContent = {
   subject: string
   preview: string
+  eyebrow?: string | null
+  headline?: string | null
+  /** Site-relative or absolute artwork; dropped when it cannot be made absolute. */
+  image?: { src: string; alt: string } | null
+  person?: { name: string; context?: string | null } | null
   greeting: string
   body: string[]
   details?: EmailDetail[]
@@ -188,14 +203,6 @@ function fullName(profile: ProfileRow) {
     .join(" ") || "An IPN member"
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-}
-
 function tagValue(value: string) {
   return value
     .normalize("NFKD")
@@ -228,113 +235,68 @@ function connectionsUrl() {
   return `${siteUrl()}/dashboard/directory?tab=connections`
 }
 
-function htmlEmail(content: EmailContent) {
-  const paragraphs = content.body
-    .map(
-      (paragraph) =>
-        `<p style="margin:0 0 16px;color:#3f3f46;line-height:1.6;">${escapeHtml(paragraph)}</p>`,
-    )
-    .join("")
-  const details = (content.details ?? [])
-    .map(
-      (detail) =>
-        `<p style="margin:0 0 10px;color:#3f3f46;line-height:1.5;"><strong>${escapeHtml(detail.label)}:</strong> ${escapeHtml(detail.value)}</p>`,
-    )
-    .join("")
-  const detailsBlock = details
-    ? `<div style="margin:18px 0 22px;">${details}</div>`
-    : ""
-  const afterDetails = (content.afterDetails ?? [])
-    .map(
-      (paragraph) =>
-        `<p style="margin:0 0 16px;color:#3f3f46;line-height:1.6;">${escapeHtml(paragraph)}</p>`,
-    )
-    .join("")
-  const closing = (content.closing ?? [])
-    .map(
-      (paragraph) =>
-        `<p style="margin:0 0 16px;color:#3f3f46;line-height:1.6;">${escapeHtml(paragraph)}</p>`,
-    )
-    .join("")
+function brandEmail(content: EmailContent): BrandEmail {
+  const image = absoluteImageUrl(content.image?.src, siteUrl())
+  return {
+    preview: content.preview,
+    eyebrow: content.eyebrow,
+    headline: content.headline,
+    greeting: content.greeting,
+    body: content.body,
+    image: image ? { src: image, alt: content.image?.alt ?? "" } : null,
+    person: content.person,
+    details: content.details,
+    afterDetails: content.afterDetails,
+    primary: { label: content.buttonLabel, href: content.buttonUrl },
+    closing: content.closing,
+    signoff: true,
+    receiptReason: content.receiptReason,
+  }
+}
 
-  return `<!doctype html>
-<html>
-  <body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
-    <div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(content.preview)}</div>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f4f5;padding:28px 12px;">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;">
-            <tr>
-              <td style="padding:28px;">
-                <p style="margin:0 0 16px;color:#3f3f46;line-height:1.6;">${escapeHtml(content.greeting)}</p>
-                ${paragraphs}
-                ${detailsBlock}
-                ${afterDetails}
-                <p style="margin:4px 0 22px;"><a href="${escapeHtml(content.buttonUrl)}" style="display:inline-block;background:#5b3f8c;color:#ffffff;text-decoration:none;border-radius:8px;padding:12px 18px;font-weight:600;">${escapeHtml(content.buttonLabel)}</a></p>
-                ${closing}
-                <p style="margin:24px 0 4px;color:#3f3f46;line-height:1.6;">Sincerely,</p>
-                <p style="margin:0;color:#3f3f46;line-height:1.6;">The IPN Team</p>
-                <p style="margin:26px 0 0;color:#71717a;font-size:12px;line-height:1.5;">${escapeHtml(content.receiptReason)}</p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`
+function htmlEmail(content: EmailContent) {
+  return renderBrandEmail(brandEmail(content), siteUrl())
 }
 
 function textEmail(content: EmailContent) {
-  return [
-    content.greeting,
-    "",
-    ...content.body.flatMap((paragraph) => [paragraph, ""]),
-    ...(content.details ?? []).map((detail) => `${detail.label}: ${detail.value}`),
-    ...(content.details?.length ? [""] : []),
-    ...(content.afterDetails ?? []).flatMap((paragraph) => [paragraph, ""]),
-    `${content.buttonLabel}: ${content.buttonUrl}`,
-    "",
-    ...(content.closing ?? []).flatMap((paragraph) => [paragraph, ""]),
-    "Sincerely,",
-    "",
-    "The IPN Team",
-    "",
-    content.receiptReason,
-  ].join("\n")
+  return renderBrandText(brandEmail(content))
+}
+
+/** "Harvard Medical School · Graduate student", from what the member shares. */
+function memberContext(profile: ProfileRow) {
+  return [profile.affiliation?.trim(), memberStage(profile.persona ?? null)]
+    .filter(Boolean)
+    .join(" · ") || null
 }
 
 function eventEmail(event: EventRecord, recipient: ProfileRow): EmailContent {
+  const speakers = event.speakers?.trim()
   const details: EmailDetail[] = [
-    {
-      label: "Event Title",
-      value: event.title,
-    },
-    {
-      label: "Speakers",
-      value: event.speakers?.trim() || "To be announced",
-    },
     {
       label: "When",
       value: formatEventDateTime(event.starts_at, event.ends_at, event.timezone),
     },
     {
-      label: "Location",
+      label: "Where",
       value: event.location_label ?? event.location_details ?? "Online",
     },
+    ...(speakers ? [{ label: "With", value: speakers }] : []),
   ]
 
   return {
     subject: `New IPN event: ${event.title}`,
     preview: `${event.title} is now open for registration.`,
+    eyebrow: "New IPN event",
+    headline: event.title,
+    image: event.thumbnail_url ? { src: event.thumbnail_url, alt: event.title } : null,
     greeting: `Hi ${firstName(recipient)},`,
     body: [
-      "We just posted a new event in the IPN Member Portal that we think you’ll enjoy.",
+      event.summary?.trim() ||
+        "We just posted a new event in the IPN Member Portal that we think you’ll enjoy.",
     ],
     details,
     afterDetails: [
-      "Read more and RSVP through the link below. After registering, you’ll receive confirmation and reminder emails. If the event has a WhatsApp group, you’ll also be able to join the conversation with other attendees.",
+      "RSVP in the portal and we’ll send your confirmation, calendar links and reminders. If the event has a WhatsApp group, you can join the conversation with other attendees too.",
     ],
     buttonLabel: "View event and RSVP",
     buttonUrl: publicEventUrl(event),
@@ -392,6 +354,9 @@ function eventRegistrationReminderEmail(
   return {
     subject: `Coming up this week: ${event.title}`,
     preview: `There is still time to RSVP for ${event.title}.`,
+    eyebrow: "Coming up this week",
+    headline: event.title,
+    image: event.thumbnail_url ? { src: event.thumbnail_url, alt: event.title } : null,
     greeting: `Hi ${firstName(recipient)},`,
     body,
     details: [
@@ -400,12 +365,12 @@ function eventRegistrationReminderEmail(
         value: formatEventDateTime(event.starts_at, event.ends_at, event.timezone),
       },
       {
-        label: "Location",
+        label: "Where",
         value: event.location_label ?? event.location_details ?? "Online",
       },
     ],
     afterDetails: [
-      "View the event page and RSVP if you would like to attend.",
+      "RSVP from the event page if you would like to attend. It takes one tap.",
     ],
     buttonLabel: "View event and RSVP",
     buttonUrl: registrationReminderEventUrl(event),
@@ -422,10 +387,15 @@ function connectionRequestEmail(
   return {
     subject: `${requesterName} from IPN would like to connect with you`,
     preview: `${requesterName} would like to connect with you through IPN.`,
+    eyebrow: "Connection request",
+    headline: `${requesterName} wants to connect`,
     greeting: `Hi ${firstName(recipient)},`,
     body: [
-      `Looks like ${requesterName} from IPN wants to be your friend!`,
-      "Open the Member Portal to view their profile and respond. If you accept, you’ll be able to connect with them directly either via email or WhatsApp.",
+      `${requesterName} sent you a connection request in the IPN Member Portal.`,
+    ],
+    person: { name: requesterName, context: memberContext(requester) },
+    afterDetails: [
+      "View their profile and respond. If you accept, you’ll both see each other’s contact details so you can reach out by email or WhatsApp.",
     ],
     buttonLabel: "Review connection request",
     buttonUrl: connectionsUrl(),
@@ -442,10 +412,13 @@ function connectionAcceptedEmail(
   return {
     subject: `${memberName} from IPN accepted your connection request`,
     preview: `${memberName} accepted your IPN connection request.`,
+    eyebrow: "New connection",
+    headline: `You’re connected with ${memberName}`,
     greeting: `Hi ${firstName(recipient)},`,
-    body: [
-      `Looks like you made a new friend, ${memberName} accepted your connection request!`,
-      "Don't be shy, open the IPN Member Portal to find their contact information and send them a message!",
+    body: [`${memberName} accepted your connection request.`],
+    person: { name: memberName, context: memberContext(member) },
+    afterDetails: [
+      "Their contact details are now in your connections. Don’t be shy, send them a message and say hello!",
     ],
     buttonLabel: "Open your connection",
     buttonUrl: connectionsUrl(),
@@ -1077,7 +1050,7 @@ async function buildNotifications(deliveries: DeliveryRow[]) {
     profileIds.length
       ? admin
           .from("profiles")
-          .select("id, email, first_name, last_name, is_banned")
+          .select("id, email, first_name, last_name, is_banned, affiliation, persona")
           .in("id", profileIds)
       : Promise.resolve({ data: [], error: null }),
     eventIds.length

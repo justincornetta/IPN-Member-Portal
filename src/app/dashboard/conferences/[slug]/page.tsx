@@ -82,11 +82,11 @@ export default async function ConferenceDetailPage({ params }: Props) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/dashboard/conferences" className="text-sm font-medium text-ipn hover:underline">Back to conferences</Link>
-      </div>
-      <ConferenceDetailOverview conference={conference} withAttendance />
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-8">
+      <Link href="/dashboard/conferences" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-ipn hover:underline">
+        <span aria-hidden="true">←</span> All conferences
+      </Link>
+      <ConferenceDetailOverview conference={conference} withAttendance section="header" />
       <ConferenceInteractive
         conferenceId={conference.id}
         conferenceSlug={conference.slug}
@@ -101,6 +101,7 @@ export default async function ConferenceDetailPage({ params }: Props) {
         timezone={conference.timezone}
         initialMeetupAttendance={meetupAttendanceWithContact}
       />
+      <ConferenceDetailOverview conference={conference} section="about" />
     </div>
   )
 }

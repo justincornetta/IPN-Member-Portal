@@ -67,7 +67,12 @@ function ChannelPreview({ channel }: { channel: WhatsAppChannel }) {
   )
 }
 
-export function WhatsAppLanding() {
+export function WhatsAppLanding({ mode = "onboarding" }: {
+  /** portal: the member's WhatsApp page inside the dashboard, without onboarding steps. */
+  mode?: "onboarding" | "portal"
+} = {}) {
+  const inPortal = mode === "portal"
+  const handoffSource = inPortal ? "portal-whatsapp" : "onboarding"
   const router = useRouter()
   const [selectedId, setSelectedId] = useState<WhatsAppChannelId>("general")
   const [joiningId, setJoiningId] = useState<WhatsAppChannelId | null>(null)
@@ -86,7 +91,7 @@ export function WhatsAppLanding() {
       .resolveWhatsAppQrTarget({
         kind: "permanent",
         slug: selectedId,
-        source: "onboarding",
+        source: handoffSource,
         surface: "desktop_qr_scan",
         sessionId: getPortalAnalyticsContext().sessionId,
       })
@@ -106,11 +111,12 @@ export function WhatsAppLanding() {
     return () => {
       if (refreshTimer) window.clearTimeout(refreshTimer)
     }
-  }, [selectedId, qrAttempt])
+  }, [selectedId, qrAttempt, handoffSource])
 
   useEffect(() => {
+    if (inPortal) return
     void saveOnboardingFlowProgress({ flow: "whatsapp", currentStep: "channels" })
-  }, [])
+  }, [inPortal])
 
   function selectChannel(id: WhatsAppChannelId) {
     if (id === selectedId) {
@@ -158,7 +164,7 @@ export function WhatsAppLanding() {
       const result = await onboardingFoundationAdapter.issueWhatsAppHandoff({
         kind: "permanent",
         slug: id,
-        source: "onboarding",
+        source: handoffSource,
         surface,
         sessionId: getPortalAnalyticsContext().sessionId,
       })
@@ -194,11 +200,12 @@ export function WhatsAppLanding() {
   return (
     <div className={styles.whatsappLayout}>
       <div className={styles.whatsappIntro}>
-        <p className={styles.eyebrow}>Member community</p>
-        <h1>Meet the community on WhatsApp</h1>
+        <p className={styles.eyebrow}>{inPortal ? "Your IPN channels" : "Member community"}</p>
+        <h1>{inPortal ? "IPN on WhatsApp" : "Meet the community on WhatsApp"}</h1>
         <p>
-          Connect in focused spaces for conversations, resources, and
-          real-world opportunities.
+          {inPortal
+            ? "Day-to-day IPN happens here: introductions, event chat, and conference plans. Join any channel and you are added to Announcements too."
+            : "Connect in focused spaces for conversations, resources, and real-world opportunities."}
         </p>
       </div>
 
@@ -271,7 +278,7 @@ export function WhatsAppLanding() {
             {joinError?.id === selected.id && (
               <p className={styles.errorMessage} role="alert">{joinErrorMessage(selected.id)}</p>
             )}
-            <div className={styles.desktopPortalNextStep}>
+            {!inPortal && <div className={styles.desktopPortalNextStep}>
               <span>Or</span>
               <a
                 href="/dashboard"
@@ -284,7 +291,7 @@ export function WhatsAppLanding() {
                 {continuing ? "Opening member portal…" : "Continue to member portal"}
                 {!continuing && <ArrowRightIcon aria-hidden="true" />}
               </a>
-            </div>
+            </div>}
           </aside>
         </div>
 
@@ -332,7 +339,7 @@ export function WhatsAppLanding() {
           {joinError?.id === selected.id && (
             <p className={styles.mobileError} role="alert">{joinErrorMessage(selected.id)}</p>
           )}
-          <div className={styles.mobilePortalNextStep}>
+          {!inPortal && <div className={styles.mobilePortalNextStep}>
             <a
               href="/dashboard"
               aria-disabled={continuing}
@@ -343,7 +350,7 @@ export function WhatsAppLanding() {
             >
               {continuing ? "Opening member portal…" : "Continue to member portal"}
             </a>
-          </div>
+          </div>}
         </div>
       </section>
     </div>

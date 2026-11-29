@@ -2,17 +2,56 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #38313f;
+
+  /* Buttons: soft rounded shapes, a gentle top-lit fill, and a quiet lift on hover. */
+  --btn-radius: 0.75rem;
+  --btn-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --btn-primary-fill: linear-gradient(180deg, #8157b5 0%, #6f469f 100%);
+  --btn-primary-border: rgb(86 50 128 / 0.55);
+  --btn-primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(43 26 64 / 0.16), 0 4px 12px -6px rgb(111 70 159 / 0.55);
+  --btn-primary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(43 26 64 / 0.14), 0 10px 20px -8px rgb(111 70 159 / 0.6);
+  --btn-secondary-border: #e4dcec;
+  --btn-secondary-border-hover: #cdb8e2;
+  --btn-secondary-ink: #2b1a40;
+  --btn-secondary-shadow: 0 1px 2px rgb(43 26 64 / 0.06);
+  --btn-secondary-shadow-hover: 0 1px 2px rgb(43 26 64 / 0.05), 0 6px 14px -8px rgb(43 26 64 / 0.22);
 }
 
+/*
+  IPN brand v1 (shared with the public website): violet actions, plum brand
+  moments, one sunflower accent per section, Poppins headings, Work Sans body.
+  The zinc scale is re-tinted toward the brand so every existing neutral
+  (borders, muted text, canvases) reads as IPN without touching each class.
+*/
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
-  --color-ipn: #664fa1;
-  --color-ipn-dark: #573f8a;
-  --color-ipn-light: #f3eeff;
+  --font-sans: var(--font-work-sans), "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  --color-ipn: #6f469f;
+  --color-ipn-dark: #5e3488;
+  --color-ipn-light: #f3ecfa;
+  --color-ipn-soft: #efe6f8;
+  --color-ipn-rule: #e2d6ee;
+  --color-sun: #ffd23f;
+  --color-sun-dark: #f2c21b;
+  --color-sun-ink: #2b1a40;
+  --color-plum: #2b1a40;
+  --color-plum-mid: #49305e;
+  --color-plum-deep: #21132f;
+  --color-zinc-50: #faf7fd;
+  --color-zinc-100: #f3eef8;
+  --color-zinc-200: #e7dfef;
+  --color-zinc-300: #d5cadf;
+  --color-zinc-400: #a096ab;
+  --color-zinc-500: #716679;
+  --color-zinc-600: #5a5065;
+  --color-zinc-700: #463d50;
+  --color-zinc-800: #38313f;
+  --color-zinc-900: #261f2d;
+  --color-zinc-950: #150f1a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -25,8 +64,189 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
   overflow-x: hidden;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-ipn);
+    outline-offset: 2px;
+  }
+}
+
+/*
+  One button family for the member portal, modeled on a simple rounded
+  primary plus a quiet outlined secondary. Sizes: .btn-sm 36px, .btn 44px,
+  .btn-lg 48px. Hover is a 1px lift with a softer, deeper shadow; press settles
+  back down. Tailwind utilities still win when a component needs to adjust.
+*/
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--btn-radius);
+    padding: 0 1.125rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 180ms var(--btn-ease),
+      box-shadow 180ms var(--btn-ease),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      filter 180ms ease;
+  }
+
+  .btn:hover:not(:disabled, [aria-disabled="true"]) {
+    transform: translateY(-1px);
+  }
+
+  .btn:active:not(:disabled, [aria-disabled="true"]) {
+    transform: translateY(0) scale(0.985);
+    transition-duration: 80ms;
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .btn svg {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+
+  .btn-sm {
+    min-height: 2.25rem;
+    border-radius: 0.625rem;
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .btn-sm svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .btn-lg {
+    min-height: 3rem;
+    border-radius: 0.875rem;
+    padding: 0 1.375rem;
+    font-size: 1rem;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  /* Primary: the one action that matters on the card or page. */
+  .btn-primary {
+    border-color: var(--btn-primary-border);
+    background: var(--btn-primary-fill);
+    color: #fff;
+    box-shadow: var(--btn-primary-shadow);
+  }
+
+  .btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
+    filter: brightness(1.07) saturate(1.04);
+    box-shadow: var(--btn-primary-shadow-hover);
+  }
+
+  /* Secondary: white, hairline border, ink text; tints violet on hover. */
+  .btn-secondary {
+    border-color: var(--btn-secondary-border);
+    background: #fff;
+    color: var(--btn-secondary-ink);
+    box-shadow: var(--btn-secondary-shadow);
+  }
+
+  .btn-secondary:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--btn-secondary-border-hover);
+    color: var(--color-ipn);
+    box-shadow: var(--btn-secondary-shadow-hover);
+  }
+
+  /* Quiet: text-weight actions (cancel, see all) with a soft wash on hover. */
+  .btn-quiet {
+    background: transparent;
+    color: var(--color-ipn);
+  }
+
+  .btn-quiet:hover:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+    background: var(--color-ipn-soft);
+  }
+
+  /* Sunflower: only on plum brand moments, where violet would disappear. */
+  .btn-sun {
+    border-color: rgb(214 168 0 / 0.45);
+    background: linear-gradient(180deg, #ffdd63 0%, #ffd23f 100%);
+    color: var(--color-sun-ink);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 2px rgb(33 19 47 / 0.25), 0 4px 12px -6px rgb(255 210 63 / 0.55);
+  }
+
+  .btn-sun:hover:not(:disabled, [aria-disabled="true"]) {
+    filter: brightness(1.04);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 4px rgb(33 19 47 / 0.22), 0 10px 22px -8px rgb(255 210 63 / 0.6);
+  }
+
+  /* On plum: a frosted outline that brightens on hover. */
+  .btn-on-dark {
+    border-color: rgb(255 255 255 / 0.2);
+    background: rgb(255 255 255 / 0.08);
+    color: #fff;
+    backdrop-filter: blur(6px);
+  }
+
+  .btn-on-dark:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: rgb(255 255 255 / 0.34);
+    background: rgb(255 255 255 / 0.15);
+  }
+
+  .btn-success {
+    border-color: #b7e2c7;
+    background: #effaf3;
+    color: #17633a;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn,
+    .btn:hover,
+    .btn:active {
+      transform: none !important;
+    }
+  }
+
+  .eyebrow {
+    color: var(--color-ipn);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
 }
 
 button {

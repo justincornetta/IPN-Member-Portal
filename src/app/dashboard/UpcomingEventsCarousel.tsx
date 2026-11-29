@@ -1,13 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import EventArtwork from "@/components/events/EventArtwork"
-import styles from "@/components/events/EventArtworkCard.module.css"
-import { ArrowRightIcon, CheckIcon, MapPinIcon } from "@heroicons/react/24/outline"
-import AddToCalendarButton from "@/components/events/AddToCalendarButton"
+import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/outline"
+import CommunityEventDetail from "@/components/events/CommunityEventDetail"
+import EventCard from "@/components/events/EventCard"
+import EventDateTile from "@/components/events/EventDateTile"
 import EventDateTime from "@/components/events/EventDateTime"
 import { meetupDisplayDetails } from "@/lib/conferences/meetup-display"
-import { externalRegistrationStatus } from "@/lib/events/external-registration"
 import type { ConferenceRecord } from "@/lib/conferences/types"
 import type { EventWithRegistration } from "@/lib/events/types"
 
@@ -19,193 +18,141 @@ type Props = {
 }
 
 type DashboardActivity =
-  | { kind: "event"; event: EventWithRegistration }
+  | { kind: "event"; key: string; startsAt: string; event: EventWithRegistration }
   | {
       kind: "community"
+      key: string
+      startsAt: string
       conference: ConferenceRecord
       meetup: ConferenceRecord["meetups"][number]
       isRegistered: boolean
     }
 
-function startsAt(activity: DashboardActivity) {
-  return activity.kind === "event"
-    ? activity.event.starts_at
-    : activity.meetup.startsAt
+function activityDetails(activity: DashboardActivity) {
+  if (activity.kind === "event") {
+    return {
+      href: `/dashboard/events/${activity.event.slug}`,
+      title: activity.event.title,
+      label: activity.event.event_type,
+      startsAt: activity.event.starts_at,
+      timezone: activity.event.timezone,
+      isRegistered: activity.event.is_registered,
+    }
+  }
+  const schedule = meetupDisplayDetails(activity.meetup, activity.conference)
+  return {
+    href: `/dashboard/conferences/${activity.conference.slug}#ipn-meetups`,
+    title: activity.meetup.title,
+    label: `Meetup at ${activity.conference.name}`,
+    startsAt: schedule.startsAt,
+    timezone: schedule.timezone,
+    isRegistered: activity.isRegistered,
+  }
 }
 
-function ActivitySpotlight({ activity }: { activity: DashboardActivity }) {
-  const isCommunity = activity.kind === "community"
-  const isRegistered = isCommunity ? activity.isRegistered : activity.event.is_registered
-  const externalRegistrationProvider = isCommunity
-    ? activity.meetup.registrationProvider
-    : activity.event.registration_provider
-  const usesExternalRegistration = Boolean(
-    isCommunity
-      ? activity.meetup.registrationUrl
-      : activity.event.registration_url
-        && !(activity.event.requires_verified_ticket && activity.event.has_verified_ticket),
-  )
-  const href = isCommunity
-    ? `/dashboard/conferences/${activity.conference.slug}#ipn-meetups`
-    : `/dashboard/events/${activity.event.slug}`
-  const title = isCommunity ? activity.meetup.title : activity.event.title
-  const imageUrl = isCommunity
-    ? "/events/horizons-community-meetup.png"
-    : activity.event.thumbnail_url
-  const label = isCommunity ? "Community" : activity.event.event_type
-  const location = isCommunity
-    ? activity.meetup.location || activity.conference.venue
-    : activity.event.location_label
-  const schedule = activity.kind === "community"
-    ? meetupDisplayDetails(activity.meetup, activity.conference)
-    : {
-        startsAt: activity.event.starts_at,
-        endsAt: activity.event.ends_at,
-        timezone: activity.event.timezone,
-        description: activity.event.summary ?? activity.event.description,
-      }
-  const calendarEvent = isCommunity
-    ? {
-        id: `community-${activity.conference.id}-${activity.meetup.id}`,
-        title,
-        starts_at: schedule.startsAt,
-        ends_at: schedule.endsAt,
-        timezone: schedule.timezone,
-        summary: schedule.description,
-        description: schedule.description,
-        join_url: null,
-        location_label: location,
-        location_details: null,
-      }
-    : activity.event
+/** A small "also coming up" row: date tile, title, and whether you're going. */
+function UpNextRow({ activity }: { activity: DashboardActivity }) {
+  const details = activityDetails(activity)
 
   return (
-    <article className={`${styles.card} ${styles.flush} overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm`}>
-      <div className={styles.layout}>
+    <li className="min-w-0">
       <Link
-        href={href}
-        className={styles.artwork}
-        aria-label={`View ${title}`}
+        href={details.href}
+        data-analytics-event="curated_click"
+        data-analytics-id={`home-up-next-${activity.key}`}
+        data-analytics-label="Home up next event"
+        className="group flex h-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-ipn/30 hover:shadow-sm"
       >
-        <EventArtwork src={imageUrl} />
+        <EventDateTile startsAt={details.startsAt} timezone={details.timezone} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-semibold text-ipn">{details.label}</span>
+          <span className="mt-0.5 block truncate text-[15px] font-semibold leading-5 text-zinc-900 group-hover:text-ipn">
+            {details.title}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500">
+            {details.isRegistered ? (
+              <span className="inline-flex items-center gap-1 font-semibold text-[#17633a]">
+                <CheckIcon className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
+                You’re going
+              </span>
+            ) : (
+              <EventDateTime startsAt={details.startsAt} timezone={details.timezone} />
+            )}
+          </span>
+        </span>
       </Link>
-
-      <div className={styles.body}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`w-fit rounded-md px-2.5 py-1 text-xs font-semibold ${
-              isCommunity
-                ? "bg-[#E4F6F1] text-[#176B5B]"
-                : "bg-ipn-light text-ipn"
-            }`}
-          >
-            {label}
-          </span>
-          <span
-            className={`inline-flex w-fit items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
-              usesExternalRegistration
-                ? "bg-ipn-light text-ipn"
-                : isRegistered
-                ? "bg-[#E4F6F1] text-[#176B5B]"
-                : "bg-zinc-100 text-zinc-600"
-            }`}
-          >
-            {!usesExternalRegistration && isRegistered && <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-            {usesExternalRegistration
-              ? externalRegistrationStatus(externalRegistrationProvider)
-              : isRegistered
-                ? "You’re registered"
-                : "Not registered"}
-          </span>
-        </div>
-        <Link href={href} className="group mt-3 block">
-          <h3 className="text-xl font-semibold leading-tight text-zinc-950 group-hover:text-ipn lg:text-2xl">
-            {title}
-          </h3>
-        </Link>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-600">
-          <EventDateTime
-            startsAt={schedule.startsAt}
-            endsAt={schedule.endsAt}
-            timezone={schedule.timezone}
-          />
-          {location && (
-            <span className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={location}>
-              <MapPinIcon className="h-5 w-5 flex-none" aria-hidden="true" />
-              <span className="truncate">{location}</span>
-            </span>
-          )}
-        </div>
-        {schedule.description && (
-          <p className={`${styles.summary} mt-3 line-clamp-2 text-sm leading-6 text-zinc-600`}>
-            {schedule.description}
-          </p>
-        )}
-      </div>
-
-      <div className={`${styles.actions} flex flex-col gap-3`}>
-        <Link
-          href={href}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-ipn px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ipn-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
-        >
-          View event
-          <ArrowRightIcon className="ml-4 h-4 w-4" aria-hidden="true" />
-        </Link>
-        <AddToCalendarButton
-          event={calendarEvent}
-          appearance="ipn"
-          label="Add to calendar"
-          className="w-full"
-        />
-      </div>
-      </div>
-    </article>
+    </li>
   )
 }
 
+/**
+ * Home's event spotlight: the very next event or IPN meetup, with RSVP and
+ * calendar right on the card, then the next few at a glance.
+ */
 export default function UpcomingEventsCarousel({
   events,
   conferences = [],
   registeredMeetupIds = [],
   className = "",
 }: Props) {
-  const communityActivity = conferences
-    .flatMap((conference) =>
-      conference.meetups.map((meetup) => ({ conference, meetup })),
-    )
-    .sort((a, b) => a.meetup.startsAt.localeCompare(b.meetup.startsAt))[0]
-
-  const candidates: DashboardActivity[] = events.slice(0, 2).map((event) => ({
-    kind: "event",
-    event,
-  }))
-  if (communityActivity) {
-    candidates.push({
-      kind: "community",
-      ...communityActivity,
-      isRegistered: registeredMeetupIds.includes(communityActivity.meetup.id),
-    })
-  }
-  const nextActivity = candidates.sort((a, b) =>
-    startsAt(a).localeCompare(startsAt(b)),
-  )[0]
+  const activities: DashboardActivity[] = [
+    ...events.map((event) => ({ kind: "event" as const, key: `event-${event.slug}`, startsAt: event.starts_at, event })),
+    ...conferences.flatMap((conference) =>
+      conference.meetups.map((meetup) => ({
+        kind: "community" as const,
+        key: `meetup-${meetup.id}`,
+        startsAt: meetupDisplayDetails(meetup, conference).startsAt,
+        conference,
+        meetup,
+        isRegistered: registeredMeetupIds.includes(meetup.id),
+      })),
+    ),
+  ].sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  const [nextActivity, ...rest] = activities
+  const upNext = rest.slice(0, 3)
 
   return (
     <section className={className} aria-labelledby="your-next-event">
-      <div className="mb-3">
-        <h2 id="your-next-event" className="text-lg font-semibold text-ipn sm:text-xl">
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <h2 id="your-next-event" className="text-xl font-semibold text-zinc-900">
           Your next event
         </h2>
+        <Link
+          href="/dashboard/events"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ipn hover:underline"
+        >
+          All events
+          <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </div>
 
       {nextActivity ? (
-        <ActivitySpotlight activity={nextActivity} />
+        nextActivity.kind === "event" ? (
+          <EventCard event={nextActivity.event} variant="featured" />
+        ) : (
+          <CommunityEventDetail
+            item={{ meetup: nextActivity.meetup, conference: nextActivity.conference }}
+            isRegistered={nextActivity.isRegistered}
+            featured
+          />
+        )
       ) : (
-        <div className="rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 px-6 py-10 text-center">
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center">
           <h3 className="font-semibold text-zinc-900">New events are coming soon</h3>
-          <p className="mt-2 text-sm text-zinc-500">
+          <p className="mt-2 text-[15px] text-zinc-600">
             IPN Labs and community meetups will appear here when they are announced.
           </p>
+        </div>
+      )}
+
+      {upNext.length > 0 && (
+        <div className="mt-4">
+          <h3 className="sr-only">Also coming up</h3>
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {upNext.map((activity) => (
+              <UpNextRow key={activity.key} activity={activity} />
+            ))}
+          </ul>
         </div>
       )}
     </section>
