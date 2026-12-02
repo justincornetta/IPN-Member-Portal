@@ -1,7 +1,8 @@
 export const demoEvent = {
   id: "11111111-1111-4111-8111-111111111111", slug: "guest-rsvp-preview",
   title: "Global Psychedelic Week: So you want to be a psychedelic professional?",
-  event_type: "Webinar", starts_at: "2026-11-04T00:45:00.000Z", ends_at: "2026-11-04T01:45:00.000Z",
+  // Always a week out so the RSVP flow stays open whenever QA runs.
+  event_type: "Webinar", starts_at: new Date(Date.now() + 7 * 864e5).toISOString(), ends_at: new Date(Date.now() + 7 * 864e5 + 36e5).toISOString(),
   timezone: "America/New_York", speakers: "Shyam Dhulashia",
   location_label: "Zoom and In-Person at the University of Central Florida",
   summary: "IPN Labs Director Shyam Dhulashia explores pathways into psychedelic science, therapy, and community.",

@@ -8,7 +8,6 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import EventDateTime from "@/components/events/EventDateTime"
 import EventDateTile from "@/components/events/EventDateTile"
 import EventFact from "@/components/events/EventFact"
-import AddToCalendarButton from "@/components/events/AddToCalendarButton"
 import styles from "@/components/events/EventArtworkCard.module.css"
 import { CalendarDaysIcon, MapPinIcon, MicrophoneIcon, UserGroupIcon } from "@heroicons/react/24/outline"
 import type { EventRecord } from "@/lib/events/types"
@@ -216,7 +215,6 @@ export default async function PublicEventPage({ params }: Props) {
                         </>
                       )}
                     </div>
-                    <AddToCalendarButton event={calendarEvent} compact label="Add to calendar" className={`${styles.quietAction} self-center`} />
                   </div>
                 )}
               </div>

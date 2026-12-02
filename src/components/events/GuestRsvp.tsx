@@ -1,14 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState, type ComponentProps } from "react"
+import { useEffect, useId, useRef, useState, type ComponentProps } from "react"
 import Link from "next/link"
-import { CheckIcon, UserGroupIcon } from "@heroicons/react/24/outline"
+import { BellAlertIcon, CheckIcon, UserGroupIcon, VideoCameraIcon } from "@heroicons/react/24/outline"
 import { XMarkIcon } from "@heroicons/react/24/solid"
-import AddToCalendarButton from "./AddToCalendarButton"
+import AddToCalendarButton, { CalendarLinks } from "./AddToCalendarButton"
+import EventDateTime from "./EventDateTime"
+import Dialog from "@/components/ui/Dialog"
 import styles from "./EventArtworkCard.module.css"
 import type { PublicRsvpResult } from "@/lib/events/public-rsvp-actions"
-import { trackRsvp } from "@/lib/portal-analytics/event-rsvp-client"
+import { trackCalendarClick, trackRsvp } from "@/lib/portal-analytics/event-rsvp-client"
 import GuestRegistrationLink from "./GuestRegistrationLink"
+import { joinInstructions } from "@/lib/events/rsvp-confirmation"
 
 type Props = {
   slug: string; title: string; date: string
@@ -16,7 +19,7 @@ type Props = {
   onMemberRsvp: () => Promise<PublicRsvpResult>
   onSignInRsvp: (credentials: { email: string; password: string }) => Promise<PublicRsvpResult>
   memberJoinUrl?: string | null; memberCalendarUrl?: string | null
-  /** Calendar details without the private join link; the link is added only after an RSVP. */
+  /** Calendar details without the private join link; the link is added only after an RSVP. Shown only after RSVP. */
   calendarEvent: ComponentProps<typeof AddToCalendarButton>["event"]
   countLabel?: string | null
   online?: boolean
@@ -36,6 +39,9 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [justConfirmed, setJustConfirmed] = useState(false)
+  // The "You're registered" sheet opens only after a fresh RSVP in this visit, never on a return visit.
+  const [confirmationOpen, setConfirmationOpen] = useState(false)
+  const confirmationTitleId = useId()
   const [success, setSuccess] = useState<{ joinUrl: string | null; calendarUrl: string } | null>(
     registered ? { joinUrl: memberJoinUrl ?? null, calendarUrl: memberCalendarUrl ?? "" } : null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -57,16 +63,23 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
   }, [mode])
 
   useEffect(() => {
-    if (success && focusConfirmation.current) {
-      heading.current?.focus(); focusConfirmation.current = false
-    }
-  }, [success])
+    // After the confirmation sheet closes, land focus on the card's "You're registered" status.
+    if (!success || confirmationOpen || !focusConfirmation.current) return
+    focusConfirmation.current = false
+    // Wait a tick so a backdrop tap's default focus change cannot steal focus back.
+    const timer = window.setTimeout(() => heading.current?.focus(), 0)
+    return () => window.clearTimeout(timer)
+  }, [success, confirmationOpen])
 
   const confirmationPath = useRef<"guest" | "member" | "member_login">(signedIn ? "member" : "guest")
   const observedView = useRef<string | null>(null)
   useEffect(() => {
-    if (observedView.current !== slug) { observedView.current = slug; trackRsvp(slug, "view", signedIn ? "member" : "visitor") }
-  }, [slug, signedIn])
+    if (observedView.current !== slug) {
+      observedView.current = slug
+      // Logged-out visitors are always treated as not-yet-RSVPed, even if they RSVPed earlier as a guest.
+      trackRsvp(slug, "view", signedIn ? "member" : "visitor", signedIn && registered ? { alreadyRsvped: true } : undefined)
+    }
+  }, [slug, signedIn, registered])
   function openModal(next: Exclude<Mode, null>) {
     trackRsvp(slug, "open", next === "guest" ? "guest" : "member_login")
     if (!mode) opener.current = document.activeElement as HTMLElement | null
@@ -78,7 +91,14 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
     opener.current?.focus()
   }
   function confirm(result: { joinUrl: string | null; calendarUrl: string }) {
-    closeModal(); setError(""); focusConfirmation.current = true; setJustConfirmed(true); setSuccess(result)
+    closeModal(); setError(""); setJustConfirmed(true); setSuccess(result)
+    setConfirmationOpen(true); trackRsvp(slug, "modal_open", confirmationPath.current)
+  }
+  function closeConfirmation() {
+    if (!confirmationOpen) return
+    trackRsvp(slug, "modal_close", confirmationPath.current)
+    focusConfirmation.current = true
+    setConfirmationOpen(false)
   }
   function acceptMemberResult(result: PublicRsvpResult, path: "member" | "member_login") {
     trackRsvp(slug, result.ok ? "confirmed" : "error", path)
@@ -154,9 +174,9 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
             : "We’ll remind you by email 24 hours and 1 hour before."
           : "Check your email for confirmation and joining details. Keep the link to view or cancel your RSVP."}
       </p>
+      {/* No join button here: guests and members join with the link in their email (members also from the portal). */}
       <div className={styles.actionControls}>
-        {success.joinUrl && <a onClick={() => trackRsvp(slug, "join", confirmationPath.current)} href={success.joinUrl} target="_blank" rel="noreferrer" className={styles.primaryButton}>Join event</a>}
-        <div className="grid" onClickCapture={() => trackRsvp(slug, "calendar", confirmationPath.current)}>
+        <div className="grid" onClickCapture={e => trackCalendarClick(slug, confirmationPath.current, "landing_card", e.target)}>
           <AddToCalendarButton event={{ ...calendarEvent, join_url: success.joinUrl }} compact className={styles.calendarButton}/>
         </div>
       </div>
@@ -175,7 +195,6 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
       </div>
       <div className={styles.actionControls}>
         <button type="button" className={styles.primaryButton} disabled={pending} onClick={memberRsvp}>{pending ? "Saving…" : "RSVP"}</button>
-        <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton}/>
       </div>
     </> : allowGuestRsvp ? <>
       {/* Two clear paths: members sign in and are RSVP'd in one step; everyone else RSVPs with name and email. */}
@@ -193,7 +212,6 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
           <button type="button" className={styles.calendarButton} onClick={() => openModal("guest")}>RSVP as a guest</button>
         </div>
       </div>
-      <AddToCalendarButton event={calendarEvent} compact label="Add to calendar" className={`${styles.quietAction} self-center`}/>
     </> : <>
       <div className={styles.statusLine}>
         <p className={styles.actionStatus}>{status}</p>
@@ -201,7 +219,6 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
       </div>
       <div className={styles.actionControls}>
         <button type="button" className={styles.primaryButton} onClick={() => openModal("login")}>Sign in &amp; RSVP</button>
-        <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton}/>
       </div>
       <p className="border-t border-zinc-100 pt-4 text-sm leading-6 text-zinc-600">
         New to IPN? Membership is free.{" "}
@@ -214,6 +231,37 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
         </Link>
       </p>
     </>}
+    {success && <Dialog open={confirmationOpen} onClose={closeConfirmation} labelledBy={confirmationTitleId}>
+      <div className="p-6 pt-7">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e9f7ef] text-[#17633a]">
+          <CheckIcon className="h-7 w-7" strokeWidth={2.4} aria-hidden="true"/>
+        </span>
+        <h2 id={confirmationTitleId} tabIndex={-1} data-autofocus className="mt-4 pr-10 text-2xl font-semibold text-zinc-900 outline-none">
+          You’re registered
+        </h2>
+        <p className="mt-1 text-base font-medium text-zinc-800">{title}</p>
+        <p className="mt-0.5 text-sm text-zinc-500">
+          <EventDateTime startsAt={calendarEvent.starts_at} endsAt={calendarEvent.ends_at} timezone={calendarEvent.timezone}/>
+        </p>
+
+        <section aria-labelledby={`${confirmationTitleId}-calendar`} className="mt-6">
+          <h3 id={`${confirmationTitleId}-calendar`} className="text-[15px] font-semibold text-zinc-900">Add to your calendar</h3>
+          <div onClickCapture={e => trackCalendarClick(slug, confirmationPath.current, "confirmation_modal", e.target)}>
+            <CalendarLinks event={{ ...calendarEvent, join_url: success.joinUrl }} className="mt-2.5"/>
+          </div>
+        </section>
+
+        <section aria-labelledby={`${confirmationTitleId}-join`} className="mt-5 flex items-start gap-3 rounded-xl bg-zinc-50 p-3.5">
+          {online
+            ? <VideoCameraIcon className="mt-0.5 h-5 w-5 flex-none text-ipn" aria-hidden="true"/>
+            : <BellAlertIcon className="mt-0.5 h-5 w-5 flex-none text-ipn" aria-hidden="true"/>}
+          <div className="min-w-0">
+            <h3 id={`${confirmationTitleId}-join`} className="text-[15px] font-semibold text-zinc-900">{online ? "How to join" : "What happens next"}</h3>
+            <p className="mt-1 text-sm leading-6 text-zinc-600">{joinInstructions(online, member, Boolean(success.joinUrl))}</p>
+          </div>
+        </section>
+      </div>
+    </Dialog>}
     {error && !mode && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 
     <dialog ref={dialog} aria-labelledby={mode === "login" ? "member-rsvp-title" : "guest-rsvp-title"}
@@ -261,3 +309,4 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
     </dialog>
   </section>
 }
+
