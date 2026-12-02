@@ -44,7 +44,7 @@ The local runner copies the app into ignored `.qa-guest` and replaces integratio
 - Populated report: http://localhost:4331/rsvp-analytics-review?report=engagement&view=zoom
 - Integrated admin fixture: http://localhost:4331/analytics-review?report=engagement&view=zoom
 - RSVP flow: http://localhost:4331/events/guest-rsvp-preview
-- Screenshots: `analytics-1440.png`, `analytics-1280.png`, `analytics-390.png`.
+- Current table screenshot: `analytics-1440.png`. A short before-and-after video is in `analytics-table-before-after.mp4`. The 1280 and 390 PNG files remain from the previous table layout.
 
 Independent product-design review: **GO** at 1440, 1280 and 390 px, including full admin context, keyboard/date filtering, mobile table scrolling and empty states. The final Zoom placement/shared-filter revision received GO after review of both event lists at 1440/1280/390: date/program/type, overrides/exclusions, empty selections, member search and keyboard/mobile scrolling. The report appears immediately above Zoom event detail and is absent from Member Portal Activity. Automated checks cover cross-path deduplication and shared-browser identity boundaries. Lint/build, 37 focused analytics tests and 15 browser scenarios pass. No observed browser warnings/errors or material blockers. Populated data is synthetic; production collection and attribution have not been exercised.
 
