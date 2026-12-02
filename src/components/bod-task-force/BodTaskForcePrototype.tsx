@@ -62,23 +62,26 @@ export default function BodTaskForcePrototype() {
     <div className="flex min-h-full flex-1 flex-col bg-zinc-50 text-zinc-800">
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2 max-sm:w-full sm:gap-3">
             <Image
               src="/brand/ipn-logo-purple.png"
               alt="IPN"
               width={77}
               height={32}
               priority
-              className="h-8 w-auto flex-none"
+              className="h-7 w-auto flex-none sm:h-8"
             />
             <div className="min-w-0">
-              <p className="flex items-center gap-2">
-                <span className="truncate font-display text-sm font-semibold text-plum sm:text-base">
+              <p className="flex items-center gap-1.5 sm:gap-2">
+                <span
+                  data-testid="prototype-title"
+                  className="font-display text-[13px] leading-tight font-semibold text-plum sm:text-base"
+                >
                   Task-Force PM & BoD Deck
                 </span>
                 <span
                   data-testid="prototype-badge"
-                  className="flex-none rounded-full bg-sun px-2 py-0.5 text-[10px] font-bold tracking-wide text-sun-ink uppercase"
+                  className="flex-none rounded-full bg-sun px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-sun-ink uppercase sm:px-2 sm:text-[10px]"
                 >
                   Prototype
                 </span>

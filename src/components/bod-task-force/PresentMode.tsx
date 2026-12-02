@@ -88,9 +88,9 @@ function Block({
   )
 }
 
-function SignalTile({ label, children }: { label: string; children: ReactNode }) {
+function SignalTile({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5">
+    <div className={cx("min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5", className)}>
       <div className="font-display text-xl leading-none font-semibold text-plum">{children}</div>
       <p className="mt-1.5 text-[11px] leading-tight text-zinc-500">{label}</p>
     </div>
@@ -115,7 +115,7 @@ function SummarySlide({ state, tfId }: { state: DemoState; tfId: TaskForceId }) 
           aria-label="Objective signals"
           role="group"
         >
-          <SignalTile label="Project health (G / Y / R)">
+          <SignalTile label="Project health (G / Y / R)" className="col-span-2 sm:col-span-1">
             <span className="text-emerald-700">{s.rag.Green}</span>
             <span className="px-1 text-zinc-300">/</span>
             <span className="text-amber-600">{s.rag.Yellow}</span>
@@ -210,11 +210,14 @@ function SummarySlide({ state, tfId }: { state: DemoState; tfId: TaskForceId }) 
               aria-labelledby={`decisions-${tfId}`}
               className="rounded-xl border-2 border-sun-dark bg-sun/15 p-3.5"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col items-start gap-1.5 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
                 <h3 id={`decisions-${tfId}`} className="font-display text-sm font-semibold text-plum">
                   Decisions needed from BoD
                 </h3>
-                <span className="rounded-full bg-plum px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sun uppercase">
+                <span
+                  data-testid="resolve-on-call"
+                  className="rounded-full bg-plum px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sun uppercase whitespace-nowrap"
+                >
                   Resolve on call
                 </span>
               </div>
@@ -310,7 +313,54 @@ function ProjectsSlide({
         <p className="mb-3 px-2 text-xs text-zinc-500">
           Select a project to open its tasks in the Leadership Workspace.
         </p>
-        <div className="relative overflow-x-auto rounded-xl border border-zinc-200">
+        <ul className="grid gap-2.5 sm:hidden">
+          {projects.map((p) => (
+            <li
+              key={p.id}
+              data-testid="slide-project-row"
+              data-project-id={p.id}
+              className="rounded-2xl border border-zinc-200 bg-white"
+            >
+              <button
+                type="button"
+                onClick={() => onOpenProject(p.id)}
+                className="w-full rounded-2xl p-3.5 text-left transition hover:bg-ipn-light/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
+              >
+                <h3 className="font-display text-[15px] leading-snug font-semibold text-plum">
+                  {p.name}
+                  <span className="sr-only">, open tasks in workspace</span>
+                </h3>
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
+                  <div className="min-w-0">
+                    <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Lead</dt>
+                    <dd className="mt-0.5 text-zinc-700"><OwnerList owners={p.owners} /></dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">RAG Health</dt>
+                    <dd className="mt-0.5"><RagPill rag={p.rag} size="sm" /></dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Start</dt>
+                    <dd className="mt-0.5 text-zinc-600">{p.start.label}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Orig to current end</dt>
+                    <dd className="mt-0.5"><TargetRange project={p} /></dd>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Latest status</dt>
+                    <dd className="mt-0.5 text-zinc-800">{p.status}</dd>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Upcoming deliverables</dt>
+                    <dd className="mt-0.5 text-zinc-700">{p.deliverables}</dd>
+                  </div>
+                </dl>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="relative hidden overflow-x-auto rounded-xl border border-zinc-200 sm:block">
           <table className="w-full min-w-[56rem] border-collapse text-left text-[13px]">
             <thead className="bg-zinc-50 text-[11px] tracking-wider text-zinc-500 uppercase">
               <tr>
@@ -503,6 +553,8 @@ export default function PresentMode({
               type="button"
               aria-current={activeTf === tfId ? "true" : undefined}
               aria-label={`Jump to Task Force ${tfId}`}
+              data-testid={`slide-nav-${tfId}`}
+              data-active={activeTf === tfId ? "true" : "false"}
               onClick={() => onIndexChange(SLIDES.findIndex((s) => s.kind === "summary" && s.tfId === tfId))}
               className={cx(
                 "rounded-full px-3 py-1.5 text-xs font-semibold transition",
@@ -517,6 +569,8 @@ export default function PresentMode({
             type="button"
             aria-current={activeTf === "deps" ? "true" : undefined}
             aria-label="Jump to Cross-TF dependencies"
+            data-testid="slide-nav-deps"
+            data-active={activeTf === "deps" ? "true" : "false"}
             onClick={() => onIndexChange(last)}
             className={cx(
               "rounded-full px-3 py-1.5 text-xs font-semibold transition",
@@ -553,7 +607,10 @@ export default function PresentMode({
         data-tf={slide.kind === "deps" ? undefined : slide.tfId}
         aria-roledescription="slide"
         aria-label={`Slide ${index + 1} of ${SLIDES.length}: ${slideTitle(state, slide)}`}
-        className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_2px_6px_rgb(43_26_64/0.06),0_18px_40px_-24px_rgb(43_26_64/0.35)] lg:min-h-[44rem]"
+        className={cx(
+          "relative overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_2px_6px_rgb(43_26_64/0.06),0_18px_40px_-24px_rgb(43_26_64/0.35)]",
+          slide.kind !== "deps" && "lg:min-h-[44rem]",
+        )}
       >
         {slide.kind === "summary" ? (
           <SummarySlide state={state} tfId={slide.tfId} />

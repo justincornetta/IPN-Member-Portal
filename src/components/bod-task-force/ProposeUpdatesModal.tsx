@@ -169,7 +169,7 @@ function ProposeBody({
                   data-approved={p.approved}
                   className={cx(
                     "grid gap-2 rounded-xl border px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center",
-                    p.approved ? "border-zinc-200 bg-white" : "border-zinc-200 bg-zinc-50 opacity-60",
+                    p.approved ? "border-zinc-200 bg-white" : "border-zinc-200 bg-zinc-50",
                   )}
                 >
                   <div className="min-w-0">
@@ -201,7 +201,7 @@ function ProposeBody({
                         "rounded-full border px-3 py-1 text-xs font-semibold",
                         p.approved
                           ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                          : "border-zinc-300 bg-white text-zinc-600 hover:border-emerald-300",
+                          : "border-zinc-300 bg-white text-[#4B5563] hover:border-emerald-300",
                       )}
                     >
                       {p.approved ? "✓ " : ""}Approve
@@ -215,7 +215,7 @@ function ProposeBody({
                         "rounded-full border px-3 py-1 text-xs font-semibold",
                         !p.approved
                           ? "border-zinc-400 bg-zinc-200 text-zinc-800"
-                          : "border-zinc-300 bg-white text-zinc-600 hover:border-zinc-400",
+                          : "border-zinc-300 bg-white text-[#4B5563] hover:border-zinc-400",
                       )}
                     >
                       Dismiss
@@ -231,7 +231,7 @@ function ProposeBody({
       <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-200 bg-zinc-50 px-5 py-3 sm:px-6">
         {proposals === null ? (
           <>
-            <button type="button" onClick={onClose} className="btn btn-quiet btn-sm">
+            <button type="button" onClick={onClose} className="btn btn-quiet btn-sm" style={{ borderColor: "#CBD5E1", borderWidth: 1, borderStyle: "solid" }}>
               Cancel
             </button>
             <button
@@ -248,7 +248,7 @@ function ProposeBody({
             <button type="button" onClick={() => setProposals(null)} className="btn btn-quiet btn-sm mr-auto">
               Back to notes
             </button>
-            <button type="button" onClick={onClose} className="btn btn-secondary btn-sm">
+            <button type="button" onClick={onClose} className="btn btn-secondary btn-sm" style={{ borderColor: "#CBD5E1" }}>
               Cancel
             </button>
             <button

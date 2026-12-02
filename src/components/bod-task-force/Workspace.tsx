@@ -192,11 +192,14 @@ function TaskForceTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(option)}
             className={cx(
-              "flex flex-none flex-col items-start sm:min-w-[4.5rem] sm:flex-1 rounded-xl px-3 py-2 text-left transition",
+              "flex flex-1 flex-col items-center rounded-xl px-2 py-2 text-center transition sm:min-w-[4.5rem] sm:items-start sm:px-3 sm:text-left",
               selected ? "bg-ipn text-white shadow-sm" : "text-zinc-700 hover:bg-ipn-soft",
             )}
           >
-            <span className="font-display text-sm font-semibold whitespace-nowrap">{label}</span>
+            <span className="font-display text-sm font-semibold whitespace-nowrap">
+              <span className="sm:hidden">{option === "All" ? "All" : `TF ${option}`}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </span>
             <span
               className={cx(
                 "hidden text-[11px] whitespace-nowrap sm:block",
