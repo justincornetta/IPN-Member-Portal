@@ -2,9 +2,12 @@ import {test,expect} from '@playwright/test'
 test('guest journey emits privacy-safe observations and signup navigation survives',async({page})=>{
  await page.addInitScript(() => {
   const send = navigator.sendBeacon.bind(navigator)
+  window.open = () => null
   navigator.sendBeacon = (url, data) => {
    if (String(url).endsWith('/api/portal-analytics') && data instanceof Blob) {
-    void data.text().then(text => { const body=JSON.parse(text); if(body.metadata?.flow==='event_rsvp') sessionStorage.setItem('qa-rsvp-beacon',text) })
+    void data.text().then(text => { const body=JSON.parse(text); if(body.metadata?.flow==='event_rsvp') {
+     const list=JSON.parse(sessionStorage.getItem('qa-rsvp-beacons')??'[]'); list.push(body.metadata); sessionStorage.setItem('qa-rsvp-beacons',JSON.stringify(list))
+    } })
    }
    return send(url,data)
   }
@@ -17,11 +20,20 @@ test('guest journey emits privacy-safe observations and signup navigation surviv
  await page.getByLabel('Last name',{exact:true}).fill('Identity')
  await page.getByLabel('Email',{exact:true}).fill('private@example.com')
  await page.getByRole('button',{name:'Confirm RSVP',exact:true}).click()
- await expect(page.getByRole('heading',{name:'You’re registered'})).toBeVisible({timeout:15000})
+ const sheet=page.getByRole('dialog',{name:'You’re registered',exact:true})
+ await expect(sheet).toBeVisible({timeout:15000})
+ await sheet.getByRole('button',{name:'Add to Google',exact:true}).click()
+ await sheet.getByRole('button',{name:'Close',exact:true}).click()
+ await expect(sheet).toHaveCount(0)
+ await expect.poll(()=>observations.map(o=>(o.metadata as Record<string,unknown>).stage)).toEqual(expect.arrayContaining(['modal_open','modal_close']))
  await page.getByRole('link',{name:/Join IPN free/}).click()
  await expect(page.getByLabel('Email',{exact:true})).toHaveValue('private@example.com')
  await expect.poll(()=>observations.map(o=>(o.metadata as Record<string,unknown>).stage)).toEqual(expect.arrayContaining(['view','open','submit','confirmed']))
- await expect.poll(()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('qa-rsvp-beacon')??'{}').metadata?.stage)).toBe('signup')
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('qa-rsvp-beacons')??'[]'))).toEqual(expect.arrayContaining([
+  expect.objectContaining({stage:'calendar',path:'guest',surface:'confirmation_modal'}),
+  expect.objectContaining({stage:'signup',path:'guest'}),
+ ]))
+ expect(observations.some(o=>(o.metadata as Record<string,unknown>).stage==='join')).toBe(false)
  expect(JSON.stringify(observations)).not.toContain('private@example.com')
  expect(JSON.stringify(observations)).not.toContain('Identity')
 })
@@ -39,6 +51,13 @@ for(const width of [1440,1280,390])test(`RSVP analytics table and empty filter a
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  const totals=page.getByRole('region',{name:'RSVP journey results',exact:true})
  await expect(totals.getByRole('row')).toHaveCount(3)
+ await expect(totals.getByRole('columnheader',{name:'Join clicks'})).toHaveCount(0)
+ await expect(totals.getByRole('columnheader',{name:'Calendar add rate',exact:true})).toBeVisible()
+ await expect(totals.getByRole('columnheader',{name:'Confirmation views',exact:true})).toBeVisible()
+ await expect(totals.getByRole('columnheader',{name:'Confirmation closes',exact:true})).toBeVisible()
+ const gpw=totals.getByRole('row').filter({hasText:'Global Psychedelic Week'})
+ await expect(gpw).toContainText('1 from confirmation · 1 from event card')
+ await expect(gpw.getByRole('cell',{name:'67%',exact:true})).toHaveCount(1)
  await page.getByRole('button',{name:'View members & paths (2 members)',exact:true}).click()
  const memberResults=page.getByRole('region',{name:'Event member results',exact:true})
  await expect(memberResults.getByRole('row')).toHaveCount(3)
@@ -97,6 +116,7 @@ test('member login failures and confirmation retain the member sign-in attributi
   }
  })
  await page.addInitScript(() => {
+  window.open = () => null
   navigator.sendBeacon = (_url, data) => {
    if(data instanceof Blob) void data.text().then(text => sessionStorage.setItem('qa-member-beacon',text))
    return true
@@ -111,12 +131,13 @@ test('member login failures and confirmation retain the member sign-in attributi
  await expect(dialog.getByRole('alert')).toContainText('incorrect')
  await dialog.getByLabel('Password',{exact:true}).fill('preview-password')
  await dialog.getByRole('button',{name:'Sign in & RSVP',exact:true}).click()
- await expect(page.getByRole('heading',{name:'You’re registered',exact:true})).toBeVisible()
- await expect.poll(() => observations.filter(o => (o.metadata as Record<string,unknown>).path==='member_login').map(o => (o.metadata as Record<string,unknown>).stage)).toEqual(expect.arrayContaining(['open','submit','error','confirmed']))
- // Prevent leaving the fixture while exercising the actual analytics click handler.
- await page.getByRole('link',{name:'Add to calendar',exact:true}).evaluate(el => el.addEventListener('click',e => e.preventDefault()))
- await page.getByRole('link',{name:'Add to calendar',exact:true}).click()
- await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('qa-member-beacon')??'{}').metadata)).toMatchObject({stage:'calendar',path:'member_login'})
+ const sheet=page.getByRole('dialog',{name:'You’re registered',exact:true})
+ await expect(sheet).toBeVisible()
+ await page.keyboard.press('Escape')
+ await expect(sheet).toHaveCount(0)
+ await expect.poll(() => observations.filter(o => (o.metadata as Record<string,unknown>).path==='member_login').map(o => (o.metadata as Record<string,unknown>).stage)).toEqual(expect.arrayContaining(['open','submit','error','confirmed','modal_open','modal_close']))
+ await page.getByRole('region',{name:'Event RSVP',exact:true}).getByRole('button',{name:'Add to Calendar',exact:true}).click()
+ await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('qa-member-beacon')??'{}').metadata)).toMatchObject({stage:'calendar',path:'member_login',surface:'landing_card'})
  expect(JSON.stringify(observations)).not.toContain('member@example.com')
  expect(JSON.stringify(observations)).not.toContain('wrong-password')
 })

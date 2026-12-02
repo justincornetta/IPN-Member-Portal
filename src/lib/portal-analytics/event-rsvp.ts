@@ -1,9 +1,14 @@
 // Shared vocabulary for privacy-safe browser observations, not attendance records.
+// `join` was retired in Dec 2026: the public page no longer offers a join button.
+// Historical `join` rows stay in the database but are ignored by this report.
 export const RSVP_STAGES = [
-  'view', 'open', 'submit', 'confirmed', 'error', 'calendar', 'join', 'signup',
+  'view', 'open', 'submit', 'confirmed', 'error', 'modal_open', 'modal_close', 'calendar', 'signup',
 ] as const
 export type RsvpStage = typeof RSVP_STAGES[number]
 export type RsvpPath = 'visitor' | 'guest' | 'member_login' | 'member'
+// Where a calendar add happened. Only sent with the `calendar` stage.
+export const CALENDAR_SURFACES = ['confirmation_modal', 'landing_card'] as const
+export type CalendarSurface = typeof CALENDAR_SURFACES[number]
 
 export function rsvpMetadata(value: Record<string, unknown>) {
   if (
@@ -14,9 +19,13 @@ export function rsvpMetadata(value: Record<string, unknown>) {
     !['visitor', 'guest', 'member_login', 'member'].includes(String(value.path))
   ) return null
 
+  const surface = value.stage === 'calendar' && CALENDAR_SURFACES.includes(value.surface as CalendarSurface)
+    ? value.surface as CalendarSurface
+    : undefined
   return {
     flow: 'event_rsvp', eventSlug: value.eventSlug,
     stage: value.stage as RsvpStage, path: value.path as RsvpPath,
+    ...(surface ? { surface } : {}),
   }
 }
 
@@ -40,6 +49,8 @@ export type RsvpJourney = {
   eventSlug: string
   path: RsvpPath
   stages: RsvpStage[]
+  /** Calendar surfaces seen in this session/path; older rows carry none. */
+  calendarSurfaces?: CalendarSurface[]
   signupCompleted: boolean
 }
 
@@ -79,6 +90,10 @@ export function buildRsvpJourneys(events: Observation[]): RsvpJourney[] {
       path: metadata.path, stages: [], signupCompleted: false,
     }
     if (!row.stages.includes(metadata.stage)) row.stages.push(metadata.stage)
+    if (metadata.surface) {
+      const surfaces = row.calendarSurfaces ??= []
+      if (!surfaces.includes(metadata.surface)) surfaces.push(metadata.surface)
+    }
     recordMember(row, event, metadata.stage)
     journeys.set(key, row)
     if (metadata.stage === 'signup') lastSignupBySession.set(event.session_id, key)
@@ -87,7 +102,7 @@ export function buildRsvpJourneys(events: Observation[]): RsvpJourney[] {
 }
 
 export function summarizeRsvpJourneys(rows: RsvpJourney[]) {
-  const sessions = new Map<number, { stages: Set<RsvpStage>; account: boolean }>()
+  const sessions = new Map<number, { stages: Set<RsvpStage>; surfaces: Set<CalendarSurface>; account: boolean }>()
   const members = new Map<string, {
     userId: string; sessions: Set<number>; paths: Set<RsvpPath>;
     stages: Map<RsvpStage, Set<number>>; lastAt: string; accountCreated: boolean
@@ -95,8 +110,9 @@ export function summarizeRsvpJourneys(rows: RsvpJourney[]) {
   rows.forEach((row, index) => {
     // Fallback supports older fixtures; production rows always carry a group.
     const key = row.sessionGroup ?? -(index + 1)
-    const session = sessions.get(key) ?? { stages: new Set<RsvpStage>(), account: false }
+    const session = sessions.get(key) ?? { stages: new Set<RsvpStage>(), surfaces: new Set<CalendarSurface>(), account: false }
     row.stages.forEach(stage => session.stages.add(stage))
+    row.calendarSurfaces?.forEach(surface => session.surfaces.add(surface))
     session.account ||= row.signupCompleted
     sessions.set(key, session)
     for (const activity of row.members ?? []) {
@@ -120,10 +136,17 @@ export function summarizeRsvpJourneys(rows: RsvpJourney[]) {
     stage, [...sessions.values()].filter(session => session.stages.has(stage)).length,
   ])) as Record<RsvpStage, number>
   const completed = [...sessions.values()].filter(s => s.stages.has('submit') && s.stages.has('confirmed')).length
+  const calendarBySurface = Object.fromEntries(CALENDAR_SURFACES.map(surface => [
+    surface, [...sessions.values()].filter(session => session.surfaces.has(surface)).length,
+  ])) as Record<CalendarSurface, number>
+  const calendarAfterConfirm = [...sessions.values()].filter(s => s.stages.has('confirmed') && s.stages.has('calendar')).length
   return {
     counts, sessions: sessions.size, members: [...members.values()],
     accounts: [...sessions.values()].filter(s => s.account).length,
     success: counts.submit ? Math.round(completed / counts.submit * 100) : null,
+    calendarBySurface,
+    // Sessions that confirmed and then added to a calendar, over sessions that confirmed.
+    calendarRate: counts.confirmed ? Math.round(calendarAfterConfirm / counts.confirmed * 100) : null,
   }
 }
 

@@ -5,7 +5,8 @@ import { RSVP_STAGES, summarizeRsvpJourneys, type RsvpJourney, type RsvpStage } 
 
 const labels: Record<RsvpStage, string> = {
   view: 'Visits', open: 'Form opens', submit: 'Submissions', confirmed: 'Confirmations',
-  error: 'Errors', calendar: 'Calendar clicks', join: 'Join clicks', signup: 'Signup clicks',
+  error: 'Errors', modal_open: 'Confirmation views', modal_close: 'Confirmation closes',
+  calendar: 'Calendar clicks', signup: 'Signup clicks',
 }
 const paths = { visitor: 'Visitor', guest: 'Guest', member_login: 'Member sign-in', member: 'Signed-in member' }
 type Member = { userId: string; fullName: string; email: string }
@@ -13,15 +14,27 @@ type Summary = ReturnType<typeof summarizeRsvpJourneys>
 const cell = 'border-b border-zinc-200 p-3 text-left text-sm'
 const field = 'mt-1 block min-h-11 rounded border border-zinc-300 bg-white px-3 text-sm text-zinc-900'
 
+function CalendarCell({ summary }: { summary: Summary }) {
+  const { confirmation_modal: modal, landing_card: card } = summary.calendarBySurface
+  return <td className={`${cell} relative tabular-nums`}>
+    {summary.counts.calendar}
+    {(modal > 0 || card > 0) && <span className="block whitespace-nowrap text-xs text-zinc-500">
+      <span className="sr-only">Of these: </span>{modal} from confirmation · {card} from event card
+    </span>}
+  </td>
+}
 function MetricCells({ summary }: { summary: Summary }) {
   return <>
-    {RSVP_STAGES.map(stage => <td key={stage} className={`${cell} tabular-nums`}>{summary.counts[stage]}</td>)}
+    {RSVP_STAGES.map(stage => stage === 'calendar'
+      ? <CalendarCell key={stage} summary={summary}/>
+      : <td key={stage} className={`${cell} tabular-nums`}>{summary.counts[stage]}</td>)}
+    <td className={`${cell} tabular-nums`}>{summary.calendarRate === null ? '—' : `${summary.calendarRate}%`}</td>
     <td className={cell}>{summary.success === null ? '—' : `${summary.success}%`}</td>
     <td className={cell}>{summary.accounts}</td>
   </>
 }
 function MetricHeaders({ first }: { first: string }) {
-  return <tr>{[first, ...RSVP_STAGES.map(stage => labels[stage]), 'Submission success', 'Account creations'].map(label =>
+  return <tr>{[first, ...RSVP_STAGES.map(stage => labels[stage]), 'Calendar add rate', 'Submission success', 'Account creations'].map(label =>
     <th scope="col" key={label} className={`${cell} whitespace-nowrap font-medium text-zinc-600`}>{label}</th>)}</tr>
 }
 
@@ -111,6 +124,6 @@ export default function EventRsvpAnalytics({ journeys, members = [], eventTitles
       </tbody></table>
     </div> : <p className="rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600">No RSVP journey activity recorded for events matching the filters above. Tracking starts when this update is deployed; earlier RSVPs are not backfilled.</p>}
     {selected && groups.has(selected) && <EventDetail key={selected} title={titleFor(selected)} rows={groups.get(selected)!} members={members}/>}
-    <p className="mt-3 text-xs leading-5 text-zinc-500">Uses Zoom’s event date, program and type filters above. Granularity controls the time charts. Counts include retained activity for matching events, including actions before the event date. Submission success is sessions recording both submission and confirmation ÷ sessions submitting. Repeat confirmations can include existing RSVPs. Account creations require registration success after the latest signup click in the same session; email verification and later sessions are not attributed. Join clicks do not establish attendance. Blocked analytics may undercount activity.</p>
+    <p className="mt-3 text-xs leading-5 text-zinc-500">Uses Zoom’s event date, program and type filters above. Granularity controls the time charts. Counts include retained activity for matching events, including actions before the event date. Submission success is sessions recording both submission and confirmation ÷ sessions submitting. Repeat confirmations can include existing RSVPs. Account creations require registration success after the latest signup click in the same session; email verification and later sessions are not attributed. Confirmation views and closes count the “You’re registered” sheet shown after a fresh RSVP. Calendar clicks show where the add happened (confirmation sheet or event card); a session can add from both places and clicks before Dec 2026 have no source, so the split may not match the total. Calendar add rate is sessions that confirmed and added to a calendar ÷ sessions that confirmed. Join clicks are no longer tracked because the public page no longer has a join button. Blocked analytics may undercount activity.</p>
   </section>
 }
