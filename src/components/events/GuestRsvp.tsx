@@ -9,7 +9,7 @@ import EventDateTime from "./EventDateTime"
 import Dialog from "@/components/ui/Dialog"
 import styles from "./EventArtworkCard.module.css"
 import type { PublicRsvpResult } from "@/lib/events/public-rsvp-actions"
-import { trackRsvp } from "@/lib/portal-analytics/event-rsvp-client"
+import { trackCalendarClick, trackRsvp } from "@/lib/portal-analytics/event-rsvp-client"
 import GuestRegistrationLink from "./GuestRegistrationLink"
 import { joinInstructions } from "@/lib/events/rsvp-confirmation"
 
@@ -74,8 +74,12 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
   const confirmationPath = useRef<"guest" | "member" | "member_login">(signedIn ? "member" : "guest")
   const observedView = useRef<string | null>(null)
   useEffect(() => {
-    if (observedView.current !== slug) { observedView.current = slug; trackRsvp(slug, "view", signedIn ? "member" : "visitor") }
-  }, [slug, signedIn])
+    if (observedView.current !== slug) {
+      observedView.current = slug
+      // Logged-out visitors are always treated as not-yet-RSVPed, even if they RSVPed earlier as a guest.
+      trackRsvp(slug, "view", signedIn ? "member" : "visitor", signedIn && registered ? { alreadyRsvped: true } : undefined)
+    }
+  }, [slug, signedIn, registered])
   function openModal(next: Exclude<Mode, null>) {
     trackRsvp(slug, "open", next === "guest" ? "guest" : "member_login")
     if (!mode) opener.current = document.activeElement as HTMLElement | null
@@ -172,7 +176,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
       </p>
       {/* No join button here: guests and members join with the link in their email (members also from the portal). */}
       <div className={styles.actionControls}>
-        <div className="grid" onClickCapture={e => { if ((e.target as HTMLElement).closest("button")) trackRsvp(slug, "calendar", confirmationPath.current, "landing_card") }}>
+        <div className="grid" onClickCapture={e => trackCalendarClick(slug, confirmationPath.current, "landing_card", e.target)}>
           <AddToCalendarButton event={{ ...calendarEvent, join_url: success.joinUrl }} compact className={styles.calendarButton}/>
         </div>
       </div>
@@ -242,7 +246,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
 
         <section aria-labelledby={`${confirmationTitleId}-calendar`} className="mt-6">
           <h3 id={`${confirmationTitleId}-calendar`} className="text-[15px] font-semibold text-zinc-900">Add to your calendar</h3>
-          <div onClickCapture={e => { if ((e.target as HTMLElement).closest("button")) trackRsvp(slug, "calendar", confirmationPath.current, "confirmation_modal") }}>
+          <div onClickCapture={e => trackCalendarClick(slug, confirmationPath.current, "confirmation_modal", e.target)}>
             <CalendarLinks event={{ ...calendarEvent, join_url: success.joinUrl }} className="mt-2.5"/>
           </div>
         </section>

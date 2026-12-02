@@ -1,14 +1,19 @@
 // Shared vocabulary for privacy-safe browser observations, not attendance records.
 // `join` was retired in Dec 2026: the public page no longer offers a join button.
 // Historical `join` rows stay in the database but are ignored by this report.
+// `modal_open` and `modal_close` are still accepted so stored rows parse, but
+// they are no longer shown in the admin table.
 export const RSVP_STAGES = [
   'view', 'open', 'submit', 'confirmed', 'error', 'modal_open', 'modal_close', 'calendar', 'signup',
 ] as const
 export type RsvpStage = typeof RSVP_STAGES[number]
 export type RsvpPath = 'visitor' | 'guest' | 'member_login' | 'member'
-// Where a calendar add happened. Only sent with the `calendar` stage.
+// Where a calendar add happened. Still accepted on stored `calendar` rows.
 export const CALENDAR_SURFACES = ['confirmation_modal', 'landing_card'] as const
 export type CalendarSurface = typeof CALENDAR_SURFACES[number]
+// Which calendar option was chosen. Only sent with the `calendar` stage.
+export const CALENDAR_TYPES = ['google', 'apple', 'outlook'] as const
+export type CalendarType = typeof CALENDAR_TYPES[number]
 
 export function rsvpMetadata(value: Record<string, unknown>) {
   if (
@@ -22,10 +27,16 @@ export function rsvpMetadata(value: Record<string, unknown>) {
   const surface = value.stage === 'calendar' && CALENDAR_SURFACES.includes(value.surface as CalendarSurface)
     ? value.surface as CalendarSurface
     : undefined
+  const calendarType = value.stage === 'calendar' && CALENDAR_TYPES.includes(value.calendarType as CalendarType)
+    ? value.calendarType as CalendarType
+    : undefined
+  const alreadyRsvped = value.stage === 'view' && value.alreadyRsvped === true
   return {
     flow: 'event_rsvp', eventSlug: value.eventSlug,
     stage: value.stage as RsvpStage, path: value.path as RsvpPath,
     ...(surface ? { surface } : {}),
+    ...(calendarType ? { calendarType } : {}),
+    ...(alreadyRsvped ? { alreadyRsvped: true } : {}),
   }
 }
 
@@ -51,6 +62,11 @@ export type RsvpJourney = {
   stages: RsvpStage[]
   /** Calendar surfaces seen in this session/path; older rows carry none. */
   calendarSurfaces?: CalendarSurface[]
+  /** Calendar types seen in this session/path; older rows carry none. */
+  calendarTypes?: CalendarType[]
+  firstViewAt?: string
+  /** True when the first view on this path was from a signed-in member who already had an RSVP. */
+  alreadyRsvped?: boolean
   signupCompleted: boolean
 }
 
@@ -94,6 +110,14 @@ export function buildRsvpJourneys(events: Observation[]): RsvpJourney[] {
       const surfaces = row.calendarSurfaces ??= []
       if (!surfaces.includes(metadata.surface)) surfaces.push(metadata.surface)
     }
+    if (metadata.calendarType) {
+      const types = row.calendarTypes ??= []
+      if (!types.includes(metadata.calendarType)) types.push(metadata.calendarType)
+    }
+    if (metadata.stage === 'view' && (!row.firstViewAt || event.occurred_at < row.firstViewAt)) {
+      row.firstViewAt = event.occurred_at
+      row.alreadyRsvped = metadata.alreadyRsvped === true
+    }
     recordMember(row, event, metadata.stage)
     journeys.set(key, row)
     if (metadata.stage === 'signup') lastSignupBySession.set(event.session_id, key)
@@ -101,8 +125,21 @@ export function buildRsvpJourneys(events: Observation[]): RsvpJourney[] {
   return [...journeys.values()]
 }
 
+function rate(numerator: number, denominator: number) {
+  return denominator ? Math.round(numerator / denominator * 100) : null
+}
+
 export function summarizeRsvpJourneys(rows: RsvpJourney[]) {
-  const sessions = new Map<number, { stages: Set<RsvpStage>; surfaces: Set<CalendarSurface>; account: boolean }>()
+  const sessions = new Map<number, {
+    stages: Set<RsvpStage>
+    surfaces: Set<CalendarSurface>
+    types: Set<CalendarType>
+    account: boolean
+    landingPath?: RsvpPath
+    landingAt?: string
+    alreadyRsvped: boolean
+    calendarMemberIds: Set<string>
+  }>()
   const members = new Map<string, {
     userId: string; sessions: Set<number>; paths: Set<RsvpPath>;
     stages: Map<RsvpStage, Set<number>>; lastAt: string; accountCreated: boolean
@@ -110,10 +147,19 @@ export function summarizeRsvpJourneys(rows: RsvpJourney[]) {
   rows.forEach((row, index) => {
     // Fallback supports older fixtures; production rows always carry a group.
     const key = row.sessionGroup ?? -(index + 1)
-    const session = sessions.get(key) ?? { stages: new Set<RsvpStage>(), surfaces: new Set<CalendarSurface>(), account: false }
+    const session = sessions.get(key) ?? {
+      stages: new Set<RsvpStage>(), surfaces: new Set<CalendarSurface>(), types: new Set<CalendarType>(),
+      account: false, alreadyRsvped: false, calendarMemberIds: new Set<string>(),
+    }
     row.stages.forEach(stage => session.stages.add(stage))
     row.calendarSurfaces?.forEach(surface => session.surfaces.add(surface))
+    row.calendarTypes?.forEach(type => session.types.add(type))
     session.account ||= row.signupCompleted
+    if (row.stages.includes('view') && row.firstViewAt && (!session.landingAt || row.firstViewAt < session.landingAt)) {
+      session.landingAt = row.firstViewAt
+      session.landingPath = row.path
+      session.alreadyRsvped = row.alreadyRsvped === true
+    }
     sessions.set(key, session)
     for (const activity of row.members ?? []) {
       const member = members.get(activity.userId) ?? {
@@ -130,23 +176,36 @@ export function summarizeRsvpJourneys(rows: RsvpJourney[]) {
       if (activity.lastAt > member.lastAt) member.lastAt = activity.lastAt
       member.accountCreated ||= activity.accountCreated
       members.set(activity.userId, member)
+      if (activity.stages.includes('calendar')) session.calendarMemberIds.add(activity.userId)
     }
   })
+  const values = [...sessions.values()]
   const counts = Object.fromEntries(RSVP_STAGES.map(stage => [
-    stage, [...sessions.values()].filter(session => session.stages.has(stage)).length,
+    stage, values.filter(session => session.stages.has(stage)).length,
   ])) as Record<RsvpStage, number>
-  const completed = [...sessions.values()].filter(s => s.stages.has('submit') && s.stages.has('confirmed')).length
+  const completed = values.filter(s => s.stages.has('submit') && s.stages.has('confirmed')).length
   const calendarBySurface = Object.fromEntries(CALENDAR_SURFACES.map(surface => [
-    surface, [...sessions.values()].filter(session => session.surfaces.has(surface)).length,
+    surface, values.filter(session => session.surfaces.has(surface)).length,
   ])) as Record<CalendarSurface, number>
-  const calendarAfterConfirm = [...sessions.values()].filter(s => s.stages.has('confirmed') && s.stages.has('calendar')).length
+  const calendarByType = Object.fromEntries(CALENDAR_TYPES.map(type => [
+    type, values.filter(session => session.types.has(type)).length,
+  ])) as Record<CalendarType, number>
+  const memberCalendarClicks = new Set(values.flatMap(session => [...session.calendarMemberIds])).size
+  const eligible = values.filter(s => s.stages.has('view') && !s.alreadyRsvped)
+  const eligibleFor = (path: RsvpPath) => eligible.filter(s => s.landingPath === path)
   return {
     counts, sessions: sessions.size, members: [...members.values()],
-    accounts: [...sessions.values()].filter(s => s.account).length,
-    success: counts.submit ? Math.round(completed / counts.submit * 100) : null,
+    accounts: values.filter(s => s.account).length,
+    success: rate(completed, counts.submit),
     calendarBySurface,
-    // Sessions that confirmed and then added to a calendar, over sessions that confirmed.
-    calendarRate: counts.confirmed ? Math.round(calendarAfterConfirm / counts.confirmed * 100) : null,
+    calendarByType,
+    memberCalendarClicks,
+    // Confirmed sessions among visit sessions that were not already RSVPed on first view.
+    visitorToRsvp: rate(eligible.filter(s => s.stages.has('confirmed')).length, eligible.length),
+    visitorToRsvpByLanding: {
+      visitor: rate(eligibleFor('visitor').filter(s => s.stages.has('confirmed')).length, eligibleFor('visitor').length),
+      member: rate(eligibleFor('member').filter(s => s.stages.has('confirmed')).length, eligibleFor('member').length),
+    },
   }
 }
 

@@ -3,26 +3,29 @@ import { buildAnalyticsReviewFixture } from '@/lib/admin/analytics/review-fixtur
 import { buildRsvpJourneys } from '@/lib/portal-analytics/event-rsvp'
 
 const slug = 'global-psychedelic-week-so-you-want-to-be-a-psychedelic-professional'
-const observation = (session_id: string, stage: string, path: string, user_id: string | null = null, eventSlug = slug, surface?: string) => ({
+const observation = (session_id: string, stage: string, path: string, user_id: string | null = null, eventSlug = slug, extra: Record<string, unknown> = {}) => ({
   event_name: 'curated_click', session_id, user_id, occurred_at: '2026-11-03T10:00:00Z',
-  metadata: { flow: 'event_rsvp', eventSlug, stage, path, ...(surface ? { surface } : {}) },
+  metadata: { flow: 'event_rsvp', eventSlug, stage, path, ...extra },
 })
 export default function Review() {
   const fixture = buildAnalyticsReviewFixture()
   fixture.portalUtilization.eventRsvpJourneys = buildRsvpJourneys([
     observation('s1','view','visitor'), observation('s1','submit','guest'), observation('s1','error','guest'), observation('s1','confirmed','member_login','m1'),
-    observation('s2','view','member','m1'), observation('s2','submit','member','m1'), observation('s2','confirmed','member','m1'), observation('s2','calendar','member','m1',slug,'landing_card'),
+    observation('s2','view','member','m1'), observation('s2','submit','member','m1'), observation('s2','confirmed','member','m1'), observation('s2','calendar','member','m1',slug,{surface:'landing_card',calendarType:'google'}),
     observation('s3','submit','guest'), observation('s3','confirmed','guest'), observation('s3','modal_open','guest'),
-    observation('s3','calendar','guest',null,slug,'confirmation_modal'), observation('s3','modal_close','guest'), observation('s3','signup','guest'),
+    observation('s3','calendar','guest',null,slug,{surface:'confirmation_modal',calendarType:'outlook'}), observation('s3','modal_close','guest'), observation('s3','signup','guest'),
     observation('s3','join','guest'),
     {event_name:'registration_success',session_id:'s3',user_id:'m2',occurred_at:'2026-11-03T10:02:00Z',metadata:{}},
     observation('s4','submit','guest',null,'community-roundtable'), observation('s4','confirmed','guest',null,'community-roundtable'),
     observation('s5','view','visitor',null,'excluded-event'),
+    observation('s6','view','member','m1',slug,{alreadyRsvped:true}),
+    observation('s7','view','member','m3'),
   ])
   const member = fixture.portalUtilization.members[0]
   fixture.portalUtilization.members = [
     {...member,userId:'m1',fullName:'Taylor Example',email:'taylor@example.com'},
     {...member,userId:'m2',fullName:'Casey Example',email:'casey@example.com'},
+    {...member,userId:'m3',fullName:'Riley Example',email:'riley@example.com'},
   ]
   const event = fixture.portalEvents[0]
   fixture.portalEvents = [
