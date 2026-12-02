@@ -326,18 +326,22 @@ function ProjectsSlide({
                 onClick={() => onOpenProject(p.id)}
                 className="w-full rounded-2xl p-3.5 text-left transition hover:bg-ipn-light/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
               >
-                <h3 className="font-display text-[15px] leading-snug font-semibold text-plum">
-                  {p.name}
-                  <span className="sr-only">, open tasks in workspace</span>
-                </h3>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="min-w-0 font-display text-[15px] leading-snug font-semibold text-plum">
+                    {p.name}
+                    <span className="sr-only">, open tasks in workspace</span>
+                  </h3>
+                  <span className="shrink-0" data-testid="card-rag">
+                    <span className="sr-only">RAG Health: </span>
+                    <RagPill rag={p.rag} size="sm" />
+                  </span>
+                </div>
                 <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
-                  <div className="min-w-0">
+                  <div className="col-span-2 min-w-0" data-testid="card-lead">
                     <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Lead</dt>
-                    <dd className="mt-0.5 text-zinc-700"><OwnerList owners={p.owners} /></dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">RAG Health</dt>
-                    <dd className="mt-0.5"><RagPill rag={p.rag} size="sm" /></dd>
+                    <dd className="mt-0.5 min-w-0 flex flex-wrap break-words text-zinc-700">
+                      <OwnerList owners={p.owners} />
+                    </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Start</dt>
