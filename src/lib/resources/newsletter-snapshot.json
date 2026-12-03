@@ -1,5 +1,26 @@
 [
   {
+    "slug": "newsletter-december-2026",
+    "resource_type": "newsletter",
+    "title": "IPN Members Newsletter - December 2026",
+    "description": "What a year!",
+    "url": "https://mailchi.mp/intercollegiatepsychedelics/49osd6lrav-13888140",
+    "category": "Monthly newsletter",
+    "author": "Intercollegiate Psychedelics Network",
+    "published_at": "2026-12-02T17:00:00.000Z",
+    "source_id": "mailchimp:https://mailchi.mp/intercollegiatepsychedelics/49osd6lrav-13888140",
+    "source_name": "Mailchimp",
+    "featured": true,
+    "sort_order": 5,
+    "status": "published",
+    "image_url": "https://mcusercontent.com/7c3bc2754f93c026395a7a78e/images/1882d4bb-f861-28cb-07c0-1083f1a1d6a2.gif",
+    "image_alt": "IPN Members Newsletter cover for December 2026",
+    "thumbnail_url": "https://mcusercontent.com/7c3bc2754f93c026395a7a78e/images/1882d4bb-f861-28cb-07c0-1083f1a1d6a2.gif",
+    "id": "snapshot-https://mailchi.mp/intercollegiatepsychedelics/49osd6lrav-13888140",
+    "benefit_note": null,
+    "detail_body": null
+  },
+  {
     "slug": "newsletter-november-2026",
     "resource_type": "newsletter",
     "title": "IPN Members Newsletter - November 2026",
