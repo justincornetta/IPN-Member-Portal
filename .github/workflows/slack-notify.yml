@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -119,6 +123,8 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
           SUMMARY: ${{ steps.summary.outputs.summary }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -128,6 +134,27 @@ jobs:
           COMMIT_URL="$REPO_URL/commit/$COMMIT_SHA"
           SHORT_SHA=${COMMIT_SHA:0:7}
 
+          # Live Member Portal URL: prefer the SITE_URL secret, else the
+          # verified production domain.
+          PORTAL_URL="${SITE_URL:-}"
+          PORTAL_URL="${PORTAL_URL%/}"
+          case "$PORTAL_URL" in
+            https://*) ;;
+            *) PORTAL_URL="https://members.intercollegiatepsychedelics.net" ;;
+          esac
+
+          # First button: View PR when this commit came from a merged pull
+          # request, otherwise View Repository. Never fails the job.
+          BUTTON1_LABEL="View Repository"
+          BUTTON1_URL="$REPO_URL"
+          PR_URL=$(gh api "repos/${REPO}/commits/${COMMIT_SHA}/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | .[0].html_url // empty' \
+            2>/dev/null || true)
+          if [ -n "$PR_URL" ] && [ "$PR_URL" != "null" ]; then
+            BUTTON1_LABEL="View PR"
+            BUTTON1_URL="$PR_URL"
+          fi
+
           PAYLOAD=$(jq -n \
             --arg title "IPN Member Portal Updated" \
             --arg commit_url "$COMMIT_URL" \
@@ -135,7 +162,9 @@ jobs:
             --arg commit_first_line "$COMMIT_FIRST_LINE" \
             --arg author "$COMMIT_AUTHOR" \
             --arg summary "$SUMMARY" \
-            --arg repo_url "$REPO_URL" \
+            --arg button1_label "$BUTTON1_LABEL" \
+            --arg button1_url "$BUTTON1_URL" \
+            --arg portal_url "$PORTAL_URL" \
             '{
               blocks: [
                 {
@@ -158,8 +187,13 @@ jobs:
                   elements: [
                     {
                       type: "button",
-                      text: { type: "plain_text", text: "View Repository" },
-                      url: $repo_url
+                      text: { type: "plain_text", text: $button1_label },
+                      url: $button1_url
+                    },
+                    {
+                      type: "button",
+                      text: { type: "plain_text", text: "Open Member Portal" },
+                      url: $portal_url
                     }
                   ]
                 }
