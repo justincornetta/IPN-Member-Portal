@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T18:57:21.578Z",
+  "generatedAt": "2026-12-06T18:55:23.894Z",
   "dashboardRepo": "/home/runner/work/IPN-Member-Portal/IPN-Member-Portal",
   "dataSources": [
     {
@@ -9,7 +9,7 @@
       "mode": "Server snapshot",
       "lastPull": "2026-07-06T02:41:21.482864+00:00",
       "note": "2089 deduped records",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
       "lastSuccessfulAt": "2026-07-06T02:41:21.482864+00:00"
     },
     {
@@ -17,50 +17,50 @@
       "label": "Mailchimp",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-05T18:56:07.616671+00:00",
-      "note": "1943 subscribers",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:56:07.616671+00:00"
+      "lastPull": "2026-12-06T18:53:41.701187+00:00",
+      "note": "1944 subscribers",
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:53:41.701187+00:00"
     },
     {
       "id": "instagram",
       "label": "Instagram",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-05T18:56:08.871991+00:00",
-      "note": "4911 followers",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:56:08.871991+00:00"
+      "lastPull": "2026-12-06T18:53:43.586494+00:00",
+      "note": "4910 followers",
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:53:43.586494+00:00"
     },
     {
       "id": "facebook",
       "label": "Facebook",
       "status": "success",
       "mode": "Basic API snapshot",
-      "lastPull": "2026-12-05T18:56:09.106458+00:00",
+      "lastPull": "2026-12-06T18:53:44.061954+00:00",
       "note": "3143 followers",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:56:09.106458+00:00"
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:53:44.061954+00:00"
     },
     {
       "id": "zoom",
       "label": "Zoom",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-05T18:56:35.026327+00:00",
+      "lastPull": "2026-12-06T18:54:23.166449+00:00",
       "note": "5 events",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:56:35.026327+00:00"
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:54:23.166449+00:00"
     },
     {
       "id": "eventbrite",
       "label": "Eventbrite",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-05T18:57:16.144757+00:00",
+      "lastPull": "2026-12-06T18:55:13.683028+00:00",
       "note": "10 events",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:57:16.144757+00:00"
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:55:13.683028+00:00"
     },
     {
       "id": "webapp",
@@ -69,8 +69,8 @@
       "mode": "Manual/TBD",
       "lastPull": null,
       "note": "Live Supabase portal metrics shown separately",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:57:16.182Z"
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:55:13.724Z"
     },
     {
       "id": "whatsapp",
@@ -79,8 +79,8 @@
       "mode": "Future integration",
       "lastPull": null,
       "note": "Community metrics data model pending",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:57:16.182Z"
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:55:13.724Z"
     },
     {
       "id": "search-console",
@@ -89,8 +89,8 @@
       "mode": "Future integration",
       "lastPull": null,
       "note": "SEO query metrics pending",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
-      "lastSuccessfulAt": "2026-12-05T18:57:16.182Z"
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastSuccessfulAt": "2026-12-06T18:55:13.724Z"
     },
     {
       "id": "website",
@@ -99,7 +99,7 @@
       "mode": "API snapshot",
       "lastPull": "2026-11-30T23:38:53.321601+00:00",
       "note": "GA4 returned zero sessions or no report rows; the previous valid Website snapshot will be retained.",
-      "lastAttemptedAt": "2026-12-05T18:57:16.182Z",
+      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
       "lastSuccessfulAt": "2026-11-30T23:38:53.321601+00:00"
     }
   ],
@@ -955,22 +955,22 @@
   },
   "marketing": {
     "summary": {
-      "totalSubscribers": 1587,
+      "totalSubscribers": 1590,
       "totalLists": 1,
       "totalCampaigns": 196,
       "avgOpenRate": 24.2,
       "avgClickRate": 1.7,
       "totalUnsubscribes": 391,
-      "pulledAt": "2026-12-05T18:56:07.616671+00:00"
+      "pulledAt": "2026-12-06T18:53:41.701187+00:00"
     },
     "lists": [
       {
         "id": "e7bcf08ab8",
         "name": "Intercollegiate Psychedelics Network",
-        "members": 1587,
+        "members": 1590,
         "unsubscribeCount": 356,
-        "openRate": 42.7281905101253,
-        "clickRate": 3.5186174951006595
+        "openRate": 42.72100740236535,
+        "clickRate": 3.4374202331319665
       }
     ],
     "monthly": [
@@ -1578,10 +1578,10 @@
         "month": "2026-12",
         "campaigns": 1,
         "sent": 1586,
-        "opens": 411,
+        "opens": 413,
         "clicks": 27,
         "unsubscribes": 2,
-        "openRate": 25.9,
+        "openRate": 26,
         "clickRate": 1.7
       }
     ],
@@ -1667,8 +1667,8 @@
         "date": "2026-12-02T17:00:00+00:00",
         "listName": "Intercollegiate Psychedelics Network",
         "sent": 1586,
-        "opens": 411,
-        "openRate": 26,
+        "opens": 413,
+        "openRate": 26.1,
         "clicks": 27,
         "clickRate": 1.7,
         "unsubscribes": 2,
@@ -15652,11 +15652,11 @@
       {
         "id": "instagram",
         "label": "Instagram",
-        "followers": 4911,
+        "followers": 4910,
         "engagementRate": 0.87,
         "postsThisMonth": 1,
         "status": "live",
-        "updatedAt": "2026-12-05T18:56:08.871991+00:00"
+        "updatedAt": "2026-12-06T18:53:43.586494+00:00"
       },
       {
         "id": "facebook",
@@ -15665,7 +15665,7 @@
         "engagementRate": 0,
         "postsThisMonth": 0,
         "status": "basic",
-        "updatedAt": "2026-12-05T18:56:09.106458+00:00"
+        "updatedAt": "2026-12-06T18:53:44.061954+00:00"
       },
       {
         "id": "linkedin",
@@ -16255,15 +16255,15 @@
         "posts": 0
       },
       {
-        "date": "2026-12-05T18:56:08.871991+00:00",
+        "date": "2026-12-06T18:53:43.586494+00:00",
         "month": "2026-12",
         "channel": "instagram",
-        "followers": 4911,
+        "followers": 4910,
         "engagementRate": 0.87,
         "posts": 1
       },
       {
-        "date": "2026-12-05T18:56:09.106458+00:00",
+        "date": "2026-12-06T18:53:44.061954+00:00",
         "month": "2026-12",
         "channel": "facebook",
         "followers": 3143,
@@ -16281,7 +16281,7 @@
         "comments": 3,
         "engagement": 19,
         "permalink": "https://www.instagram.com/p/DgdG8nMh-ha/",
-        "lastObservedAt": "2026-12-05T18:56:08.871991+00:00"
+        "lastObservedAt": "2026-12-06T18:53:43.586494+00:00"
       },
       {
         "id": "18081356279387960",
@@ -16292,7 +16292,7 @@
         "comments": 8,
         "engagement": 66,
         "permalink": "https://www.instagram.com/p/Dfr9z7WpVL-/",
-        "lastObservedAt": "2026-12-05T18:56:08.871991+00:00"
+        "lastObservedAt": "2026-12-06T18:53:43.586494+00:00"
       },
       {
         "id": "17919326709244686",
@@ -17000,7 +17000,7 @@
         "avgDurationMin": 33.7,
         "repeatRatePct": 30,
         "uniqueAttendees": 10,
-        "pulledAt": "2026-12-05T18:56:35.026327+00:00"
+        "pulledAt": "2026-12-06T18:54:23.166449+00:00"
       },
       "byMonth": [
         {
@@ -18429,24 +18429,6 @@
       ],
       "upcomingEvents": [
         {
-          "id": "89569177098",
-          "topic": "IPN Leadership Interview: Ellie Abel",
-          "date": "2026-12-06T14:30:00Z",
-          "program": "Other",
-          "type": "internal",
-          "registrants": 0,
-          "registrations": []
-        },
-        {
-          "id": "89025512753",
-          "topic": "IPN Community Task Force Weekly Syncs",
-          "date": "2026-12-06T16:00:00Z",
-          "program": "Other",
-          "type": "internal",
-          "registrants": 0,
-          "registrations": []
-        },
-        {
           "id": "86180982984",
           "topic": "IPN Leadership Interview: Aidan Aguirre",
           "date": "2026-12-06T20:00:00Z",
@@ -18463,6 +18445,15 @@
           "type": "internal",
           "registrants": 0,
           "registrations": []
+        },
+        {
+          "id": "89025512753",
+          "topic": "IPN Community Task Force Weekly Syncs",
+          "date": "2026-12-20T17:30:00Z",
+          "program": "Other",
+          "type": "internal",
+          "registrants": 0,
+          "registrations": []
         }
       ]
     },
@@ -18473,7 +18464,7 @@
         "grossRevenue": 6969.47,
         "activeEvents": 0,
         "upcomingEvents": 0,
-        "pulledAt": "2026-12-05T18:57:16.144757+00:00"
+        "pulledAt": "2026-12-06T18:55:13.683028+00:00"
       },
       "events": [
         {
