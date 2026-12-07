@@ -9,7 +9,8 @@ import {
   type WorkflowRequest
 } from "./domain.ts"
 
-export const DIRECTOR_SLACK_ID = "U0C5PPBBEK1"
+// Temporary media review lead: Justin Cornetta, covering until a new Director of Media is hired.
+export const DIRECTOR_SLACK_ID = "U061Z7YC3DX"
 export const MEDIA_TYPE_LABELS: Record<
   NonNullable<WorkflowRequest["media"]>["type"],
   string

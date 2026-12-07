@@ -236,7 +236,7 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
     { label: dateLabel, value: media.postedByTbd ? "TBD" : media.postedBy ? new Date(`${media.postedBy}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "", step: 1 },
     { label: "Where", value: media.platforms.join(", "), step: 1 },
     { label: "Format", value: mediaFormats(media).join(", "), step: 1 },
-    ...(media.urgent ? [{ label: "Priority", value: "Urgent — alert Agnes", step: 1 }] : []),
+    ...(media.urgent ? [{ label: "Priority", value: "Urgent — alert the media review lead", step: 1 }] : []),
     ...(media.placeholder ? [{ label: "Placeholder", value: "Not ready for production", step: 1 }] : []),
     {
       label: assetOnly ? "Captions" : "Caption",
@@ -345,7 +345,7 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
           <p className={styles.hint}>Need outputs on different dates? Send them as separate requests.</p>
           <label className={styles.card}>
             <input type="checkbox" checked={media.urgent} onChange={(e) => patch({ urgent: e.target.checked })} />
-            <span><strong>This is urgent</strong><span className={styles.hint}>Alerts Agnes when you send. She&apos;ll still review the brief.</span></span>
+            <span><strong>This is urgent</strong><span className={styles.hint}>Alerts the media review lead when you send. They&apos;ll still review the brief.</span></span>
           </label>
           <label className={styles.card}>
             <input type="checkbox" checked={Boolean(media.placeholder)} onChange={(e) => patch({ placeholder: e.target.checked })} />

@@ -1269,11 +1269,11 @@ function RequestForm({
                 checked={media.urgent}
                 onChange={(e) => m({ urgent: e.target.checked })}
               />
-              Urgent — alert Agnes
+              Urgent — alert the media review lead
             </label>
             <p className="text-xs text-zinc-500">
-              Use Urgent for time-sensitive requests. Agnes still needs to
-              review and accept the brief.
+              Use Urgent for time-sensitive requests. The media review lead
+              still needs to review and accept the brief.
             </p>
             <label className="flex min-h-11 items-start gap-2 py-1 text-sm sm:col-span-2">
               <input

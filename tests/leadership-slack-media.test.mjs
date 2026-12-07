@@ -238,7 +238,7 @@ test("published and cancelled replies broadcast; accepted does not", () => {
   )
 })
 
-test("parent message includes every key field, uses Not set, and tags Agnes only on submission", () => {
+test("parent message includes every key field, uses Not set, and tags the media review lead only on submission", () => {
   const previous = process.env.NEXT_PUBLIC_SITE_URL
   process.env.NEXT_PUBLIC_SITE_URL =
     "https://members.intercollegiatepsychedelics.net"
@@ -339,7 +339,7 @@ test("blank request fields render as Not set and dates format in UTC", () => {
   assert.equal(formatMediaDate(""), "Not set")
 })
 
-test("thread replies mention the submitter, tag a new owner only on assignment, and do not tag Agnes", () => {
+test("thread replies mention the submitter, tag a new owner only on assignment, and do not tag the media review lead", () => {
   const submitter = { name: "Justin Cornetta", slackId: "U_JUSTIN" }
   const owner = { name: "Luke Strong", slackId: "U_LUKE" }
   const assigned = detectMediaSlackChange(
