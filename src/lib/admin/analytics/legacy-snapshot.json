@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T18:55:23.894Z",
+  "generatedAt": "2026-12-08T00:03:10.334Z",
   "dashboardRepo": "/home/runner/work/IPN-Member-Portal/IPN-Member-Portal",
   "dataSources": [
     {
@@ -9,7 +9,7 @@
       "mode": "Server snapshot",
       "lastPull": "2026-07-06T02:41:21.482864+00:00",
       "note": "2089 deduped records",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
       "lastSuccessfulAt": "2026-07-06T02:41:21.482864+00:00"
     },
     {
@@ -17,50 +17,50 @@
       "label": "Mailchimp",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-06T18:53:41.701187+00:00",
-      "note": "1944 subscribers",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:53:41.701187+00:00"
+      "lastPull": "2026-12-08T00:01:49.601709+00:00",
+      "note": "1946 subscribers",
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:01:49.601709+00:00"
     },
     {
       "id": "instagram",
       "label": "Instagram",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-06T18:53:43.586494+00:00",
-      "note": "4910 followers",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:53:43.586494+00:00"
+      "lastPull": "2026-12-08T00:01:50.524994+00:00",
+      "note": "4914 followers",
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:01:50.524994+00:00"
     },
     {
       "id": "facebook",
       "label": "Facebook",
       "status": "success",
       "mode": "Basic API snapshot",
-      "lastPull": "2026-12-06T18:53:44.061954+00:00",
-      "note": "3143 followers",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:53:44.061954+00:00"
+      "lastPull": "2026-12-08T00:01:50.721513+00:00",
+      "note": "3144 followers",
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:01:50.721513+00:00"
     },
     {
       "id": "zoom",
       "label": "Zoom",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-06T18:54:23.166449+00:00",
+      "lastPull": "2026-12-08T00:02:24.750564+00:00",
       "note": "5 events",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:54:23.166449+00:00"
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:02:24.750564+00:00"
     },
     {
       "id": "eventbrite",
       "label": "Eventbrite",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-06T18:55:13.683028+00:00",
+      "lastPull": "2026-12-08T00:03:05.240460+00:00",
       "note": "10 events",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:55:13.683028+00:00"
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:03:05.240460+00:00"
     },
     {
       "id": "webapp",
@@ -69,8 +69,8 @@
       "mode": "Manual/TBD",
       "lastPull": null,
       "note": "Live Supabase portal metrics shown separately",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:55:13.724Z"
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:03:05.277Z"
     },
     {
       "id": "whatsapp",
@@ -79,8 +79,8 @@
       "mode": "Future integration",
       "lastPull": null,
       "note": "Community metrics data model pending",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:55:13.724Z"
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:03:05.277Z"
     },
     {
       "id": "search-console",
@@ -89,8 +89,8 @@
       "mode": "Future integration",
       "lastPull": null,
       "note": "SEO query metrics pending",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
-      "lastSuccessfulAt": "2026-12-06T18:55:13.724Z"
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
+      "lastSuccessfulAt": "2026-12-08T00:03:05.277Z"
     },
     {
       "id": "website",
@@ -99,7 +99,7 @@
       "mode": "API snapshot",
       "lastPull": "2026-11-30T23:38:53.321601+00:00",
       "note": "GA4 returned zero sessions or no report rows; the previous valid Website snapshot will be retained.",
-      "lastAttemptedAt": "2026-12-06T18:55:13.724Z",
+      "lastAttemptedAt": "2026-12-08T00:03:05.277Z",
       "lastSuccessfulAt": "2026-11-30T23:38:53.321601+00:00"
     }
   ],
@@ -955,20 +955,20 @@
   },
   "marketing": {
     "summary": {
-      "totalSubscribers": 1590,
+      "totalSubscribers": 1588,
       "totalLists": 1,
       "totalCampaigns": 196,
       "avgOpenRate": 24.2,
       "avgClickRate": 1.7,
-      "totalUnsubscribes": 391,
-      "pulledAt": "2026-12-06T18:53:41.701187+00:00"
+      "totalUnsubscribes": 393,
+      "pulledAt": "2026-12-08T00:01:49.601709+00:00"
     },
     "lists": [
       {
         "id": "e7bcf08ab8",
         "name": "Intercollegiate Psychedelics Network",
-        "members": 1590,
-        "unsubscribeCount": 356,
+        "members": 1588,
+        "unsubscribeCount": 358,
         "openRate": 42.72100740236535,
         "clickRate": 3.4374202331319665
       }
@@ -1568,7 +1568,7 @@
         "month": "2026-11",
         "campaigns": 4,
         "sent": 6350,
-        "opens": 1697,
+        "opens": 1698,
         "clicks": 134,
         "unsubscribes": 29,
         "openRate": 26.7,
@@ -1578,10 +1578,10 @@
         "month": "2026-12",
         "campaigns": 1,
         "sent": 1586,
-        "opens": 413,
+        "opens": 417,
         "clicks": 27,
-        "unsubscribes": 2,
-        "openRate": 26,
+        "unsubscribes": 4,
+        "openRate": 26.3,
         "clickRate": 1.7
       }
     ],
@@ -1667,11 +1667,11 @@
         "date": "2026-12-02T17:00:00+00:00",
         "listName": "Intercollegiate Psychedelics Network",
         "sent": 1586,
-        "opens": 413,
-        "openRate": 26.1,
+        "opens": 417,
+        "openRate": 26.4,
         "clicks": 27,
         "clickRate": 1.7,
-        "unsubscribes": 2,
+        "unsubscribes": 4,
         "clickDetail": [
           {
             "url": "https://members.intercollegiatepsychedelics.net/events/ipn-member-office-hours-december-3-2026",
@@ -1784,8 +1784,8 @@
         "date": "2026-11-17T22:01:05+00:00",
         "listName": "Intercollegiate Psychedelics Network",
         "sent": 1586,
-        "opens": 437,
-        "openRate": 27.7,
+        "opens": 438,
+        "openRate": 27.8,
         "clicks": 20,
         "clickRate": 1.3,
         "unsubscribes": 7,
@@ -15652,20 +15652,20 @@
       {
         "id": "instagram",
         "label": "Instagram",
-        "followers": 4910,
-        "engagementRate": 0.87,
+        "followers": 4914,
+        "engagementRate": 0.88,
         "postsThisMonth": 1,
         "status": "live",
-        "updatedAt": "2026-12-06T18:53:43.586494+00:00"
+        "updatedAt": "2026-12-08T00:01:50.524994+00:00"
       },
       {
         "id": "facebook",
         "label": "Facebook",
-        "followers": 3143,
+        "followers": 3144,
         "engagementRate": 0,
         "postsThisMonth": 0,
         "status": "basic",
-        "updatedAt": "2026-12-06T18:53:44.061954+00:00"
+        "updatedAt": "2026-12-08T00:01:50.721513+00:00"
       },
       {
         "id": "linkedin",
@@ -16255,18 +16255,18 @@
         "posts": 0
       },
       {
-        "date": "2026-12-06T18:53:43.586494+00:00",
+        "date": "2026-12-08T00:01:50.524994+00:00",
         "month": "2026-12",
         "channel": "instagram",
-        "followers": 4910,
-        "engagementRate": 0.87,
+        "followers": 4914,
+        "engagementRate": 0.88,
         "posts": 1
       },
       {
-        "date": "2026-12-06T18:53:44.061954+00:00",
+        "date": "2026-12-08T00:01:50.721513+00:00",
         "month": "2026-12",
         "channel": "facebook",
-        "followers": 3143,
+        "followers": 3144,
         "engagementRate": 0,
         "posts": 0
       }
@@ -16277,11 +16277,11 @@
         "date": "2026-12-02T17:38:34+0000",
         "type": "IMAGE",
         "caption": "Our inaugural IPN Member Office Hours are tomorrow!\n\nJoin us on Thursday, December 3, from 7:00 to 7:30 p.m. ET to meet fellow members and IPN leadership, hear a quick rundown of our 2026 highlights and where IPN is headed, and share your ideas on what would be most valuable to y",
-        "likes": 16,
+        "likes": 17,
         "comments": 3,
-        "engagement": 19,
+        "engagement": 20,
         "permalink": "https://www.instagram.com/p/DgdG8nMh-ha/",
-        "lastObservedAt": "2026-12-06T18:53:43.586494+00:00"
+        "lastObservedAt": "2026-12-08T00:01:50.524994+00:00"
       },
       {
         "id": "18081356279387960",
@@ -16292,7 +16292,7 @@
         "comments": 8,
         "engagement": 66,
         "permalink": "https://www.instagram.com/p/Dfr9z7WpVL-/",
-        "lastObservedAt": "2026-12-06T18:53:43.586494+00:00"
+        "lastObservedAt": "2026-12-08T00:01:50.524994+00:00"
       },
       {
         "id": "17919326709244686",
@@ -17000,7 +17000,7 @@
         "avgDurationMin": 33.7,
         "repeatRatePct": 30,
         "uniqueAttendees": 10,
-        "pulledAt": "2026-12-06T18:54:23.166449+00:00"
+        "pulledAt": "2026-12-08T00:02:24.750564+00:00"
       },
       "byMonth": [
         {
@@ -18425,23 +18425,39 @@
           "participantEmails": [],
           "participants": [],
           "registrations": []
+        },
+        {
+          "id": "sVrXtT9mRlWoVJS9cDwB8w==",
+          "topic": "IPN Community Task Force Weekly Syncs",
+          "date": "2026-12-06T17:31:09Z",
+          "program": "Other",
+          "type": "internal",
+          "attendees": 5,
+          "registrants": null,
+          "registrationSource": null,
+          "avgDuration": 28.4,
+          "retentionPct": 30.3,
+          "repeatPct": 60,
+          "participantEmails": [],
+          "participants": [],
+          "registrations": []
         }
       ],
       "upcomingEvents": [
-        {
-          "id": "86180982984",
-          "topic": "IPN Leadership Interview: Aidan Aguirre",
-          "date": "2026-12-06T20:00:00Z",
-          "program": "Other",
-          "type": "internal",
-          "registrants": 0,
-          "registrations": []
-        },
         {
           "id": "86897833631",
           "topic": "PsychedelX in Action Consult",
           "date": "2026-12-09T15:00:00Z",
           "program": "PsychedelX",
+          "type": "internal",
+          "registrants": 0,
+          "registrations": []
+        },
+        {
+          "id": "82972037663",
+          "topic": "Katarzyna Hernas - IPN Interview (Director of Media)",
+          "date": "2026-12-10T19:00:00Z",
+          "program": "Other",
           "type": "internal",
           "registrants": 0,
           "registrations": []
@@ -18464,7 +18480,7 @@
         "grossRevenue": 6969.47,
         "activeEvents": 0,
         "upcomingEvents": 0,
-        "pulledAt": "2026-12-06T18:55:13.683028+00:00"
+        "pulledAt": "2026-12-08T00:03:05.240460+00:00"
       },
       "events": [
         {
