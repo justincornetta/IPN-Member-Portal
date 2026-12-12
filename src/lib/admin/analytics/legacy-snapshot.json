@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T03:50:46.414Z",
+  "generatedAt": "2026-12-12T03:44:26.691Z",
   "dashboardRepo": "/home/runner/work/IPN-Member-Portal/IPN-Member-Portal",
   "dataSources": [
     {
@@ -9,7 +9,7 @@
       "mode": "Server snapshot",
       "lastPull": "2026-07-06T02:41:21.482864+00:00",
       "note": "2089 deduped records",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
       "lastSuccessfulAt": "2026-07-06T02:41:21.482864+00:00"
     },
     {
@@ -17,50 +17,50 @@
       "label": "Mailchimp",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-11T03:48:48.222441+00:00",
-      "note": "1947 subscribers",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:48:48.222441+00:00"
+      "lastPull": "2026-12-12T03:41:44.422327+00:00",
+      "note": "1950 subscribers",
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:41:44.422327+00:00"
     },
     {
       "id": "instagram",
       "label": "Instagram",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-11T03:48:50.505830+00:00",
-      "note": "4914 followers",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:48:50.505830+00:00"
+      "lastPull": "2026-12-12T03:41:45.834344+00:00",
+      "note": "4916 followers",
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:41:45.834344+00:00"
     },
     {
       "id": "facebook",
       "label": "Facebook",
       "status": "success",
       "mode": "Basic API snapshot",
-      "lastPull": "2026-12-11T03:48:50.960056+00:00",
-      "note": "3144 followers",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:48:50.960056+00:00"
+      "lastPull": "2026-12-12T03:41:46.056906+00:00",
+      "note": "3143 followers",
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:41:46.056906+00:00"
     },
     {
       "id": "zoom",
       "label": "Zoom",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-11T03:49:33.663178+00:00",
+      "lastPull": "2026-12-12T03:43:31.832535+00:00",
       "note": "5 events",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:49:33.663178+00:00"
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:43:31.832535+00:00"
     },
     {
       "id": "eventbrite",
       "label": "Eventbrite",
       "status": "success",
       "mode": "API snapshot",
-      "lastPull": "2026-12-11T03:50:35.085289+00:00",
+      "lastPull": "2026-12-12T03:44:22.133580+00:00",
       "note": "10 events",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:50:35.085289+00:00"
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:44:22.133580+00:00"
     },
     {
       "id": "webapp",
@@ -69,8 +69,8 @@
       "mode": "Manual/TBD",
       "lastPull": null,
       "note": "Live Supabase portal metrics shown separately",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:50:35.118Z"
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:44:22.167Z"
     },
     {
       "id": "whatsapp",
@@ -79,8 +79,8 @@
       "mode": "Future integration",
       "lastPull": null,
       "note": "Community metrics data model pending",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:50:35.118Z"
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:44:22.167Z"
     },
     {
       "id": "search-console",
@@ -89,8 +89,8 @@
       "mode": "Future integration",
       "lastPull": null,
       "note": "SEO query metrics pending",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
-      "lastSuccessfulAt": "2026-12-11T03:50:35.118Z"
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
+      "lastSuccessfulAt": "2026-12-12T03:44:22.167Z"
     },
     {
       "id": "website",
@@ -98,8 +98,8 @@
       "status": "error",
       "mode": "API snapshot",
       "lastPull": "2026-11-30T23:38:53.321601+00:00",
-      "note": "GA4 returned zero sessions or no report rows; the previous valid Website snapshot will be retained.",
-      "lastAttemptedAt": "2026-12-11T03:50:35.118Z",
+      "note": "GA4 timed out after 90s",
+      "lastAttemptedAt": "2026-12-12T03:44:22.167Z",
       "lastSuccessfulAt": "2026-11-30T23:38:53.321601+00:00"
     }
   ],
@@ -961,7 +961,7 @@
       "avgOpenRate": 24.2,
       "avgClickRate": 1.7,
       "totalUnsubscribes": 393,
-      "pulledAt": "2026-12-11T03:48:48.222441+00:00"
+      "pulledAt": "2026-12-12T03:41:44.422327+00:00"
     },
     "lists": [
       {
@@ -15652,20 +15652,20 @@
       {
         "id": "instagram",
         "label": "Instagram",
-        "followers": 4914,
-        "engagementRate": 0.89,
+        "followers": 4916,
+        "engagementRate": 0.9,
         "postsThisMonth": 1,
         "status": "live",
-        "updatedAt": "2026-12-11T03:48:50.505830+00:00"
+        "updatedAt": "2026-12-12T03:41:45.834344+00:00"
       },
       {
         "id": "facebook",
         "label": "Facebook",
-        "followers": 3144,
+        "followers": 3143,
         "engagementRate": 0,
         "postsThisMonth": 0,
         "status": "basic",
-        "updatedAt": "2026-12-11T03:48:50.960056+00:00"
+        "updatedAt": "2026-12-12T03:41:46.056906+00:00"
       },
       {
         "id": "linkedin",
@@ -16255,18 +16255,18 @@
         "posts": 0
       },
       {
-        "date": "2026-12-11T03:48:50.505830+00:00",
+        "date": "2026-12-12T03:41:45.834344+00:00",
         "month": "2026-12",
         "channel": "instagram",
-        "followers": 4914,
-        "engagementRate": 0.89,
+        "followers": 4916,
+        "engagementRate": 0.9,
         "posts": 1
       },
       {
-        "date": "2026-12-11T03:48:50.960056+00:00",
+        "date": "2026-12-12T03:41:46.056906+00:00",
         "month": "2026-12",
         "channel": "facebook",
-        "followers": 3144,
+        "followers": 3143,
         "engagementRate": 0,
         "posts": 0
       }
@@ -16277,11 +16277,11 @@
         "date": "2026-12-02T17:38:34+0000",
         "type": "IMAGE",
         "caption": "Our inaugural IPN Member Office Hours are tomorrow!\n\nJoin us on Thursday, December 3, from 7:00 to 7:30 p.m. ET to meet fellow members and IPN leadership, hear a quick rundown of our 2026 highlights and where IPN is headed, and share your ideas on what would be most valuable to y",
-        "likes": 18,
+        "likes": 19,
         "comments": 3,
-        "engagement": 21,
+        "engagement": 22,
         "permalink": "https://www.instagram.com/p/DgdG8nMh-ha/",
-        "lastObservedAt": "2026-12-11T03:48:50.505830+00:00"
+        "lastObservedAt": "2026-12-12T03:41:45.834344+00:00"
       },
       {
         "id": "18081356279387960",
@@ -16292,7 +16292,7 @@
         "comments": 8,
         "engagement": 66,
         "permalink": "https://www.instagram.com/p/Dfr9z7WpVL-/",
-        "lastObservedAt": "2026-12-11T03:48:50.505830+00:00"
+        "lastObservedAt": "2026-12-12T03:41:45.834344+00:00"
       },
       {
         "id": "17919326709244686",
@@ -17000,7 +17000,7 @@
         "avgDurationMin": 33.7,
         "repeatRatePct": 30,
         "uniqueAttendees": 10,
-        "pulledAt": "2026-12-11T03:49:33.663178+00:00"
+        "pulledAt": "2026-12-12T03:43:31.832535+00:00"
       },
       "byMonth": [
         {
@@ -18493,10 +18493,10 @@
       ],
       "upcomingEvents": [
         {
-          "id": "82150425551",
-          "topic": "Gabriel Paiva - IPN Interview (Director of Media)",
-          "date": "2026-12-11T17:00:00Z",
-          "program": "Other",
+          "id": "83448146658",
+          "topic": "1:1 Logan & Kat - PsychedelX",
+          "date": "2026-12-15T16:00:00Z",
+          "program": "PsychedelX",
           "type": "internal",
           "registrants": 0,
           "registrations": []
@@ -18538,6 +18538,15 @@
           "registrations": []
         },
         {
+          "id": "83598419126",
+          "topic": "IPN Connect: Opportunity Matching Portal Design & Scope",
+          "date": "2026-12-17T23:00:00Z",
+          "program": "Other",
+          "type": "internal",
+          "registrants": 0,
+          "registrations": []
+        },
+        {
           "id": "89025512753",
           "topic": "IPN Community Task Force Weekly Syncs",
           "date": "2026-12-20T17:30:00Z",
@@ -18555,7 +18564,7 @@
         "grossRevenue": 6969.47,
         "activeEvents": 0,
         "upcomingEvents": 0,
-        "pulledAt": "2026-12-11T03:50:35.085289+00:00"
+        "pulledAt": "2026-12-12T03:44:22.133580+00:00"
       },
       "events": [
         {
