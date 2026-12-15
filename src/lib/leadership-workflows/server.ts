@@ -561,15 +561,23 @@ export async function submit(c: Context, value: unknown) {
   const r = createRequest(value, c.user)
   return save(c, r, 0, "submitted", "")
 }
-export async function change(c: Context, id: string, value: unknown) {
+export async function change(
+  c: Context,
+  id: string,
+  value: unknown,
+  now?: Date
+) {
   const current = await readRequest(c, id)
   const result = applyChange(
     current,
     value,
     c.user,
     c.approverId,
-    await people(c)
+    await people(c),
+    now
   )
+  // A backdated approval keeps its date; the record still shows when it was saved.
+  if (now) result.record.updatedAt = new Date().toISOString()
   if (result.event === "match") {
     const banks = c.demo
       ? (await demoState()).bank
