@@ -1,0 +1,25 @@
+name: PR format check
+
+# Checks that the pull request description follows the PR documentation
+# format in AGENTS.md ("Pull requests"). It fails when a required heading or
+# the deploy preview link is missing, when a PR that changes UI files has no
+# screenshot or video in the description, or when the description is over
+# 350 words. Uses only the built-in GitHub token; no secrets.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the PR description
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-pr-format.mjs

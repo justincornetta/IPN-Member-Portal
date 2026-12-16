@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 // Uploads the screenshots and videos added or changed in a pushed commit to
 // Slack, right after the per-commit "IPN Member Portal Updated" message.
-// Reuses the media that PRs already commit under docs/**/screenshots etc.
+// Only review media counts: files under qa/ or .github/pr-assets/, files in a
+// docs/<feature>/screenshots/ folder, review shots saved directly in
+// docs/<feature>/, and review videos (.mp4, .mov, .webm)
+// under docs/. Images the change happens to add elsewhere (public assets, QA
+// fixtures, page art) are ignored. If the commit has no review media, nothing
+// is uploaded and no "Screenshots for" message is posted.
 //
 // Env: COMMIT_SHA (required), SLACK_BOT_TOKEN + SLACK_CHANNEL_ID (optional;
 // without them the script only lists what it would upload and exits 0),
@@ -23,6 +28,25 @@ if (!sha) {
   process.exit(1);
 }
 
+// Review media lives only in these places. Put new screenshots for a PR under
+// .github/pr-assets/<pr-or-branch>/.
+const REVIEW_FOLDERS = ["qa/", ".github/pr-assets/"];
+// qa/ also holds test fixtures and page art used by QA scripts, not screenshots.
+const QA_NON_REVIEW = [/^qa\/[^/]+\/(assets|fixtures)\//];
+
+function isReviewMedia(path) {
+  const ext = extname(path).toLowerCase();
+  // docs/<feature>/screenshots/... and review shots saved directly in docs/<feature>/.
+  const inDocsScreenshots = /^docs\/[^/]+\/screenshots\//.test(path);
+  const inDocsFeature = /^docs\/[^/]+\/[^/]+$/.test(path);
+  const isDocsVideo = path.startsWith("docs/") && VIDEO.has(ext);
+  const inReviewFolder = REVIEW_FOLDERS.some((dir) => path.startsWith(dir));
+  if (!(inReviewFolder || inDocsScreenshots || inDocsFeature || isDocsVideo)) return false;
+  if (QA_NON_REVIEW.some((re) => re.test(path))) return false;
+  // Keep the old rule: files in a before/ folder are left out of the Slack post.
+  return !path.includes("/before/");
+}
+
 // For merge commits, diff against the first parent so we get the PR's files.
 const changed = execFileSync(
   "git",
@@ -31,7 +55,7 @@ const changed = execFileSync(
 )
   .split("\n")
   .filter(Boolean)
-  .filter((f) => !f.startsWith("public/") && !f.includes("/before/"));
+  .filter(isReviewMedia);
 
 const pick = (exts, max) =>
   changed
@@ -43,7 +67,7 @@ const pick = (exts, max) =>
 
 const files = [...pick(VIDEO, MAX_VIDEOS), ...pick(IMAGE, MAX_IMAGES)];
 const total = changed.filter((f) => IMAGE.has(extname(f).toLowerCase()) || VIDEO.has(extname(f).toLowerCase())).length;
-console.log(`media in commit: ${total}, uploading: ${files.length}`);
+console.log(`review media in commit: ${total}, uploading: ${files.length}`);
 files.forEach((f) => console.log(`  ${f}`));
 
 const token = process.env.SLACK_BOT_TOKEN?.trim();
