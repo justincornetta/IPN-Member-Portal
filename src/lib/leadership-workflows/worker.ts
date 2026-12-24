@@ -11,6 +11,7 @@ export type IntegrationJob = {
   recipient_id: string | null
   payload: WorkflowRequest
   attempts: number
+  created_at: string
 }
 export async function drainJobs(db: DB, requestId?: string) {
   let q = db

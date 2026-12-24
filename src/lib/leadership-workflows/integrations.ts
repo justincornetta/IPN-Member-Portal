@@ -41,16 +41,25 @@ export function integrationReady() {
   }
 }
 export { verifySlack } from "./slack-signature"
-export async function slack(method: string, body: unknown) {
+// Some Slack methods, such as users.lookupByEmail, reject JSON and need a form body.
+export async function slack(
+  method: string,
+  body: unknown,
+  options: { form?: boolean } = {}
+) {
   const token = process.env.WORKFLOW_SLACK_BOT_TOKEN
   if (!integrationReady().slack) throw new Error("Slack bot setup is pending.")
   const response = await fetch(`https://slack.com/api/${method}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json; charset=utf-8"
+      "Content-Type": options.form
+        ? "application/x-www-form-urlencoded"
+        : "application/json; charset=utf-8"
     },
-    body: JSON.stringify(body),
+    body: options.form
+      ? new URLSearchParams(body as Record<string, string>)
+      : JSON.stringify(body),
     signal: AbortSignal.timeout(2000)
   })
   const result = await response.json()
@@ -73,7 +82,7 @@ export async function expenseMessage(
     `*Status*\n${STATUS_LABELS[r.status]}`
   ]
   let balances =
-    "Cash projection unavailable until the finance tracker is connected."
+    "Cash projection unavailable right now."
   if (cash) {
     const p = projectedCash(cash, records, r)
     balances = `Recorded Relay cash as of ${cash.relayAsOf}: *${usd(cash.relayCents)}*\nAfter this proposed purchase: *${usd(p.afterRequest)}*\nAfter this and other approved unpaid commitments: *${usd(p.afterCommitments)}*\nReconsider-held funds${cash.reconsiderEstimated ? " (estimated)" : ""} as of ${cash.reconsiderAsOf}: ${usd(cash.reconsiderCents)}`
@@ -209,16 +218,20 @@ function fromSerial(value: unknown) {
   const parsed = new Date(s)
   return Number.isNaN(parsed.getTime()) ? s : parsed.toISOString().slice(0, 10)
 }
+const isDate = (v: unknown) =>
+  typeof v === "number" || (typeof v === "string" && !Number.isNaN(Date.parse(v)))
 export async function readCash(): Promise<Cash | null> {
   if (!integrationReady().sheets) return null
-  const rows = await values("Accounts!A5:F20")
+  const rows = await values("Accounts!A5:F60")
   const relay = rows.find(
     (r: unknown[]) => r[0] === "Relay Financial" || r[0] === "Relay"
   )
+  // Match the label start, not the whole label, and require a dated row so a
+  // summary line with no date (such as "Included in forecast start?") is skipped.
   const held = rows.find(
     (r: unknown[]) =>
-      r[0] === "Reconsider-held funds" ||
-      r[0] === "Estimated current Reconsider funds"
+      /^(Reconsider-held funds|Estimated current)/.test(String(r[0])) &&
+      isDate(r[2])
   )
   const money = (v: unknown) =>
     Math.round(Number(String(v).replace(/[^\d.-]/g, "")) * 100)
@@ -288,6 +301,21 @@ export async function syncExpense(r: WorkflowRequest) {
   })
   return { requestRow: row }
 }
+// Expense notices describe the request's current status, so an old or replaced
+// notice would repeat or contradict a newer one. Close those instead of posting.
+const STALE_NOTICE_MS = 48 * 3600_000
+export function staleSlackNotice(
+  job: Pick<IntegrationJob, "target" | "payload" | "created_at">,
+  r: WorkflowRequest
+) {
+  if (r.kind !== "expense" || !["slack_expense", "slack_dm"].includes(job.target))
+    return ""
+  if ((job.payload?.revision ?? r.revision) < r.revision)
+    return "Replaced by a newer update"
+  if (Date.now() - Date.parse(job.created_at) > STALE_NOTICE_MS)
+    return "Older than 48 hours"
+  return ""
+}
 export async function deliverJob(db: DB, job: IntegrationJob) {
   const { data: stored } = await db
     .from("leadership_requests")
@@ -297,6 +325,8 @@ export async function deliverJob(db: DB, job: IntegrationJob) {
   if (!stored) throw new Error("Request is no longer available.")
   const r = stored.data as WorkflowRequest
   if (r.deletedAt) return { skipped: "Request deleted" }
+  const stale = staleSlackNotice(job, r)
+  if (stale) return { skipped: stale }
   if (job.target === "sheets") return syncExpense(r)
   if (job.target === "slack_expense") {
     const channel = process.env.WORKFLOW_EXPENSE_SLACK_CHANNEL_ID
@@ -305,9 +335,11 @@ export async function deliverJob(db: DB, job: IntegrationJob) {
       .from("leadership_requests")
       .select("data")
       .eq("kind", "expense")
+    // Balances only appear on pending notices, and a notice posts without them if the tracker is down.
+    const cash = r.status === "pending" ? await readCash().catch(() => null) : null
     const message = await expenseMessage(
       r,
-      await readCash(),
+      cash,
       (all ?? []).map((a) => a.data as WorkflowRequest)
     )
     const result = await slack("chat.postMessage", {
@@ -332,9 +364,20 @@ export async function deliverJob(db: DB, job: IntegrationJob) {
       .select("email")
       .eq("id", job.recipient_id!)
       .single()
-    if (!p?.email) throw new Error("Submitter has no Slack email mapping.")
-    const lookup = await slack("users.lookupByEmail", { email: p.email })
-    userId = lookup.user.id
+    if (!p?.email) return { skipped: "Recipient has no email to find in Slack" }
+    try {
+      const lookup = await slack(
+        "users.lookupByEmail",
+        { email: p.email },
+        { form: true }
+      )
+      userId = lookup.user.id
+    } catch (e) {
+      // Not in the workspace is final; any other failure retries.
+      if (e instanceof Error && e.message.endsWith("users_not_found"))
+        return { skipped: "Recipient is not in the Slack workspace" }
+      throw e
+    }
   }
   const opened = await slack("conversations.open", { users: userId })
   const message =
