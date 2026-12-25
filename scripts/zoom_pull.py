@@ -31,6 +31,8 @@ except ImportError:
     print("ERROR: 'requests' library not found. Install with: pip3 install requests")
     sys.exit(1)
 
+from http_retry import get_with_retry
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent
@@ -124,7 +126,7 @@ def api_get(endpoint, params=None):
     token = get_access_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    response = requests.get(f"{ZOOM_API_BASE}{endpoint}", headers=headers, params=params, timeout=30)
+    response = get_with_retry(f"{ZOOM_API_BASE}{endpoint}", headers=headers, params=params, timeout=30)
 
     if response.status_code == 401:
         global _access_token, _token_expires_at
@@ -132,7 +134,7 @@ def api_get(endpoint, params=None):
         _token_expires_at = 0
         token = get_access_token()
         headers = {"Authorization": f"Bearer {token}"}
-        response = requests.get(f"{ZOOM_API_BASE}{endpoint}", headers=headers, params=params, timeout=30)
+        response = get_with_retry(f"{ZOOM_API_BASE}{endpoint}", headers=headers, params=params, timeout=30)
 
     if response.status_code == 429:
         retry_after = int(response.headers.get("Retry-After", 5))

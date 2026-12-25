@@ -16,12 +16,13 @@ Output files (in ../data/):
     - eventbrite_last_pull.json — timestamp of last successful pull
 """
 
-import requests
 import json
 import os
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+
+from http_retry import get_with_retry
 
 # ── Config ──────────────────────────────────────────────────────────
 SCRIPT_DIR = Path(__file__).parent
@@ -58,7 +59,7 @@ def load_env():
 def api_get(token, endpoint, params=None):
     """Make a GET request to the Eventbrite API."""
     headers = {"Authorization": f"Bearer {token}"}
-    r = requests.get(f"{BASE_URL}{endpoint}", headers=headers, params=params, timeout=30)
+    r = get_with_retry(f"{BASE_URL}{endpoint}", headers=headers, params=params, timeout=30)
     r.raise_for_status()
     return r.json()
 

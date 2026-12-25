@@ -33,6 +33,21 @@ function platformFollowers(snapshot, id) {
   return Number((snapshot?.social?.platforms ?? []).find((platform) => platform.id === id)?.followers ?? 0)
 }
 
+// Compares the last 30 days with a typical earlier month. The day-to-day check
+// below misses a slow collapse, such as the tracking tag vanishing in a redesign.
+function websiteTrackingLooksBroken(website) {
+  const sessions = Number(website?.overview?.sessions_30d ?? 0)
+  const months = [...(website?.trend ?? [])]
+    .sort((a, b) => String(a.month).localeCompare(String(b.month)))
+    .slice(-13, -1)
+    .map((row) => Number(row.sessions ?? 0))
+    .filter((value) => value >= 100)
+    .sort((a, b) => a - b)
+  if (months.length < 3) return null
+  const typical = months[Math.floor(months.length / 2)]
+  return sessions < typical * 0.1 ? { sessions, typical } : null
+}
+
 function sourceTimestampIsStale(value, now, maximumAgeHours = 36) {
   const timestamp = new Date(value ?? "")
   if (Number.isNaN(timestamp.getTime())) return true
@@ -210,6 +225,11 @@ export function validateAndMergeAnalyticsSnapshot({
     if (sources.find((source) => source.id === id)?.status !== "error" && relativeChange(priorValue, currentValue) > 0.25) {
       warn(id, `${label} changed by more than 25% (${priorValue} → ${currentValue}).`)
     }
+  }
+
+  const brokenTracking = websiteTrackingLooksBroken(merged.website)
+  if (brokenTracking && sources.find((source) => source.id === "website")?.status !== "error") {
+    warn("website", `Website tracking looks broken: ${brokenTracking.sessions} sessions in 30 days, compared with about ${brokenTracking.typical} in a typical month. Check that the Google Analytics tag is still on the public website.`)
   }
 
   for (const source of merged.dataSources ?? []) {
