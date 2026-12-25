@@ -62,6 +62,9 @@ Object.assign(env, {
   NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${process.env.MEMBER_QA_PORT || "4370"}`,
   NEXT_TELEMETRY_DISABLED: "1",
   WORKFLOW_INTEGRATION_MODE: "off",
+  // Queues bulletin and other member emails in memory. There is no Resend key here, so none can be sent.
+  MEMBER_NOTIFICATION_MODE: "live",
+  BULLETIN_BROADCAST_ENABLED: "true",
   // Shows the no-account RSVP on public event pages; the preview route stores nothing.
   GUEST_EVENT_RSVP_ENABLED: "true",
   WHATSAPP_GENERAL_INVITE_URL: "https://chat.whatsapp.com/QAPreviewGeneral",

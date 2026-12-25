@@ -15,6 +15,14 @@ import {
   buildConferenceMeetupEmailContent,
   buildNewConferenceEmailContent,
 } from "@/lib/member-notifications/conference-email-content"
+import {
+  approvedEmailContent,
+  broadcastEmailContent,
+  declinedEmailContent,
+  interestEmailContent,
+} from "@/lib/bulletin/email-content"
+import { bulletinBroadcastEnabled } from "@/lib/bulletin/config"
+import { wantsBulletinEmail, type BulletinPost } from "@/lib/bulletin/posts"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendOpsAlert } from "@/lib/slack/ops-alert-core"
 import {
@@ -44,6 +52,13 @@ export type MemberNotificationKind =
   | "conference_discount_added"
   | "connection_request_received"
   | "connection_request_accepted"
+  | BulletinNotificationKind
+
+type BulletinNotificationKind =
+  | "bulletin_post"
+  | "bulletin_post_approved"
+  | "bulletin_post_declined"
+  | "bulletin_interest"
 
 type ConferenceNotificationKind = Extract<
   MemberNotificationKind,
@@ -79,6 +94,7 @@ type DeliveryRow = {
   event_id: string | null
   conference_id: string | null
   connection_id: string | null
+  bulletin_post_id?: string | null
   source_key: string | null
   dedupe_key: string
   to_email: string
@@ -113,11 +129,14 @@ type EmailContent = {
   buttonUrl: string
   closing?: string[]
   receiptReason: string
+  footerLinks?: { label: string; href: string }[]
 }
 
 type BuiltNotification = {
   delivery: DeliveryRow
   content: EmailContent
+  /** Extra mail headers, such as one-click unsubscribe. */
+  headers?: Record<string, string>
   tagSource: string
 }
 
@@ -251,6 +270,7 @@ function brandEmail(content: EmailContent): BrandEmail {
     closing: content.closing,
     signoff: true,
     receiptReason: content.receiptReason,
+    footerLinks: content.footerLinks,
   }
 }
 
@@ -1002,6 +1022,215 @@ export async function notifyConnectionRequestAccepted(input: {
   }
 }
 
+const bulletinPostUrl = (id: string) => `${siteUrl()}/dashboard/bulletin/${id}`
+
+/** Queues one email per member for a newly approved post. Safe to call twice. */
+export async function queueBulletinBroadcast(postId: string): Promise<QueueResult> {
+  const mode = memberNotificationMode()
+  if (mode === "off" || !bulletinBroadcastEnabled({ BULLETIN_BROADCAST_ENABLED: getEnv("BULLETIN_BROADCAST_ENABLED") ?? undefined })) {
+    return { mode: "off", queued: 0, skipped: 0, reason: "bulletin email is disabled" }
+  }
+
+  const admin = createAdminClient()
+  const { data: post, error: postError } = await admin
+    .from("bulletin_posts")
+    .select("id, author_id, kind")
+    .eq("id", postId)
+    .eq("status", "published")
+    .maybeSingle()
+  if (postError) throw new Error(postError.message)
+  if (!post) return { mode, queued: 0, skipped: 0, reason: "post is not published" }
+
+  const recipients = [...testRecipients()]
+  let queued = 0
+  let skipped = 0
+  // Read in pages: a single Supabase read stops at 1,000 rows.
+  for (let from = 0; ; from += 500) {
+    let query = admin
+      .from("profiles")
+      .select("id, email, first_name, last_name, is_banned")
+      .order("id", { ascending: true })
+      .range(from, from + 499)
+    if (mode === "test") query = query.in("email", recipients)
+    const { data, error } = await query
+    if (error) throw new Error(error.message)
+    const page = (data ?? []) as ProfileRow[]
+    if (!page.length) break
+
+    const { data: preferenceRows, error: preferenceError } = await admin
+      .from("bulletin_email_preferences")
+      .select("user_id, kinds")
+      .in("user_id", page.map((profile) => profile.id))
+    if (preferenceError) throw new Error(preferenceError.message)
+    const preferences = new Map((preferenceRows ?? []).map((row) => [row.user_id as string, row.kinds as string[]]))
+
+    const eligible = page.filter((profile) => {
+      const email = normalizeEmail(profile.email)
+      return profile.id !== post.author_id && !profile.is_banned && isValidEmail(email)
+        && recipientIsEnabled(email) && wantsBulletinEmail(post.kind, preferences.get(profile.id))
+    })
+    skipped += page.length - eligible.length
+    if (eligible.length) {
+      const { data: inserted, error: insertError } = await admin
+        .from("member_notification_deliveries")
+        .upsert(
+          eligible.map((profile) => ({
+            kind: "bulletin_post" as const,
+            recipient_user_id: profile.id,
+            bulletin_post_id: post.id,
+            dedupe_key: `bulletin-post/v1/${post.id}/${profile.id}`,
+            to_email: normalizeEmail(profile.email),
+            status: "pending" as const,
+          })),
+          { onConflict: "dedupe_key", ignoreDuplicates: true },
+        )
+        .select("id")
+      if (insertError) throw new Error(insertError.message)
+      queued += inserted?.length ?? 0
+    }
+    if (page.length < 500) break
+  }
+  return { mode, queued, skipped }
+}
+
+async function queueBulletinNotice(input: {
+  kind: Exclude<BulletinNotificationKind, "bulletin_post">
+  postId: string
+  recipientUserId: string
+  actorUserId?: string
+  version: string
+}) {
+  if (memberNotificationMode() === "off") return
+  const admin = createAdminClient()
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("id, email, is_banned")
+    .eq("id", input.recipientUserId)
+    .maybeSingle()
+  const email = normalizeEmail(profile?.email)
+  if (!profile || profile.is_banned || !isValidEmail(email) || !recipientIsEnabled(email)) return
+  const { data, error } = await admin
+    .from("member_notification_deliveries")
+    .upsert(
+      {
+        kind: input.kind,
+        recipient_user_id: input.recipientUserId,
+        actor_user_id: input.actorUserId ?? null,
+        bulletin_post_id: input.postId,
+        dedupe_key: `${input.kind}/${input.postId}/${input.version}`,
+        to_email: email,
+        status: "pending",
+      },
+      { onConflict: "dedupe_key", ignoreDuplicates: true },
+    )
+    .select("id")
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  if (data?.id) await processPendingMemberNotifications({ deliveryId: data.id as string })
+}
+
+/** Tells the author their post was approved, sent back or taken down. Never blocks the review. */
+export async function notifyBulletinAuthor(
+  kind: "bulletin_post_approved" | "bulletin_post_declined",
+  postId: string,
+  reviewedAt: string,
+) {
+  try {
+    const { data } = await createAdminClient().from("bulletin_posts").select("author_id").eq("id", postId).maybeSingle()
+    if (data) await queueBulletinNotice({ kind, postId, recipientUserId: data.author_id, version: reviewedAt })
+  } catch (error) {
+    console.warn("[member-notification] bulletin author email failed:", error instanceof Error ? error.message : error)
+  }
+}
+
+/** Tells a study's author who is interested. One email per member and post. */
+export async function notifyBulletinInterest(postId: string, memberId: string) {
+  try {
+    const { data } = await createAdminClient().from("bulletin_posts").select("author_id").eq("id", postId).maybeSingle()
+    if (data) {
+      await queueBulletinNotice({
+        kind: "bulletin_interest", postId, recipientUserId: data.author_id, actorUserId: memberId, version: memberId,
+      })
+    }
+  } catch (error) {
+    console.warn("[member-notification] bulletin interest email failed:", error instanceof Error ? error.message : error)
+  }
+}
+
+/** Builds a bulletin email, or says why it should no longer go out. */
+async function bulletinNotification(
+  delivery: DeliveryRow,
+  recipient: ProfileRow,
+  email: string,
+  context: Awaited<ReturnType<typeof loadBulletinContext>>,
+): Promise<BuiltNotification | string> {
+  const post = delivery.bulletin_post_id ? context.posts.get(delivery.bulletin_post_id) : undefined
+  if (!post) return "bulletin post is unavailable"
+  const url = bulletinPostUrl(post.id)
+  const name = firstName(recipient)
+  const base = { delivery: { ...delivery, to_email: email }, tagSource: post.id }
+
+  if (delivery.kind === "bulletin_post_declined") {
+    if (post.status !== "declined" && post.status !== "removed") return "bulletin post was sent again"
+    return { ...base, content: declinedEmailContent(post, name, post.status === "removed" ? url : `${url}/edit`) }
+  }
+  if (post.status !== "published") return "bulletin post is no longer published"
+  if (delivery.kind === "bulletin_post_approved") return { ...base, content: approvedEmailContent(post, name, url) }
+  if (delivery.kind === "bulletin_interest") {
+    const actor = delivery.actor_user_id ? context.people.get(delivery.actor_user_id) : undefined
+    const actorEmail = normalizeEmail(actor?.email)
+    if (!actor || actor.is_banned || !actorEmail) return "interested member is unavailable"
+    return { ...base, content: interestEmailContent(post, name, { name: fullName(actor), context: memberContext(actor), email: actorEmail }, url) }
+  }
+
+  if (!wantsBulletinEmail(post.kind, context.preferences.get(recipient.id))) return "member turned off these bulletin emails"
+  const author = context.people.get(post.author_id)
+  if (!author || author.is_banned) return "bulletin author is unavailable"
+  // The delivery id is random and known only to this email, so it can stand in
+  // for a sign-in on the unsubscribe page.
+  const unsubscribe = `${siteUrl()}/bulletin/unsubscribe/${delivery.id}`
+  return {
+    ...base,
+    content: {
+      ...broadcastEmailContent(post, fullName(author), name, url),
+      footerLinks: [{ label: "Unsubscribe from bulletin emails", href: unsubscribe }],
+    },
+    headers: {
+      "List-Unsubscribe": `<${siteUrl()}/api/bulletin/unsubscribe/${delivery.id}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  }
+}
+
+/** Reads nothing unless a bulletin email is waiting, so other emails never depend on these tables. */
+async function loadBulletinContext(deliveries: DeliveryRow[]) {
+  const rows = deliveries.filter((delivery) => delivery.bulletin_post_id)
+  const posts = new Map<string, BulletinPost>()
+  const people = new Map<string, ProfileRow>()
+  const preferences = new Map<string, string[]>()
+  if (!rows.length) return { posts, people, preferences }
+
+  const admin = createAdminClient()
+  const { data: postRows, error: postError } = await admin
+    .from("bulletin_posts").select("*").in("id", [...new Set(rows.map((row) => row.bulletin_post_id!))])
+  if (postError) throw new Error(postError.message)
+  for (const post of (postRows ?? []) as BulletinPost[]) posts.set(post.id, post)
+
+  const personIds = [...new Set([
+    ...[...posts.values()].map((post) => post.author_id),
+    ...rows.flatMap((row) => (row.actor_user_id ? [row.actor_user_id] : [])),
+  ])]
+  const [peopleResult, preferenceResult] = await Promise.all([
+    admin.from("profiles").select("id, email, first_name, last_name, is_banned, affiliation, persona").in("id", personIds),
+    admin.from("bulletin_email_preferences").select("user_id, kinds").in("user_id", rows.map((row) => row.recipient_user_id)),
+  ])
+  if (peopleResult.error) throw new Error(peopleResult.error.message)
+  if (preferenceResult.error) throw new Error(preferenceResult.error.message)
+  for (const person of (peopleResult.data ?? []) as ProfileRow[]) people.set(person.id, person)
+  for (const row of preferenceResult.data ?? []) preferences.set(row.user_id as string, row.kinds as string[])
+  return { posts, people, preferences }
+}
+
 async function buildNotifications(deliveries: DeliveryRow[]) {
   const admin = createAdminClient()
   const profileIds = [
@@ -1134,6 +1363,8 @@ async function buildNotifications(deliveries: DeliveryRow[]) {
     ]),
   )
 
+  const bulletin = await loadBulletinContext(deliveries)
+
   const built: BuiltNotification[] = []
   const skipped: DeliveryRow[] = []
   for (const delivery of deliveries) {
@@ -1155,6 +1386,14 @@ async function buildNotifications(deliveries: DeliveryRow[]) {
         last_error: "recipient is unavailable or outside the enabled audience",
         updated_at: new Date().toISOString(),
       })
+      continue
+    }
+
+    if (delivery.bulletin_post_id) {
+      const result = await bulletinNotification(delivery, recipient, email, bulletin)
+      if (typeof result === "string") {
+        skipped.push({ ...delivery, status: "skipped", last_error: result, updated_at: new Date().toISOString() })
+      } else built.push(result)
       continue
     }
 
@@ -1344,13 +1583,14 @@ async function sendBatch(batch: BuiltNotification[]) {
     .digest("hex")
     .slice(0, 48)
   const { data, error } = await resend.batch.send(
-    batch.map(({ delivery, content, tagSource }) => ({
+    batch.map(({ delivery, content, tagSource, headers }) => ({
       from: getEnv("MEMBER_EMAIL_FROM") ?? DEFAULT_MEMBER_EMAIL_FROM,
       to: [delivery.to_email],
       replyTo: getEnv("MEMBER_EMAIL_REPLY_TO") ?? DEFAULT_MEMBER_EMAIL_REPLY_TO,
       subject: content.subject,
       html: htmlEmail(content),
       text: textEmail(content),
+      ...(headers ? { headers } : {}),
       tags: [
         { name: "kind", value: delivery.kind },
         { name: "source", value: tagValue(tagSource) },
