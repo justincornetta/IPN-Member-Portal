@@ -6,43 +6,21 @@ import { InformationCircleIcon } from "@heroicons/react/16/solid"
 import { HEALTHS, healthTitle } from "@/lib/project-tracker-preview/model"
 import { healthCounts } from "@/lib/project-tracker-preview/selectors"
 import type { Project } from "@/lib/project-tracker-preview/types"
-import { HealthIcon } from "./ui"
-
-const BAR = [
-  { key: "Green", color: "bg-emerald-500", label: "Green" },
-  { key: "Yellow", color: "bg-amber-400", label: "Yellow" },
-  { key: "Red", color: "bg-rose-600", label: "Red" },
-  { key: "none", color: "bg-zinc-300", label: "Not set" },
-] as const
 
 const Meanings = () =>
   HEALTHS.map((h) => {
     const [name, meaning] = healthTitle(h.name).split(": ")
     return (
-      <li key={h.name} className="flex items-start gap-1.5">
-        <span className="mt-[3px] shrink-0">
-          <HealthIcon health={h.name} />
-        </span>
-        <span>
-          <span className="font-semibold">{name}</span>: {meaning}
-        </span>
+      <li key={h.name}>
+        <span className="font-semibold">{name}</span>: {meaning}
       </li>
     )
   })
 
-/** The three definitions, in the open. */
-export function HealthLegend({ className = "" }: { className?: string }) {
-  return (
-    <ul aria-label="What the Health colors mean" className={`flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-zinc-600 ${className}`}>
-      <Meanings />
-    </ul>
-  )
-}
-
 const TIP_WIDTH = 304
 const TIP_HEIGHT = 104
 
-/** The same definitions behind an info button. Opens on hover, focus, or tap. */
+/** The three definitions behind an info button. Opens on hover, focus, or tap. */
 export function HealthInfo() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [at, setAt] = useState<{ left: number; top: number } | null>(null)
@@ -94,7 +72,7 @@ export function HealthInfo() {
       </button>
       {at &&
         createPortal(
-          <ul aria-hidden="true" data-health-tip style={{ ...at, width: TIP_WIDTH }} className="pointer-events-none fixed z-[70] space-y-1 rounded-xl border border-zinc-200 bg-white p-3 font-sans text-[13px] leading-snug text-zinc-800 shadow-lg">
+          <ul aria-hidden="true" data-health-tip style={{ ...at, width: TIP_WIDTH }} className="pointer-events-none fixed z-[70] space-y-1 rounded-xl bg-white p-3 font-sans text-[13px] leading-snug text-zinc-800 shadow-lg">
             <Meanings />
           </ul>,
           document.body,
@@ -103,27 +81,23 @@ export function HealthInfo() {
   )
 }
 
-/** Share of projects in each color. `counts` adds the numbers underneath. */
-export function HealthBar({ projects, counts: showCounts = false }: { projects: Project[]; counts?: boolean }) {
+const COUNTS = [
+  { key: "Red", label: "Red", style: "font-medium text-rose-700" },
+  { key: "Yellow", label: "Yellow", style: "font-medium text-amber-800" },
+  { key: "Green", label: "Green", style: "" },
+  { key: "none", label: "not set", style: "text-zinc-500" },
+] as const
+
+/** How many projects are in each color, worst first. */
+export function HealthCounts({ projects }: { projects: Project[] }) {
   const counts = healthCounts(projects)
-  const shown = BAR.filter((h) => counts[h.key] > 0)
   return (
-    <div>
-      <div role="img" aria-label={shown.map((h) => `${counts[h.key]} ${h.label}`).join(", ") || "No open projects"} className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-zinc-100">
-        {shown.map((h) => (
-          <span key={h.key} className={h.color} style={{ flexGrow: counts[h.key] }} />
-        ))}
-      </div>
-      {showCounts && (
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-zinc-700">
-          {shown.map((h) => (
-            <li key={h.key} className="inline-flex items-center gap-1.5 tabular-nums">
-              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${h.color}`} />
-              {counts[h.key]} {h.label}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ul className="flex flex-wrap gap-x-3 text-[13px] tabular-nums text-zinc-700">
+      {COUNTS.filter((h) => counts[h.key] > 0).map((h) => (
+        <li key={h.key} className={h.style}>
+          {counts[h.key]} {h.label}
+        </li>
+      ))}
+    </ul>
   )
 }

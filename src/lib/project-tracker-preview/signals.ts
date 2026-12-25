@@ -5,7 +5,7 @@ import type { Decision, Flag, Project, Team, TrackerState } from "./types.ts"
 
 /*
   One place decides which projects need a decision and which are waiting. The
-  overview, Flagged / Blocked, the rollup, and BoD Present Mode all read it, so
+  overview, Flagged and Blocked, the rollup, and BoD Present Mode all read it, so
   their numbers cannot drift apart.
 
   Notion holds one Flag per project, but a project can need a decision and wait

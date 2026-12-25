@@ -16,7 +16,7 @@ import { ConflictBadge, MoveWarning } from "./Dependencies"
 import { HealthInfo } from "./health"
 import { changeTaskForce } from "./navigate"
 import { notifySaved } from "./toast"
-import { Drawer, Field, inputClass, NotionLink, OwnerOptions, SampleTag, SelectBox, StatusPill, useSignature } from "./ui"
+import { CharsLeft, Drawer, Field, inputClass, NotionLink, OwnerOptions, RowCue, SampleTag, SelectBox, SlipBadge, StatusLabel, useSignature } from "./ui"
 
 const MAX_UPDATE = 140
 
@@ -150,6 +150,23 @@ function DateField({ label, value, onChange, note }: { label: string; value: str
   )
 }
 
+const PROJECT_FIELDS: { key: keyof ProjectFields; label: string }[] = [
+  { key: "health", label: "Health" },
+  { key: "priority", label: "Priority" },
+  { key: "flag", label: "Flag" },
+  { key: "platform", label: "Platform" },
+  { key: "originalTargetDate", label: "Original target" },
+  { key: "targetDate", label: "Current target" },
+]
+const TASK_FIELDS: { key: keyof TaskFields; label: string }[] = [
+  { key: "dueDate", label: "Due Date" },
+  { key: "priority", label: "Priority" },
+  { key: "effort", label: "Effort" },
+]
+
+/** One line instead of a tag on every field. */
+const SampleFields = ({ labels }: { labels: string[] }) => (labels.length ? <p className="mt-3 text-[13px] text-zinc-600">Sample values: {labels.join(", ")}</p> : null)
+
 const updateKey = (projectId: string) => `update:${projectId}`
 
 const postUpdate = (projectId: string, text: string, authorId: string) =>
@@ -171,13 +188,13 @@ function UpdateComposer({ project }: { project: Project }) {
         setDraftText(updateKey(project.id), "")
       }}
     >
-      <Field label="New update" note={<span className="text-xs tabular-nums text-zinc-500">{text.length}/{MAX_UPDATE}</span>}>
-        {(id) => <input id={id} value={text} maxLength={MAX_UPDATE} onChange={(event) => setDraftText(updateKey(project.id), event.target.value)} placeholder="One line on what changed" autoComplete="off" className={inputClass} />}
+      <Field label="New update" note={<CharsLeft text={text} max={MAX_UPDATE} />}>
+        {(id) => <input id={id} value={text} maxLength={MAX_UPDATE} onChange={(event) => setDraftText(updateKey(project.id), event.target.value)} autoComplete="off" className={inputClass} />}
       </Field>
       <p className="mb-1 mt-2.5 text-[13px] font-medium text-zinc-700">Posting as</p>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
         {field}
-        <button type="submit" disabled={!clean} className="btn btn-sm btn-primary min-h-10">
+        <button type="submit" disabled={!clean} className="btn btn-sm btn-secondary min-h-10">
           Post update
         </button>
       </div>
@@ -185,27 +202,28 @@ function UpdateComposer({ project }: { project: Project }) {
   )
 }
 
-const VIA: Partial<Record<UpdateEntry["via"], string>> = { Portal: "Posted in the portal", "BoD decision": "BoD decision", Undo: "Undo" }
+/* Where an update came from, when it was not simply typed in the portal. */
+const VIA: Partial<Record<UpdateEntry["via"], string | null>> = { Portal: null, "BoD decision": "BoD decision", Undo: "Undo" }
 
 function UpdatesLog({ project }: { project: Project }) {
-  if (!project.updatesLog.length) return <p className="mt-4 text-sm text-zinc-600">No updates yet. The first one you post starts the log.</p>
-  const latest = project.updatesLog.findLast((entry) => !entry.undone && entry.via !== "Undo")
+  if (!project.updatesLog.length) return <p className="mt-4 text-sm text-zinc-600">No updates yet.</p>
   return (
-    <ol className="mt-4 space-y-4 border-l-2 border-zinc-200 pl-4">
-      {[...project.updatesLog].reverse().map((entry) => (
-        <li key={entry.id} className="relative">
-          <span aria-hidden="true" className={`absolute -left-[21px] top-1.5 h-2 w-2 rounded-full ring-4 ring-white ${entry === latest ? "bg-ipn" : "bg-zinc-300"}`} />
-          <p className={`text-sm [overflow-wrap:anywhere] ${entry.undone ? "text-zinc-600 line-through" : "text-zinc-900"}`}>{entry.text}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-600">
-            <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
-            {entry.authorId && <span>{personName(entry.authorId)}</span>}
-            <span>{VIA[entry.via] ?? `From ${entry.via}`}</span>
-            {entry.sample && <SampleTag />}
-            {entry.undone && <span className="font-semibold">Undone</span>}
-            {entry === latest && <span className="font-semibold text-ipn">Shown as Latest Update</span>}
-          </p>
-        </li>
-      ))}
+    <ol className="mt-4 space-y-4">
+      {[...project.updatesLog].reverse().map((entry) => {
+        const source = entry.via in VIA ? VIA[entry.via] : `From ${entry.via}`
+        return (
+          <li key={entry.id}>
+            <p className={`text-sm [overflow-wrap:anywhere] ${entry.undone ? "text-zinc-600 line-through" : "text-zinc-900"}`}>{entry.text}</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-600">
+              <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
+              {entry.authorId && <span>{personName(entry.authorId)}</span>}
+              {source && <span>{source}</span>}
+              {entry.sample && <SampleTag />}
+              {entry.undone && <span className="font-semibold">Undone</span>}
+            </p>
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -213,11 +231,11 @@ function UpdatesLog({ project }: { project: Project }) {
 function BoardDecisions({ open, resolved }: { open: Decision[]; resolved: Decision[] }) {
   if (!open.length && !resolved.length) return null
   return (
-    <section className="mt-6 rounded-2xl border border-sun-dark bg-[#fff8df] p-4">
+    <section className="mt-6 rounded-2xl bg-[#fff3c4] p-4">
       <h3 tabIndex={-1} className="text-base font-semibold text-plum outline-none">
-        {open.length ? "BoD Decision Needed" : "BoD Decisions"}
+        {open.length ? "BoD decisions needed" : "BoD decisions"}
       </h3>
-      {open.length ? (
+      {open.length > 0 && (
         <ul className="mt-2 space-y-3">
           {open.map((d) => (
             <li key={d.id}>
@@ -225,8 +243,6 @@ function BoardDecisions({ open, resolved }: { open: Decision[]; resolved: Decisi
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="mt-1 text-sm text-zinc-700">Nothing is waiting on the BoD.</p>
       )}
       <ResolvedDecisions decisions={resolved} />
     </section>
@@ -245,9 +261,9 @@ function WaitRow({ dependency: d, project, onOpen }: { dependency: Dependency; p
       )}
       <p className="mt-0.5 text-zinc-700">{d.need}</p>
       {d.neededBy && (
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-zinc-600">
-          Needed by {formatDate(d.neededBy)}
-          {d.upstream?.targetDate && `, due ${formatDate(d.upstream.targetDate)}`}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-zinc-600">
+          <span>Needed by {formatDate(d.neededBy, false)}</span>
+          {d.upstream?.targetDate && <span>Due {formatDate(d.upstream.targetDate, false)}</span>}
           {d.lateDays > 0 && <ConflictBadge lateDays={d.lateDays} />}
         </p>
       )}
@@ -280,15 +296,14 @@ function ProjectPanel({ project, ui, onClose }: { project: Project; ui: UiState;
   const moved = value.targetDate !== project.targetDate
   const flagNote = flagSideEffect(state, project, value.flag)
   const openRecord = (id: string) => leave(() => setUi({ open: { kind: "project", id } }))
-  const sample = (key: keyof ProjectFields) => (isSampleValue(project.id, key, value[key]) ? <SampleTag /> : null)
+  const samples = PROJECT_FIELDS.filter((f) => isSampleValue(project.id, f.key, value[f.key])).map((f) => f.label)
   const linked = tasks.filter((t) => t.projectIds.includes(project.id))
-  const slip = slipDays(value)
   const isSot = value.taskForce === SOT
   const ranking = ui.taskForce === SOT && ui.sort === "rank"
   const hasNotes = Boolean(notes.supportAsks || notes.accomplishments || notes.risks || notes.metrics)
 
   return (
-    <Drawer label={`Project, ${project.taskForce}`} labelledBy={titleId} onClose={() => leave(onClose)} footer={footer}>
+    <Drawer label="Project" labelledBy={titleId} onClose={() => leave(onClose)} footer={footer}>
       <h2 id={titleId} className="text-xl font-semibold leading-tight text-plum">
         {project.name}
       </h2>
@@ -299,18 +314,18 @@ function ProjectPanel({ project, ui, onClose }: { project: Project; ui: UiState;
 
       <BoardDecisions open={open} resolved={resolved} />
 
-      <Section title="Fields">
+      <Section title="Details">
         <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 min-[420px]:grid-cols-2">
           <Choice label="Status" value={value.status} options={PROJECT_STATUSES.map((s) => s.name)} none={false} onChange={(v) => set({ status: v as Project["status"] })} />
-          <Choice label="Health" value={value.health} options={HEALTHS.map((h) => h.name)} note={<span className="flex items-center gap-1.5">{sample("health")}<HealthInfo /></span>} onChange={(v) => set({ health: v as Project["health"] })} />
+          <Choice label="Health" value={value.health} options={HEALTHS.map((h) => h.name)} note={<HealthInfo />} onChange={(v) => set({ health: v as Project["health"] })} />
           <OwnerField value={value.ownerId} onChange={(ownerId) => set({ ownerId })} />
-          <Choice label="Priority" value={value.priority} options={PRIORITIES} note={sample("priority")} onChange={(v) => set({ priority: v as Project["priority"] })} />
-          <Choice label="Flag" value={value.flag} options={FLAGS.map((f) => f.name)} none="None" note={sample("flag")} onChange={(v) => set({ flag: v as Project["flag"] })} />
-          <Choice label="Platform" value={value.platform} options={PLATFORMS.map((p) => p.name)} note={sample("platform")} onChange={(v) => set({ platform: v as Project["platform"] })} />
+          <Choice label="Priority" value={value.priority} options={PRIORITIES} onChange={(v) => set({ priority: v as Project["priority"] })} />
+          <Choice label="Flag" value={value.flag} options={FLAGS.map((f) => f.name)} none="None" onChange={(v) => set({ flag: v as Project["flag"] })} />
+          <Choice label="Platform" value={value.platform} options={PLATFORMS.map((p) => p.name)} onChange={(v) => set({ platform: v as Project["platform"] })} />
           <Choice label="Task Force" value={value.taskForce} options={TASK_FORCES.map((t) => t.name)} none={false} onChange={(v) => set({ taskForce: v as Project["taskForce"] })} />
           <Choice label="Team" value={value.team} options={TEAMS.map((t) => t.name)} none={false} onChange={(v) => set({ team: v as Team })} />
-          <DateField label="Original target" value={value.originalTargetDate} note={sample("originalTargetDate")} onChange={(originalTargetDate) => set({ originalTargetDate })} />
-          <DateField label="Current target" value={value.targetDate} note={sample("targetDate")} onChange={(targetDate) => set({ targetDate })} />
+          <DateField label="Original target" value={value.originalTargetDate} onChange={(originalTargetDate) => set({ originalTargetDate })} />
+          <DateField label="Current target" value={value.targetDate} note={<SlipBadge days={slipDays(value)} />} onChange={(targetDate) => set({ targetDate })} />
           {isSot && <Choice label="SOT Priority" value={value.sotPriority} options={SOT_PRIORITIES.map((p) => p.name)} onChange={(v) => set({ sotPriority: v as Project["sotPriority"] })} />}
           {isSot && project.taskForce === SOT && (
             <div>
@@ -325,18 +340,13 @@ function ProjectPanel({ project, ui, onClose }: { project: Project; ui: UiState;
                   )
                 ) : (
                   <button type="button" className="font-medium text-ipn hover:underline" onClick={() => leave(() => changeTaskForce(SOT, { view: "sot-priority", sort: "rank", open: null }))}>
-                    Change in Rank sort
+                    Change rank
                   </button>
                 )}
               </div>
             </div>
           )}
         </div>
-        {slip > 0 && (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
-            Target moved {plural(slip, "day")}, from {formatDate(value.originalTargetDate)} to {formatDate(value.targetDate)}.
-          </p>
-        )}
         {moved && <MoveWarning conflicts={conflictsIfMoved(state, project.id, value.targetDate)} />}
         {flagNote && (
           <p className="mt-3 rounded-lg bg-ipn-soft px-3 py-2 text-[13px] text-ipn-dark">
@@ -344,9 +354,10 @@ function ProjectPanel({ project, ui, onClose }: { project: Project; ui: UiState;
             {value.flag === null && open.length > 0 && " To keep the outcome, use Record decision above instead."}
           </p>
         )}
+        <SampleFields labels={samples} />
       </Section>
 
-      <Section title="Updates Log" aside={<span className="text-[13px] text-zinc-600">New updates are added. Old ones stay.</span>}>
+      <Section title="Updates Log">
         <UpdateComposer project={project} />
         <UpdatesLog project={project} />
       </Section>
@@ -374,28 +385,26 @@ function ProjectPanel({ project, ui, onClose }: { project: Project; ui: UiState;
         </Section>
       )}
 
-      <Section title="Linked tasks" aside={<span className="text-[13px] tabular-nums text-zinc-600">{linked.length}</span>}>
-        {linked.length ? (
-          <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200">
+      {linked.length > 0 && (
+        <Section title="Tasks">
+          <ul className="divide-y divide-zinc-200">
             {linked.map((task) => (
               <li key={task.id}>
-                <button type="button" onClick={() => leave(() => setUi({ open: { kind: "task", id: task.id } }))} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-ipn-light/60">
+                <button type="button" onClick={() => leave(() => setUi({ open: { kind: "task", id: task.id } }))} className="group flex w-full items-center gap-3 py-2.5 text-left text-sm hover:text-ipn">
                   <span className="min-w-0 flex-1 truncate" title={task.name}>
                     {task.name}
                   </span>
-                  <StatusPill status={task.status} />
+                  <StatusLabel status={task.status} />
+                  <RowCue />
                 </button>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-sm text-zinc-600">No tasks are linked to this project.</p>
-        )}
-      </Section>
+        </Section>
+      )}
 
       {hasNotes && (
         <Section title="Director review notes" aside={<SampleTag />}>
-          <p className="-mt-1 mb-3 text-[13px] text-zinc-600">Read-only here. This is written in the Notion brief and shown in BoD Present Mode.</p>
           <dl className="space-y-4 text-sm">
             <NoteList title="General support asks" items={notes.supportAsks} />
             <NoteList title="Accomplishments" items={notes.accomplishments} />
@@ -428,11 +437,11 @@ function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }) {
   const { projects } = useTracker()
   const titleId = useId()
   const { value, set, leave, footer } = useDraft<TaskFields>("task", task, (changes) => saveEdits([{ kind: "task", id: task.id, changes }], "Task drawer"))
-  const sample = (key: keyof TaskFields) => (isSampleValue(task.id, key, value[key]) ? <SampleTag /> : null)
+  const samples = TASK_FIELDS.filter((f) => isSampleValue(task.id, f.key, value[f.key])).map((f) => f.label)
   const unlinked = projects.filter((p) => !value.projectIds.includes(p.id)).sort((a, b) => a.name.localeCompare(b.name))
 
   return (
-    <Drawer label={`Task, ${task.taskForce}`} labelledBy={titleId} onClose={() => leave(onClose)} footer={footer}>
+    <Drawer label="Task" labelledBy={titleId} onClose={() => leave(onClose)} footer={footer}>
       <h2 id={titleId} className="text-xl font-semibold leading-tight text-plum">
         {task.name}
       </h2>
@@ -441,7 +450,7 @@ function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }) {
         Open task in Notion
       </NotionLink>
 
-      <Section title="Projects" aside={<span className="text-[13px] text-zinc-600">A task can link to more than one.</span>}>
+      <Section title="Projects">
         <ul className="flex flex-wrap gap-2">
           {value.projectIds.map((id) => {
             const name = projects.find((p) => p.id === id)?.name ?? "Unknown project"
@@ -470,13 +479,13 @@ function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }) {
         </div>
       </Section>
 
-      <Section title="Fields">
+      <Section title="Details">
         <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 min-[420px]:grid-cols-2">
           <Choice label="Status" value={value.status} options={TASK_STATUSES.map((s) => s.name)} none={false} onChange={(v) => set({ status: v as Task["status"] })} />
           <OwnerField value={value.ownerId} onChange={(ownerId) => set({ ownerId })} />
-          <DateField label="Due Date" value={value.dueDate} note={sample("dueDate")} onChange={(dueDate) => set({ dueDate })} />
-          <Choice label="Priority" value={value.priority} options={PRIORITIES} note={sample("priority")} onChange={(v) => set({ priority: v as Task["priority"] })} />
-          <Choice label="Effort" value={value.effort} options={EFFORTS.map((e) => e.name)} note={sample("effort")} onChange={(v) => set({ effort: v as Task["effort"] })} />
+          <DateField label="Due Date" value={value.dueDate} onChange={(dueDate) => set({ dueDate })} />
+          <Choice label="Priority" value={value.priority} options={PRIORITIES} onChange={(v) => set({ priority: v as Task["priority"] })} />
+          <Choice label="Effort" value={value.effort} options={EFFORTS.map((e) => e.name)} onChange={(v) => set({ effort: v as Task["effort"] })} />
           <Choice label="Flag" value={value.flag} options={FLAGS.map((f) => f.name)} none="None" onChange={(v) => set({ flag: v as Task["flag"] })} />
           <Choice label="Task Force" value={value.taskForce} options={TASK_FORCES.map((t) => t.name)} none={false} onChange={(v) => set({ taskForce: v as Task["taskForce"] })} />
         </div>
@@ -499,6 +508,7 @@ function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }) {
             })}
           </div>
         </fieldset>
+        <SampleFields labels={samples} />
       </Section>
     </Drawer>
   )

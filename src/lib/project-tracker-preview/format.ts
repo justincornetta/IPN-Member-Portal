@@ -37,8 +37,3 @@ export function shortName(name: string) {
   const words = name.replace(/\([^)]*\)/g, "").split(/\s+/).filter(Boolean)
   return words.length > 1 ? `${nickname ?? words[0]} ${words[words.length - 1][0]}.` : name
 }
-
-export function initials(name: string) {
-  const words = name.replace(/\([^)]*\)/g, "").split(/\s+/).filter(Boolean)
-  return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase()
-}
