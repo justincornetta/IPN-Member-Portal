@@ -6,6 +6,7 @@ import {
   BookOpenIcon,
   CalendarDaysIcon,
   ChevronRightIcon,
+  MegaphoneIcon,
   SparklesIcon,
   TicketIcon,
   UserGroupIcon,
@@ -17,6 +18,7 @@ const ICONS: Record<WhatsNewSectionKey, ComponentType<SVGProps<SVGSVGElement>>> 
   events: CalendarDaysIcon,
   conferences: TicketIcon,
   resources: BookOpenIcon,
+  bulletin: MegaphoneIcon,
   community: UserGroupIcon,
   portal: SparklesIcon,
 }
