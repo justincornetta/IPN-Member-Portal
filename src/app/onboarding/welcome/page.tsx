@@ -34,21 +34,17 @@ export default async function WelcomePage({
             <OnboardingProgress current="welcome" editorialMotion={editorialMotion} />
           </header>
           <div className={styles.welcomeCopy}>
-            <p className={styles.eyebrow}>Welcome to IPN</p>
-            <h1>A global community for what comes next.</h1>
+            <h1>Welcome to IPN</h1>
             <p>
-              IPN is a global student-led organization empowering, developing,
-              and connecting the next generation of students and rising
-              professionals in the psychedelic ecosystem.
+              We are a global, student-led network for students and early-career
+              professionals in the psychedelic field.
             </p>
           </div>
         </div>
 
         <div className={styles.portalPanel}>
           <div className={styles.portalIntro}>
-            <p className={styles.stepLabel}>Your IPN Member Portal</p>
-            <h2>Your member-exclusive home</h2>
-            <p>Find events, useful resources, and the people shaping the future of psychedelic medicine.</p>
+            <h2>What you can do in the portal</h2>
           </div>
           <PortalFeatureGrid />
           <WelcomeContinue editorialMotion={editorialMotion} />

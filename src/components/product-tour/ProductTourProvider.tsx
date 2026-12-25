@@ -325,8 +325,8 @@ export function ProductTourProvider({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ipn">
-                  Portal tour · {progress.stepIndex + 1} of {PRODUCT_TOUR_STEPS.length}
+                <p className="text-sm font-semibold text-ipn">
+                  Portal tour, step {progress.stepIndex + 1} of {PRODUCT_TOUR_STEPS.length}
                 </p>
                 <h2 id="product-tour-title" className="mt-1 text-lg font-semibold text-[#1A1034]">
                   {step.title}

@@ -2,7 +2,7 @@ import Image from "next/image"
 
 type ConferenceCoverProps = {
   imageUrl: string | null
-  category: string | null
+  category?: string | null
   hasMeetup?: boolean
   className?: string
   sizes: string
@@ -39,17 +39,16 @@ export default function ConferenceCover({
             unoptimized
             className="object-cover"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/5" />
         </>
       )}
 
       {category && (
-        <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-1 text-[11px] font-medium text-zinc-800 shadow-sm backdrop-blur-sm sm:left-4 sm:top-4">
+        <span className="absolute left-3 top-3 rounded-md bg-white px-2 py-1 text-xs font-medium text-zinc-800 sm:left-4 sm:top-4">
           {category}
         </span>
       )}
       {hasMeetup && (
-        <span className="absolute right-3 top-3 rounded-md bg-ipn px-2 py-1 text-[11px] font-medium text-white shadow-sm sm:right-4 sm:top-4">
+        <span className="absolute right-3 top-3 rounded-md bg-ipn px-2 py-1 text-xs font-medium text-white sm:right-4 sm:top-4">
           IPN meetup
         </span>
       )}

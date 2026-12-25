@@ -200,12 +200,11 @@ export function WhatsAppLanding({ mode = "onboarding" }: {
   return (
     <div className={styles.whatsappLayout}>
       <div className={styles.whatsappIntro}>
-        <p className={styles.eyebrow}>{inPortal ? "Your IPN channels" : "Member community"}</p>
-        <h1>{inPortal ? "IPN on WhatsApp" : "Meet the community on WhatsApp"}</h1>
+        <h1>{inPortal ? "IPN on WhatsApp" : "Join IPN on WhatsApp"}</h1>
         <p>
           {inPortal
-            ? "Day-to-day IPN happens here: introductions, event chat, and conference plans. Join any channel and you are added to Announcements too."
-            : "Connect in focused spaces for conversations, resources, and real-world opportunities."}
+            ? "Introductions, event chat, and conference plans. Join any channel and you are added to Announcements too."
+            : "Introductions, event chat, and conference plans. Pick a channel to start."}
         </p>
       </div>
 
@@ -244,9 +243,7 @@ export function WhatsAppLanding({ mode = "onboarding" }: {
           </article>
 
           <aside className={styles.qrStage} aria-live="polite">
-            <p className={styles.qrEyebrow}>Scan to join</p>
             <h2>Scan to join {selected.name}</h2>
-            <span className={styles.qrAccent} aria-hidden="true" />
             <div className={styles.qrFrame}>
               {qrState.status === "ready" ? (
                 <Image src={qrState.imageSrc} alt={`QR code for the IPN ${selected.name} WhatsApp channel`} width={244} height={244} loading="eager" />

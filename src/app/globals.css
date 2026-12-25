@@ -4,18 +4,14 @@
   --background: #ffffff;
   --foreground: #38313f;
 
-  /* Buttons: soft rounded shapes, a gentle top-lit fill, and a quiet lift on hover. */
+  /* Buttons: soft rounded shapes with flat fills. Hover changes color, never position. */
   --btn-radius: 0.75rem;
   --btn-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --btn-primary-fill: linear-gradient(180deg, #8157b5 0%, #6f469f 100%);
-  --btn-primary-border: rgb(86 50 128 / 0.55);
-  --btn-primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(43 26 64 / 0.16), 0 4px 12px -6px rgb(111 70 159 / 0.55);
-  --btn-primary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(43 26 64 / 0.14), 0 10px 20px -8px rgb(111 70 159 / 0.6);
+  --btn-primary-fill: #6f469f;
+  --btn-primary-fill-hover: #5e3488;
   --btn-secondary-border: #e4dcec;
   --btn-secondary-border-hover: #cdb8e2;
   --btn-secondary-ink: #2b1a40;
-  --btn-secondary-shadow: 0 1px 2px rgb(43 26 64 / 0.06);
-  --btn-secondary-shadow-hover: 0 1px 2px rgb(43 26 64 / 0.05), 0 6px 14px -8px rgb(43 26 64 / 0.22);
 }
 
 /*
@@ -85,8 +81,7 @@ body {
 /*
   One button family for the member portal, modeled on a simple rounded
   primary plus a quiet outlined secondary. Sizes: .btn-sm 36px, .btn 44px,
-  .btn-lg 48px. Hover is a 1px lift with a softer, deeper shadow; press settles
-  back down. Tailwind utilities still win when a component needs to adjust.
+  .btn-lg 48px. Tailwind utilities still win when a component needs to adjust.
 */
 @layer components {
   .btn {
@@ -109,28 +104,20 @@ body {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
-      transform 180ms var(--btn-ease),
-      box-shadow 180ms var(--btn-ease),
+      transform 80ms var(--btn-ease),
       background-color 180ms ease,
       border-color 180ms ease,
-      color 180ms ease,
-      filter 180ms ease;
-  }
-
-  .btn:hover:not(:disabled, [aria-disabled="true"]) {
-    transform: translateY(-1px);
+      color 180ms ease;
   }
 
   .btn:active:not(:disabled, [aria-disabled="true"]) {
-    transform: translateY(0) scale(0.985);
-    transition-duration: 80ms;
+    transform: scale(0.985);
   }
 
   .btn:disabled,
   .btn[aria-disabled="true"] {
     opacity: 0.5;
     cursor: not-allowed;
-    box-shadow: none;
   }
 
   .btn svg {
@@ -164,15 +151,12 @@ body {
 
   /* Primary: the one action that matters on the card or page. */
   .btn-primary {
-    border-color: var(--btn-primary-border);
     background: var(--btn-primary-fill);
     color: #fff;
-    box-shadow: var(--btn-primary-shadow);
   }
 
   .btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
-    filter: brightness(1.07) saturate(1.04);
-    box-shadow: var(--btn-primary-shadow-hover);
+    background: var(--btn-primary-fill-hover);
   }
 
   /* Secondary: white, hairline border, ink text; tints violet on hover. */
@@ -180,13 +164,11 @@ body {
     border-color: var(--btn-secondary-border);
     background: #fff;
     color: var(--btn-secondary-ink);
-    box-shadow: var(--btn-secondary-shadow);
   }
 
   .btn-secondary:hover:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--btn-secondary-border-hover);
     color: var(--color-ipn);
-    box-shadow: var(--btn-secondary-shadow-hover);
   }
 
   /* Quiet: text-weight actions (cancel, see all) with a soft wash on hover. */
@@ -196,29 +178,24 @@ body {
   }
 
   .btn-quiet:hover:not(:disabled, [aria-disabled="true"]) {
-    transform: none;
     background: var(--color-ipn-soft);
   }
 
   /* Sunflower: only on plum brand moments, where violet would disappear. */
   .btn-sun {
-    border-color: rgb(214 168 0 / 0.45);
-    background: linear-gradient(180deg, #ffdd63 0%, #ffd23f 100%);
+    background: var(--color-sun);
     color: var(--color-sun-ink);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 2px rgb(33 19 47 / 0.25), 0 4px 12px -6px rgb(255 210 63 / 0.55);
   }
 
   .btn-sun:hover:not(:disabled, [aria-disabled="true"]) {
-    filter: brightness(1.04);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 4px rgb(33 19 47 / 0.22), 0 10px 22px -8px rgb(255 210 63 / 0.6);
+    background: var(--color-sun-dark);
   }
 
-  /* On plum: a frosted outline that brightens on hover. */
+  /* On plum: an outline that brightens on hover. */
   .btn-on-dark {
     border-color: rgb(255 255 255 / 0.2);
     background: rgb(255 255 255 / 0.08);
     color: #fff;
-    backdrop-filter: blur(6px);
   }
 
   .btn-on-dark:hover:not(:disabled, [aria-disabled="true"]) {
@@ -234,18 +211,9 @@ body {
 
   @media (prefers-reduced-motion: reduce) {
     .btn,
-    .btn:hover,
     .btn:active {
       transform: none !important;
     }
-  }
-
-  .eyebrow {
-    color: var(--color-ipn);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 }
 

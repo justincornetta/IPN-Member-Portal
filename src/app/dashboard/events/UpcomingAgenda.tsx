@@ -101,7 +101,6 @@ export default function UpcomingAgenda({
 
   const activeFilter = filters.find((filter) => filter.id === filterId) ?? filters[0]
   const visible = activities.filter(activeFilter.matches)
-  const counts = new Map(filters.map((filter) => [filter.id, activities.filter(filter.matches).length]))
 
   const months = useMemo(() => {
     const groups: { key: string; label: string; items: AgendaActivity[] }[] = []
@@ -134,16 +133,13 @@ export default function UpcomingAgenda({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilterId(filter.id)}
-                  className={`inline-flex min-h-10 flex-none items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition ${
+                  className={`inline-flex min-h-10 flex-none items-center rounded-full border px-4 text-sm font-semibold transition ${
                     active
-                      ? "border-ipn bg-ipn text-white"
+                      ? "border-ipn-soft bg-ipn-soft text-ipn-dark"
                       : "border-zinc-200 bg-white text-zinc-700 hover:border-ipn/40 hover:text-ipn"
                   }`}
                 >
                   {filter.label}
-                  <span className={`text-xs font-medium ${active ? "text-white/80" : "text-zinc-500"}`}>
-                    {counts.get(filter.id)}
-                  </span>
                 </button>
               )
             })}
@@ -152,7 +148,7 @@ export default function UpcomingAgenda({
 
         {months.map((month) => (
           <div key={month.key} className="flex flex-col gap-3">
-            <h2 className="pt-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">
+            <h2 className="pt-3 text-lg font-semibold text-zinc-900">
               {month.label}
             </h2>
             {month.items.map((activity) =>

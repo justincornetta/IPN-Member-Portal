@@ -217,7 +217,7 @@ export default function InviteFriendsCard({
   return (
     <div
       id={id}
-      className={`rounded-xl border border-zinc-200 bg-white shadow-sm ${
+      className={`rounded-xl border border-zinc-200 bg-white ${
         isCompact ? "p-4" : "p-5"
       } ${className}`}
     >
