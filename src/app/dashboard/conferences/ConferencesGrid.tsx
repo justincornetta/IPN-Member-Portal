@@ -91,7 +91,7 @@ export default function ConferencesGrid({
                 onClick={() => setCategory(ALL_CATEGORIES)}
                 className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition sm:min-h-0 ${
                   category === ALL_CATEGORIES
-                    ? "border-ipn bg-ipn text-white"
+                    ? "border-ipn-soft bg-ipn-soft text-ipn-dark"
                     : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
                 }`}
               >
@@ -104,7 +104,7 @@ export default function ConferencesGrid({
                   onClick={() => setCategory(cat)}
                   className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition sm:min-h-0 ${
                     category === cat
-                      ? "border-ipn bg-ipn text-white"
+                      ? "border-ipn-soft bg-ipn-soft text-ipn-dark"
                       : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
                   }`}
                 >
@@ -121,7 +121,7 @@ export default function ConferencesGrid({
               ))}
             </div>
           ) : (
-            <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center shadow-sm">
+            <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center">
               <h2 className="text-base font-semibold text-zinc-900">No conferences match these filters</h2>
               <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">
                 Try a different search term or category.
@@ -136,7 +136,7 @@ export default function ConferencesGrid({
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center shadow-sm">
+        <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center">
           <h2 className="text-base font-semibold text-zinc-900">No past conferences yet</h2>
         </div>
       )}

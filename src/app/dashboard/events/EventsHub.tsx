@@ -101,7 +101,7 @@ function RecordingCard({ recording }: { recording: EventRecord }) {
       data-analytics-label="Recording detail card"
       className="block h-full min-w-0"
     >
-      <article className="flex h-full min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-ipn/30 hover:shadow-md sm:p-4">
+      <article className="flex h-full min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-ipn/30 sm:p-4">
         <div className="relative aspect-video overflow-hidden rounded-lg bg-zinc-900">
           {recording.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -121,23 +121,11 @@ function RecordingCard({ recording }: { recording: EventRecord }) {
         </div>
 
         <div className="mt-3 flex min-w-0 flex-1 flex-col sm:mt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="max-w-full truncate rounded-md bg-ipn-light px-2 py-1 text-[11px] font-medium text-ipn">
-              {recording.event_type}
-            </span>
-            {recording.recording_provider && (
-              <span className="max-w-full truncate rounded-md bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-500">
-                {recording.recording_provider}
-              </span>
-            )}
-            {recording.recording_category && (
-              <span className="max-w-full truncate rounded-md bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-500">
-                {recording.recording_category}
-              </span>
-            )}
-          </div>
+          <p className="truncate text-sm font-semibold text-ipn">
+            {recording.recording_category ?? recording.event_type}
+          </p>
 
-          <h3 className="mt-3 text-base font-semibold leading-snug text-zinc-900">
+          <h3 className="mt-1 text-base font-semibold leading-snug text-zinc-900">
             {recording.title}
           </h3>
           <p className="mt-2 text-sm text-zinc-500">
@@ -285,7 +273,7 @@ export default function EventsHub({
           ) : (
             <EmptyPanel
               title="No upcoming events yet"
-              body="New IPN events will appear here once the leadership team adds them to the portal."
+              body="New IPN Labs and community meetups will be listed here."
             />
           )}
         </section>
@@ -308,10 +296,10 @@ export default function EventsHub({
                   className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-9 pr-3 text-base text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-ipn/40 focus:ring-2 focus:ring-ipn/10 sm:text-sm"
                 />
               </label>
-              <div className="grid grid-cols-2 gap-2 rounded-lg border border-zinc-200 bg-white p-1 shadow-sm">
+              <div className="grid grid-cols-2 gap-2 rounded-lg border border-zinc-200 bg-white p-1">
                 {[
-                  ["IPN Lab", `IPN Labs (${ipnLabsRecordings.length})`],
-                  ["PsychedelX", `PsychedelX (${psychedelXRecordings.length})`],
+                  ["IPN Lab", "IPN Labs"],
+                  ["PsychedelX", "PsychedelX"],
                 ].map(([id, label]) => (
                   <button
                     key={id}
@@ -319,7 +307,7 @@ export default function EventsHub({
                     onClick={() => setRecordingTab(id as RecordingTab)}
                     className={`min-h-11 rounded-md px-2 py-2 text-sm font-medium transition ${
                       recordingTab === id
-                        ? "bg-ipn text-white shadow-sm"
+                        ? "bg-ipn-soft text-ipn-dark"
                         : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
                     }`}
                   >
@@ -350,7 +338,7 @@ export default function EventsHub({
                 onClick={() => setPsychedelXCategory(ALL_RECORDING_CATEGORIES)}
                 className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition ${
                   psychedelXCategory === ALL_RECORDING_CATEGORIES
-                    ? "border-ipn bg-ipn text-white"
+                    ? "border-ipn-soft bg-ipn-soft text-ipn-dark"
                     : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
                 }`}
               >
@@ -363,7 +351,7 @@ export default function EventsHub({
                   onClick={() => setPsychedelXCategory(category)}
                   className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition ${
                     psychedelXCategory === category
-                      ? "border-ipn bg-ipn text-white"
+                      ? "border-ipn-soft bg-ipn-soft text-ipn-dark"
                       : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
                   }`}
                 >

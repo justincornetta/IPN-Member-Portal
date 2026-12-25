@@ -139,7 +139,7 @@ export default async function PublicEventPage({ params }: Props) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className={styles.detail}>
           <header className={styles.detailHero}>
-            <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
               <EventArtwork src={e.thumbnail_url} />
             </div>
             <div className="mt-6">
@@ -156,7 +156,7 @@ export default async function PublicEventPage({ params }: Props) {
           </header>
 
           <aside className={styles.detailActions} aria-label="RSVP">
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-5">
               <div className="flex items-center gap-4">
                 <EventDateTile startsAt={e.starts_at} timezone={e.timezone} />
                 <p className="min-w-0 text-sm font-medium leading-6 text-zinc-700">
@@ -238,7 +238,7 @@ export default async function PublicEventPage({ params }: Props) {
 
           <div className={styles.detailContent}>
             {(e.description || e.location_details) && (
-              <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-7">
+              <section className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-7">
                 {e.description && (
                   <>
                     <h2 className="text-xl font-semibold text-zinc-900">About this event</h2>
@@ -266,7 +266,7 @@ export default async function PublicEventPage({ params }: Props) {
                     <Link
                       key={ev.slug}
                       href={`/events/${ev.slug}`}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition hover:border-ipn/30 hover:shadow-md"
+                      className="group flex items-center gap-3.5 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-ipn/30"
                     >
                       <EventDateTile startsAt={ev.starts_at} timezone={ev.timezone} size="sm" />
                       <div className="min-w-0 flex-1">
@@ -288,11 +288,9 @@ export default async function PublicEventPage({ params }: Props) {
         </div>
       </main>
 
-      <footer className="border-t border-zinc-200 bg-white px-5 py-5 text-center text-xs text-zinc-500">
+      <footer className="flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-zinc-200 bg-white px-5 py-5 text-xs text-zinc-500">
         <Link href="/" className="transition hover:text-ipn">Intercollegiate Psychedelics Network</Link>
-        {" · "}
         <Link href="/register" className="transition hover:text-ipn">Join IPN</Link>
-        {" · "}
         <Link href="/login" className="transition hover:text-ipn">Sign in</Link>
       </footer>
     </div>

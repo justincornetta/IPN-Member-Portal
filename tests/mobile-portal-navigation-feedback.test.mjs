@@ -78,7 +78,7 @@ test("dashboard newsletter links use Mailchimp issues and a dedicated portal arc
   assert.match(dashboard, /\/dashboard\/resources\?tab=newsletters/)
   assert.doesNotMatch(dashboard.slice(dashboard.indexOf("function LatestFromIpn"), dashboard.indexOf("function greetingForDate")), /tab=blog/)
   assert.match(resources, /activeTab === "newsletter"/)
-  assert.match(resources, /IPN Members Newsletter/)
+  assert.match(resources, /No newsletters published yet/)
   assert.match(defaults, /campaign-archive\.com/)
   assert.match(defaults, /eepurl\.com\/jccYiYwGYy/)
   assert.match(defaults, /newsletter-september-2026/)

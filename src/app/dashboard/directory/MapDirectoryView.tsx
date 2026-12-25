@@ -249,7 +249,7 @@ function MemberPreviewRow({
             </div>
           )}
           <p className="mt-1.5 text-xs leading-5 text-zinc-400">
-            {tags.length > 0 ? tags.join(" · ") : " "}
+            {tags.length > 0 ? tags.join(", ") : " "}
           </p>
           {bio && (
             <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-zinc-500">

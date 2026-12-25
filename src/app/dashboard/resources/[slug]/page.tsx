@@ -84,7 +84,7 @@ export default async function ResourceDetailPage({ params }: Props) {
         Back to resources
       </Link>
 
-      <article className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
+      <article className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
         {image && (
           <div className={`aspect-video w-full ${isBenefit ? "bg-white" : "bg-zinc-100"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -97,19 +97,15 @@ export default async function ResourceDetailPage({ params }: Props) {
         )}
 
         <div className="p-5 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-ipn-light px-2 py-1 text-xs font-medium text-ipn">
-              {resource.category}
-            </span>
-          </div>
+          <p className="text-sm font-semibold text-ipn">{resource.category}</p>
 
-          <h1 className="mt-4 text-2xl font-semibold leading-tight text-zinc-900">
+          <h1 className="mt-1 text-2xl font-semibold leading-tight text-zinc-900">
             {resource.title}
           </h1>
 
           {resourceMetadata.length > 0 && (
-            <p className="mt-3 text-sm text-zinc-500">
-              {resourceMetadata.join(" · ")}
+            <p className="mt-3 flex flex-wrap gap-x-4 text-sm text-zinc-500">
+              {resourceMetadata.map((item) => <span key={item}>{item}</span>)}
             </p>
           )}
 
@@ -122,9 +118,9 @@ export default async function ResourceDetailPage({ params }: Props) {
           )}
 
           {showRecommendation && (
-            <section className="mt-7 rounded-lg border border-ipn/20 bg-ipn/5 px-4 py-4">
-              <h2 className="text-xs font-medium uppercase tracking-wide text-ipn">
-                IPN Recommendation
+            <section className="mt-7 rounded-lg bg-ipn-light px-4 py-4">
+              <h2 className="text-base font-semibold text-zinc-900">
+                IPN recommendation
               </h2>
               <div className="mt-3 space-y-3 text-sm leading-7 text-zinc-700">
                 {resource.detail_body!.split("\n").map((paragraph, index) => (
@@ -135,9 +131,9 @@ export default async function ResourceDetailPage({ params }: Props) {
           )}
 
           {resource.benefit_note && (
-            <div className="mt-6 rounded-lg border border-ipn/20 bg-ipn/5 px-4 py-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-ipn">
-                Benefit
+            <div className="mt-6 rounded-lg bg-ipn-light px-4 py-3">
+              <p className="text-sm font-semibold text-zinc-900">
+                How to use it
               </p>
               <p className="mt-1 text-sm leading-6 text-zinc-700">
                 {resource.benefit_note}
@@ -154,7 +150,7 @@ export default async function ResourceDetailPage({ params }: Props) {
             data-analytics-label={isBlog ? "Read resource" : "Learn more resource"}
             className="mt-7 inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-900"
           >
-            {isBlog ? "Read More" : "Learn More"}
+            {isBlog ? "Read the article" : "Visit website"}
             <ExternalLinkIcon />
           </a>
         </div>

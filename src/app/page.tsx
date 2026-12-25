@@ -92,7 +92,7 @@ export default function Home() {
     <div className="relative flex flex-1 flex-col items-center justify-center px-4 py-4 font-sans sm:px-6 sm:py-16">
       <NeuralBackground avoidRef={cardRef} />
 
-      <main ref={cardRef} className="relative z-10 flex w-full max-w-lg flex-col items-center gap-5 rounded-2xl border border-zinc-200 bg-white px-5 py-6 text-center shadow-xl sm:gap-8 sm:px-8 sm:py-12">
+      <main ref={cardRef} className="relative z-10 flex w-full max-w-lg flex-col items-center gap-5 rounded-2xl bg-white px-5 py-6 text-center sm:gap-8 sm:px-8 sm:py-12">
 
         {/* Identity */}
         <div className="flex flex-col items-center gap-3 sm:gap-4">
@@ -103,8 +103,7 @@ export default function Home() {
               Member Portal
             </h1>
             <p className="mx-auto max-w-md text-sm leading-6 text-zinc-500 sm:text-lg sm:leading-relaxed">
-              A unified home for IPN&apos;s growing community of students,
-              researchers, and professionals.
+              For IPN&apos;s students, researchers, and professionals.
             </p>
           </div>
         </div>
@@ -160,13 +159,13 @@ export default function Home() {
           <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto">
             <Link
               href="/register"
-              className="btn btn-primary btn-lg flex items-center justify-center"
+              className="btn btn-primary btn-lg"
             >
               Create account
             </Link>
             <Link
               href="/login"
-              className="flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white/80 px-6 py-2.5 text-sm font-medium text-zinc-700 shadow-sm backdrop-blur-sm transition hover:bg-zinc-50"
+              className="btn btn-secondary btn-lg"
             >
               Sign in
             </Link>

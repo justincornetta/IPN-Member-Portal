@@ -10,7 +10,7 @@ function viewerTimezone() {
   }
 }
 
-/** A calendar-page tile (DEC / 4 / Thu) in the viewer's own time zone. */
+/** A calendar-page tile (Dec / 4 / Thu) in the viewer's own time zone. */
 export default function EventDateTile({
   startsAt,
   timezone,
@@ -29,16 +29,16 @@ export default function EventDateTile({
   return (
     <span
       aria-hidden="true"
-      className={`flex flex-none flex-col items-center overflow-hidden rounded-xl border border-ipn-rule bg-white text-center shadow-sm ${small ? "h-12 w-12" : "h-16 w-16"}`}
+      className={`flex flex-none flex-col items-center overflow-hidden rounded-xl border border-ipn-rule bg-white text-center ${small ? "h-12 w-12" : "h-16 w-16"}`}
     >
-      <span className={`w-full bg-ipn font-semibold uppercase tracking-wider text-white ${small ? "py-px text-[10px]" : "py-0.5 text-[11px]"}`}>
+      <span className={`w-full bg-ipn font-semibold text-white ${small ? "py-px text-[11px]" : "py-0.5 text-xs"}`}>
         {part({ month: "short" })}
       </span>
       <span className={`font-display font-bold text-zinc-900 ${small ? "text-lg leading-6" : "text-2xl leading-7"}`}>
         {part({ day: "numeric" })}
       </span>
       {!small && (
-        <span className="text-[11px] font-medium uppercase leading-3 text-zinc-500">{part({ weekday: "short" })}</span>
+        <span className="text-[11px] font-medium leading-3 text-zinc-500">{part({ weekday: "short" })}</span>
       )}
     </span>
   )
