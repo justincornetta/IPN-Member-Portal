@@ -7,11 +7,11 @@ export const VIEWS = [
   { id: "sot-priority", label: "By SOT Priority" },
   { id: "task-force", label: "By Task Force" },
   { id: "team", label: "By Team" },
-  { id: "flagged", label: "Flagged / Blocked" },
+  { id: "flagged", label: "Flagged and Blocked" },
   { id: "my-work", label: "My Work" },
   { id: "board", label: "BoD Present Mode" },
   { id: "granola", label: "Granola to Slack" },
-  { id: "guide", label: "Glossary / How to Use" },
+  { id: "guide", label: "Guide" },
 ] as const
 export type ViewId = (typeof VIEWS)[number]["id"]
 
@@ -22,7 +22,7 @@ export const SORTS = [
   { id: "slip", label: "Biggest slip" },
   { id: "updated", label: "Last updated" },
   { id: "name", label: "Name" },
-  { id: "rank", label: "Rank" },
+  { id: "rank", label: "Queue Rank" },
 ] as const
 export type SortId = (typeof SORTS)[number]["id"]
 

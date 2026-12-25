@@ -8,10 +8,10 @@ import { inSameQueue, joinQueue, moveInQueue, queueName, rankedQueue, stepInQueu
 import type { Group } from "@/lib/project-tracker-preview/selectors"
 import { flagSideEffect, signalsFor } from "@/lib/project-tracker-preview/signals"
 import { saveEdits, setUi, useTracker } from "@/lib/project-tracker-preview/store"
-import type { Flag, Project, ProjectEdit, ProjectFields, ProjectStatus, TaskForce, TrackerState } from "@/lib/project-tracker-preview/types"
+import type { Flag, Project, ProjectEdit, ProjectFields, TaskForce, TrackerState } from "@/lib/project-tracker-preview/types"
 import { HealthInfo } from "./health"
 import { notify, notifySaved } from "./toast"
-import { AlsoFlagged, Avatar, Blank, FlagPill, HealthPill, NONE, NotionLink, OwnerName, Pick, PriorityMark, ReadOnlyContext, StatusPill, toOptions } from "./ui"
+import { Blank, ChangeIcon, FlagPill, HealthLabel, More, NONE, onRowClick, OwnerName, Pick, ReadOnlyContext, RowCue, SlipBadge, StatusLabel, toOptions } from "./ui"
 
 function saveField<K extends keyof ProjectFields>(project: Project, key: K, value: string, what?: string) {
   notifySaved(saveEdits([{ kind: "project", id: project.id, changes: { [key]: value || null } }], "Inline edit"), what)
@@ -28,19 +28,20 @@ const PRIORITY_OPTIONS = [NONE, ...toOptions(PRIORITIES)]
 const FLAG_OPTIONS = [NONE, ...toOptions(FLAGS.map((f) => f.name))]
 const SOT_OPTIONS = [NONE, ...toOptions(SOT_PRIORITIES.map((p) => p.name))]
 
-const pickStatus = (p: Project) => (
+/* `known` means the group heading already shows the value. */
+const pickStatus = (p: Project, known = false) => (
   <Pick label={`Status of ${p.name}`} value={p.status} options={STATUS_OPTIONS} onChange={(v) => saveField(p, "status", v)}>
-    <StatusPill status={p.status} />
+    {known ? <ChangeIcon /> : <StatusLabel status={p.status} />}
   </Pick>
 )
 const pickHealth = (p: Project) => (
   <Pick label={`Health of ${p.name}`} value={p.health ?? ""} options={HEALTH_OPTIONS} onChange={(v) => saveField(p, "health", v)}>
-    {p.health ? <HealthPill health={p.health} /> : <Blank />}
+    {p.health ? <HealthLabel health={p.health} /> : <Blank />}
   </Pick>
 )
 const pickPriority = (p: Project) => (
   <Pick label={`Priority of ${p.name}`} value={p.priority ?? ""} options={PRIORITY_OPTIONS} onChange={(v) => saveField(p, "priority", v)}>
-    {p.priority ? <PriorityMark priority={p.priority} /> : <Blank />}
+    {p.priority ? <span className="text-[13px]">{p.priority}</span> : <Blank />}
   </Pick>
 )
 const pickSotPriority = (p: Project) => (
@@ -53,12 +54,12 @@ const pickOwner = (p: Project) => (
     <OwnerName id={p.ownerId} />
   </Pick>
 )
-const pickFlag = (state: TrackerState, p: Project) => (
+const pickFlag = (state: TrackerState, p: Project, known = false) => (
   <span className="flex min-w-0 items-center gap-0.5">
     <Pick label={`Flag on ${p.name}`} value={p.flag ?? ""} options={FLAG_OPTIONS} onChange={(v) => saveFlag(state, p, v)}>
-      {p.flag ? <FlagPill flag={p.flag} /> : <Blank />}
+      {known ? <ChangeIcon /> : p.flag ? <FlagPill flag={p.flag} /> : <Blank />}
     </Pick>
-    <AlsoFlagged flags={signalsFor(state, p).filter((flag) => flag !== p.flag)} />
+    {!known && <More names={signalsFor(state, p).filter((flag) => flag !== p.flag)} />}
   </span>
 )
 
@@ -68,11 +69,7 @@ export function TargetDate({ project }: { project: Pick<Project, "originalTarget
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] tabular-nums" title={slip ? `Moved from ${formatDate(project.originalTargetDate)} to ${formatDate(project.targetDate)}` : formatDate(project.targetDate)}>
       {formatDate(project.targetDate, false)}
-      {slip > 0 && (
-        <span className="rounded bg-amber-100 px-1 text-xs font-semibold text-amber-900">
-          +{slip}d<span className="sr-only"> later than the original target</span>
-        </span>
-      )}
+      <SlipBadge days={slip} />
     </span>
   )
 }
@@ -106,25 +103,14 @@ function RankControls({ project, projects, rankMode, run }: RankProps) {
 
 type Column = { id: string; label: string; width?: string; /** Width as a class, for columns that grow on wide screens. */ grow?: string; hide?: string; cell: (project: Project) => ReactNode }
 
-export type GroupStyle = "status" | "owner" | "flag" | "plain"
-
-export function GroupLabel({ group, look }: { group: { key: string; label: string }; look: GroupStyle }) {
-  if (look === "status") return <StatusPill status={group.key as ProjectStatus} />
+export function GroupToggle({ group, open, onToggle }: { group: Group<unknown>; open: boolean; onToggle: () => void }) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-2 font-display text-sm font-semibold text-plum">
-      {look === "owner" && <Avatar id={group.key === "none" ? null : group.key} />}
-      <span className="truncate">{group.label}</span>
-    </span>
-  )
-}
-
-export function GroupToggle({ group, look, open, onToggle }: { group: Group<unknown>; look: GroupStyle; open: boolean; onToggle: () => void }) {
-  return (
-    <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-center gap-2 py-2 text-left">
+    <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-center gap-2 py-2.5 text-left">
       <ChevronDownIcon aria-hidden="true" className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform ${open ? "" : "-rotate-90"}`} />
-      <GroupLabel group={group} look={look} />
+      <span title={group.hint} className="truncate font-display text-[15px] font-semibold text-plum">
+        {group.label}
+      </span>
       <span className="text-[13px] tabular-nums text-zinc-600">{group.items.length}</span>
-      {group.hint && <span className="hidden truncate text-[13px] font-normal text-zinc-500 sm:inline">{group.hint}</span>}
     </button>
   )
 }
@@ -139,18 +125,17 @@ export function useCollapsed() {
 
 export default function ProjectTable({
   groups,
-  look = "plain",
   lens = null,
-  hideColumn,
+  groupedBy,
   rankMode = false,
   headless = false,
   readOnly = false,
   only,
 }: {
   groups: Group<Project>[]
-  look?: GroupStyle
   lens?: TaskForce | null
-  hideColumn?: string
+  /** The column the group headings already show. Status and flag keep a small control so rows can still be changed. */
+  groupedBy?: string
   rankMode?: boolean
   /** One plain list without group headers. */
   headless?: boolean
@@ -176,8 +161,9 @@ export default function ProjectTable({
   const open = (project: Project) => setUi({ open: { kind: "project", id: project.id } })
   const rank = (project: Project) => <RankControls project={project} projects={projects} rankMode={rankMode} run={run} />
 
+  const known = (id: string) => groupedBy === id
   const allColumns: Column[] = [
-    ...(sot ? [{ id: "rank", label: "Rank", width: rankMode ? "116px" : "52px", cell: rank }] : []),
+    ...(sot ? [{ id: "rank", label: "Queue Rank", width: rankMode ? "122px" : "92px", cell: rank }] : []),
     {
       id: "name",
       label: "Project",
@@ -187,35 +173,26 @@ export default function ProjectTable({
         </button>
       ),
     },
-    { id: "status", label: "Status", width: "92px", cell: pickStatus },
+    { id: "status", label: "Status", width: known("status") ? "60px" : "84px", cell: (p) => pickStatus(p, known("status")) },
     { id: "health", label: "Health", width: "94px", cell: pickHealth },
     { id: "priority", label: "Priority", width: "90px", cell: pickPriority },
     ...(sot
       ? [{ id: "sotPriority", label: "SOT Priority", width: "158px", cell: pickSotPriority }]
-      : [{ id: "taskForce", label: "Task force", width: "96px", cell: (p: Project) => <span className="block truncate text-[13px]" title={p.taskForce}>{taskForceShort(p.taskForce)}</span> }]),
-    { id: "owner", label: "Owner", width: "138px", cell: pickOwner },
+      : [{ id: "taskForce", label: "Task force", width: "152px", cell: (p: Project) => <span className="block truncate text-[13px]" title={p.taskForce}>{taskForceShort(p.taskForce)}</span> }]),
+    { id: "owner", label: "Owner", width: "122px", cell: pickOwner },
     { id: "target", label: "Target", width: "104px", cell: (p) => <TargetDate project={p} /> },
-    { id: "flag", label: "Flag", width: "176px", cell: (p) => pickFlag(state, p) },
+    { id: "flag", label: "Flag", width: known("flag") ? "52px" : "158px", cell: (p) => pickFlag(state, p, known("flag")) },
     {
       id: "update",
       label: "Latest update",
       /* SOT has two extra columns, so the name needs the room more than this does. */
-      grow: sot && hideColumn !== "sotPriority" ? "w-[12%]" : "w-[14%] min-[1400px]:w-[20%]",
-      hide: sot && (rankMode || hideColumn !== "sotPriority") ? "max-[1439px]:hidden" : undefined,
+      grow: sot && groupedBy !== "sotPriority" ? "w-[12%]" : "w-[14%] min-[1400px]:w-[17%]",
+      hide: sot && (rankMode || groupedBy !== "sotPriority") ? "max-[1439px]:hidden" : undefined,
       cell: (p) => <span className="block truncate text-[13px] text-zinc-600" title={p.latestUpdate}>{p.latestUpdate}</span>,
     },
-    {
-      id: "brief",
-      label: "Brief",
-      width: "46px",
-      cell: (p) => (
-        <NotionLink url={p.url} className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ipn hover:bg-ipn-soft">
-          <span className="sr-only">Project Brief for {p.name}</span>
-        </NotionLink>
-      ),
-    },
+    { id: "open", label: "", width: "40px", cell: () => <RowCue /> },
   ]
-  const columns = allColumns.filter((column) => (only ? only.includes(column.id) : column.id !== hideColumn && !(column.id === "taskForce" && lens)))
+  const columns = allColumns.filter((column) => (only ? only.includes(column.id) : (column.id !== groupedBy || ["status", "flag"].includes(column.id)) && !(column.id === "taskForce" && lens)))
 
   /* A column that hides on narrow desktops must also drop out of the header's colSpan. */
   const hidden = columns.find((column) => column.hide)?.hide
@@ -231,7 +208,7 @@ export default function ProjectTable({
 
   return (
     <ReadOnlyContext value={readOnly}>
-      <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white lg:block">
+      <div className="hidden overflow-hidden rounded-xl bg-white lg:block">
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
             {columns.map((c) => (
@@ -239,9 +216,9 @@ export default function ProjectTable({
             ))}
           </colgroup>
           <thead>
-            <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-500">
+            <tr className="text-xs text-zinc-600">
               {columns.map((c) => (
-                <th key={c.id} scope="col" className={`h-9 truncate px-1.5 font-medium first:pl-4 ${["status", "health", "priority", "sotPriority", "owner", "flag"].includes(c.id) ? "pl-2.5" : ""} ${c.hide ?? ""}`}>
+                <th key={c.id} scope="col" aria-label={c.label || "Open project"} className={`h-9 truncate px-1.5 font-medium first:pl-4 ${["status", "health", "priority", "sotPriority", "owner", "flag"].includes(c.id) ? "pl-2.5" : ""} ${c.hide ?? ""}`}>
                   {c.id === "health" ? (
                     <span className="inline-flex items-center gap-0.5">
                       {c.label}
@@ -255,11 +232,11 @@ export default function ProjectTable({
             </tr>
           </thead>
           {groups.map((group) => (
-            <tbody key={group.key} className="border-b border-zinc-200 last:border-b-0">
+            <tbody key={group.key}>
               {!headless && (
-                <tr className="bg-zinc-50">
+                <tr className="border-t border-zinc-200">
                   <th colSpan={columns.length - (hidden ? 1 : 0)} scope="rowgroup" className="px-3 font-normal">
-                    <GroupToggle group={group} look={look} open={isOpen(group.key)} onToggle={() => toggle(group.key)} />
+                    <GroupToggle group={group} open={isOpen(group.key)} onToggle={() => toggle(group.key)} />
                   </th>
                   {hidden && <td className={hidden} />}
                 </tr>
@@ -273,9 +250,7 @@ export default function ProjectTable({
                       key={p.id}
                       data-project={p.id}
                       draggable={rankMode}
-                      onClick={(event) => {
-                        if (!(event.target as HTMLElement).closest("select, a, button")) open(p)
-                      }}
+                      onClick={onRowClick(() => open(p))}
                       onDragStart={(event) => {
                         event.dataTransfer.effectAllowed = "move"
                         event.dataTransfer.setData("text/plain", p.id)
@@ -311,32 +286,33 @@ export default function ProjectTable({
       <div className="space-y-5 lg:hidden">
         {groups.map((group) => (
           <section key={group.key} aria-label={group.label}>
-            {!headless && <GroupToggle group={group} look={look} open={isOpen(group.key)} onToggle={() => toggle(group.key)} />}
-            {isOpen(group.key) && group.items.length > 0 && (
-              <ul className="grid gap-2.5 sm:grid-cols-2">
+            {!headless && <GroupToggle group={group} open={isOpen(group.key)} onToggle={() => toggle(group.key)} />}
+            {isOpen(group.key) && (
+              <ul className="divide-y divide-zinc-200 rounded-xl bg-white">
                 {group.items.map((p) => (
-                  <li key={p.id} className="min-w-0 rounded-xl border border-zinc-200 bg-white p-3.5">
+                  <li key={p.id} onClick={onRowClick(() => open(p))} className="group min-w-0 cursor-pointer p-3.5">
                     <div className="flex items-start gap-2">
                       <button type="button" onClick={() => open(p)} className="min-w-0 flex-1 rounded text-left text-[15px] font-semibold leading-snug text-plum">
                         {p.name}
                       </button>
-                      <NotionLink url={p.url} className="-mr-1.5 -mt-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ipn">
-                        <span className="sr-only">Project Brief for {p.name}</span>
-                      </NotionLink>
+                      <span className="-my-1 flex min-h-7 items-center">
+                        {known("status") && pickStatus(p, true)}
+                        {known("flag") && pickFlag(state, p, true)}
+                        <RowCue />
+                      </span>
                     </div>
-                    <div className="-mx-1 mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                      {pickStatus(p)}
+                    <div className="-mx-1 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      {!known("status") && pickStatus(p)}
                       {p.health && pickHealth(p)}
-                      {signalsFor(state, p).length > 0 && pickFlag(state, p)}
+                      {!known("flag") && signalsFor(state, p).length > 0 && pickFlag(state, p)}
                     </div>
-                    <div className="mt-1 flex items-center justify-between gap-3">
-                      <span className="-ml-1 min-w-0">{pickOwner(p)}</span>
+                    <div className="mt-0.5 flex items-center justify-between gap-3">
+                      <span className="-ml-1 min-w-0">{!known("owner") && pickOwner(p)}</span>
                       <TargetDate project={p} />
                     </div>
-                    {p.latestUpdate && <p className="mt-1.5 truncate text-[13px] text-zinc-600">{p.latestUpdate}</p>}
                     {sot && rankMode && (
-                      <div className="mt-2 flex items-center justify-between border-t border-zinc-100 pt-2 text-[13px] text-zinc-600">
-                        <span>Queue Rank, {queueName(p)}</span>
+                      <div className="mt-1.5 flex items-center justify-between text-[13px] text-zinc-600">
+                        Queue Rank
                         {rank(p)}
                       </div>
                     )}

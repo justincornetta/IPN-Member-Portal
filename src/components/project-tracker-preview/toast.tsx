@@ -18,9 +18,9 @@ export function notify(text: string) {
   listeners.forEach((listener) => listener())
 }
 
-/** "Saved. 2 patches sent to Notion." style message for a save result. */
+/** Says what a save did. The Notion Sync Log holds the details. */
 export function notifySaved(patches: number, what = "Saved") {
-  notify(patches ? `${what}. ${patches} simulated Notion ${patches === 1 ? "patch" : "patches"} logged.` : "Nothing changed, so nothing was sent.")
+  notify(patches ? `${what}.` : "Nothing changed.")
 }
 
 export function Toaster() {

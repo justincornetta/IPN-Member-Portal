@@ -44,6 +44,7 @@ export function sortTasks(tasks: Task[], sort: SortId) {
   return [...tasks].sort((a, b) => compare(a, b) || dateOrder(a.dueDate, b.dueDate) || a.name.localeCompare(b.name))
 }
 
+/** `hint` is what the group means, shown as a tooltip on its label. */
 export type Group<T> = { key: string; label: string; hint?: string; items: T[] }
 
 function byOwner<T extends { ownerId: string | null }>(items: T[]): Group<T>[] {
@@ -62,14 +63,14 @@ export function groupProjects(projects: Project[], view: ViewId, statuses: UiSta
     case "sot-priority": {
       const lanes: Group<Project>[] = SOT_PRIORITIES.map((p) => ({ key: p.name, label: p.name, hint: p.meaning, items: projects.filter((x) => x.sotPriority === p.name) }))
       const rest = projects.filter((x) => x.sotPriority === null)
-      return rest.length ? [...lanes, { key: "none", label: "No SOT Priority", hint: "Pick one so it joins the right queue.", items: rest }] : lanes
+      return nonEmpty([...lanes, { key: "none", label: "No SOT Priority", items: rest }])
     }
     case "task-force":
       return nonEmpty(TASK_FORCES.map((t) => ({ key: t.name, label: t.name, items: projects.filter((p) => p.taskForce === t.name) })))
     case "team":
       return nonEmpty(TEAMS.map((t) => ({ key: t.name, label: t.name, items: projects.filter((p) => p.team === t.name) })))
     default:
-      return PROJECT_STATUSES.filter((s) => statuses.includes(s.name)).map((s) => ({ key: s.name, label: s.name, hint: s.meaning, items: projects.filter((p) => p.status === s.name) }))
+      return nonEmpty(PROJECT_STATUSES.filter((s) => statuses.includes(s.name)).map((s) => ({ key: s.name, label: s.name, hint: s.meaning, items: projects.filter((p) => p.status === s.name) })))
   }
 }
 
@@ -84,7 +85,7 @@ export function groupTasks(tasks: Task[], view: ViewId, statuses: UiState["taskS
       return nonEmpty([...groups, { key: "none", label: "No team", items: tasks.filter((x) => !x.teams.length) }])
     }
     default:
-      return TASK_STATUSES.filter((s) => statuses.includes(s.name)).map((s) => ({ key: s.name, label: s.name, hint: s.meaning, items: tasks.filter((x) => x.status === s.name) }))
+      return nonEmpty(TASK_STATUSES.filter((s) => statuses.includes(s.name)).map((s) => ({ key: s.name, label: s.name, hint: s.meaning, items: tasks.filter((x) => x.status === s.name) })))
   }
 }
 
@@ -137,13 +138,8 @@ export function summarize(state: TrackerState, projects: Project[], tasks: Task[
   const open = projects.filter((p) => isOpen(p.status))
   const due = tasks.filter((t) => t.status !== "Done" && t.dueDate && daysBetween(today, t.dueDate) <= SOON_DAYS)
   return {
-    open,
-    active: open.filter((p) => p.status === "Active").length,
-    health: healthCounts(open),
-    flaggedProjects: open.filter((p) => needsAttention(state, p)).length,
-    flaggedTasks: tasks.filter(taskNeedsAttention).length,
     decisions: openDecisions(state.decisions, open).length,
-    slipped: open.filter((p) => slipDays(p) > 0),
+    slipped: open.filter((p) => slipDays(p) > 0).length,
     dueSoon: due.length,
     overdue: due.filter((t) => t.dueDate! < today).length,
   }
