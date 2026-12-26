@@ -85,7 +85,7 @@ await attempt("register", async () => {
 })
 
 await attempt("welcome", async () => {
-  if (!page.url().includes("/onboarding/welcome")) await page.goto(`${base}/onboarding/welcome?motion=editorial`, { waitUntil: "networkidle" })
+  if (!page.url().includes("/onboarding/welcome")) await page.goto(`${base}/onboarding/welcome`, { waitUntil: "networkidle" })
   await page.getByRole("button", { name: /continue/i }).first().click().catch(() => page.getByRole("link", { name: /continue/i }).first().click())
   await page.waitForLoadState("networkidle")
   await shot("whatsapp-step")

@@ -17,9 +17,9 @@ const dependencies = {
   "next/link": ({ children, href, ...props }) => React.createElement("a", { href, ...props }, children),
   "./EventArtworkCard.module.css": { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) },
   "@/components/events/EventArtwork": ({ src }) => React.createElement("img", { src, alt: "" }),
-  "@/components/events/AddToCalendarButton": ({ className }) => React.createElement("button", { className, type: "button" }, "Add to Calendar"),
+  "@/components/events/AddToCalendarButton": ({ className }) => React.createElement("button", { className, type: "button" }, "Add to calendar"),
   "@/components/events/EventDateTime": () => React.createElement("span", null, "Example event date"),
-  "@/components/events/EventDateTile": () => React.createElement("span", null, "Example date tile"),
+  "@/components/events/EventFact": ({ label, children }) => React.createElement("div", null, React.createElement("dt", null, label), React.createElement("dd", null, children)),
   "@/components/ui/Dialog": ({ open, children }) => open ? React.createElement("div", { role: "dialog" }, children) : null,
   "@/components/events/ExternalRegistrationAction": ({ url, className }) => React.createElement("a", { href: url, className }, "Register on Eventbrite"),
   "@/components/whatsapp/WhatsAppHandoffAction": ({ label, className, icon }) => React.createElement("button", { className, type: "button", "aria-label": icon ? label : undefined, "data-tip": icon ? label : undefined }, icon ?? label),
@@ -55,7 +55,7 @@ test("registered join-soon state uses status text, disabled join and quiet secon
   assert.doesNotMatch(html, /Chat coming soon/)
   assert.match(html, /aria-label="Cancel RSVP" data-tip="Cancel RSVP"[^>]*class="iconAction cancelAction"><svg/)
   assert.ok(html.indexOf("You’re registered") < html.indexOf(">Join event"))
-  assert.ok(html.indexOf(">Join event") < html.indexOf("Add to Calendar</button>"))
+  assert.ok(html.indexOf(">Join event") < html.indexOf("Add to calendar</button>"))
 })
 test("the existing 24-hour gate opens exactly at the boundary, with a join URL", () => {
   for (const hours of [24, 6]) {
@@ -74,9 +74,9 @@ test("unregistered and compact states retain RSVP and calendar without member-on
   for (const variant of ["full", "compact"]) {
     const html = render({ is_registered: false }, variant)
     assert.match(html, />RSVP<\/button>/)
-    assert.match(html, /Add to Calendar/)
+    assert.match(html, /Add to calendar/)
     assert.doesNotMatch(html, /Join event<\/button>|Cancel RSVP|chat"/)
-    assert.ok(html.indexOf(">RSVP</button>") < html.indexOf("Add to Calendar</button>"))
+    assert.ok(html.indexOf(">RSVP</button>") < html.indexOf("Add to calendar</button>"))
   }
 })
 test("the chat link goes to the standing group for the event type, only after registration", () => {
@@ -94,10 +94,10 @@ test("external ticket access keeps the provider registration path and no portal 
   assert.doesNotMatch(html, />RSVP<\/button>|Join event<\/button>/)
 })
 test("unregistered cards say what an RSVP gets you instead of a negative status", () => {
-  const online = render({ is_registered: false })
+  const online = render({ is_registered: false }, "detail")
   assert.match(online, /RSVP to get reminders and the join link\./)
   assert.doesNotMatch(online, /Not registered/)
-  const inPerson = render({ is_registered: false, join_url: null, location_label: "Brooklyn, NY" })
+  const inPerson = render({ is_registered: false, join_url: null, location_label: "Brooklyn, NY" }, "detail")
   assert.match(inPerson, /RSVP to save your spot and get reminders\./)
   assert.match(render({ is_registered: false, registration_count: 24 }), /20\+ going/)
 })

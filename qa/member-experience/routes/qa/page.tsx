@@ -2,7 +2,7 @@ import Link from "next/link"
 
 const links = [
   ["Start as a brand-new visitor (registration)", "/api/qa/login?reset=1&next=/register"],
-  ["Sign in as Maya, who just registered", "/api/qa/login?as=new&reset=1&next=/onboarding/welcome?motion=editorial"],
+  ["Sign in as Maya, who just registered", "/api/qa/login?as=new&reset=1&next=/onboarding/welcome"],
   ["Sign in as Jordan, an active member", "/api/qa/login?as=active&reset=1&next=/dashboard"],
   ["Sign out", "/api/qa/login?next=/"],
 ]

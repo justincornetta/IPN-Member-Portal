@@ -1,5 +1,4 @@
 import { expect, test, type Locator } from "@playwright/test"
-import { mkdir } from "node:fs/promises"
 
 async function expectReachable(link: Locator) {
   await link.page().evaluate(async () => { await Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))) })
@@ -30,41 +29,34 @@ test.afterEach(async ({ page }) => {
 })
 
 for (const [width, height] of [[1440, 1080], [1440, 900], [1280, 800], [1024, 768], [800, 600], [761, 600], [760, 600], [390, 844], [320, 568]]) {
-  for (const editorial of [true, false]) {
-    test(`all channels can continue at ${width}x${height}, editorial=${editorial}`, async ({ page }) => {
+    test(`all channels can continue at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await page.goto(`/onboarding/whatsapp${editorial ? "?motion=editorial" : ""}`)
+      await page.goto("/onboarding/whatsapp")
       await page.evaluate(() => document.fonts.ready)
       for (const name of ["General", "Labs Events", "Conferences"]) {
         await page.getByRole("radio", { name: new RegExp(name) }).click()
-        if (width > 760) await expect(page.getByRole("img", { name: new RegExp(`QR code for the IPN ${name}`) })).toBeVisible()
+        if (width > 767) await expect(page.getByRole("img", { name: new RegExp(`QR code for the IPN ${name}`) })).toBeVisible()
         const link = page.getByRole("link", { name: "Continue to member portal" })
         await expectReachable(link)
         await link.click({ trial: true })
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-      if (editorial) {
-        await mkdir("docs/signup-whatsapp/screenshots", { recursive: true })
-        await page.screenshot({ path: `docs/signup-whatsapp/screenshots/after-${width}x${height}.png`, fullPage: true, animations: "disabled" })
-      }
       await page.getByRole("link", { name: "Continue to member portal" }).click()
       await expect(page).toHaveURL(/\/dashboard$/)
       await expect(page.getByRole("heading", { name: "Member portal QA destination" })).toBeVisible()
     })
-  }
 }
 
 test("QR failure and blocked popup keep the portal link reachable", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1080 })
   await page.route("**/api/whatsapp/handoffs/**", route => route.fulfill({ json: { error: "QA unavailable" } }))
-  await page.goto("/onboarding/whatsapp?motion=editorial")
+  await page.goto("/onboarding/whatsapp")
   await expect(page.getByText("The QR code could not be loaded.")).toBeVisible()
   await page.evaluate(() => { window.open = () => null })
-  await expectReachable(page.getByRole("link", { name: /Join General channel/ }))
-  await page.getByRole("link", { name: /Join General channel/ }).click()
+  await expectReachable(page.getByRole("link", { name: /Join General/ }))
+  await page.getByRole("link", { name: /Join General/ }).click()
   await expect(page.getByText("Allow new tabs for this site, then try again.").filter({ visible: true })).toBeVisible()
   await expectReachable(page.getByRole("link", { name: "Continue to member portal" }))
-  await page.screenshot({ path: "docs/signup-whatsapp/screenshots/after-errors.png", fullPage: true, animations: "disabled" })
   await page.getByRole("link", { name: "Continue to member portal" }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 })
@@ -72,14 +64,14 @@ test("QR failure and blocked popup keep the portal link reachable", async ({ pag
 test("welcome, keyboard channel switching and same-device joining preserve continuation", async ({ page, context }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/onboarding/welcome?motion=editorial")
+  await page.goto("/onboarding/welcome")
   await page.getByRole("link", { name: "Continue", exact: false }).click()
-  await expect(page).toHaveURL(/\/onboarding\/whatsapp\?motion=editorial$/)
+  await expect(page).toHaveURL(/\/onboarding\/whatsapp$/)
   await page.getByRole("radio", { name: /General/ }).focus()
   await page.keyboard.press("ArrowDown")
-  await expect(page.getByRole("radio", { name: "Labs Events" })).toBeFocused()
+  await expect(page.getByRole("radio", { name: /Labs Events/ })).toBeFocused()
   const popupPromise = context.waitForEvent("page")
-  await page.getByRole("link", { name: /Join Labs Events channel/ }).click()
+  await page.getByRole("link", { name: /Join Labs Events/ }).click()
   const popup = await popupPromise
   await expect(popup.getByRole("heading", { name: "Local channel handoff" })).toBeVisible()
   await popup.close()

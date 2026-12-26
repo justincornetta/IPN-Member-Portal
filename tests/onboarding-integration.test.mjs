@@ -14,7 +14,7 @@ test("WhatsApp UI uses the foundation handoff and no tracked QR fixtures", async
   assert.match(adapter, /new URL\(handoff\.handoffPath, window\.location\.origin\)/)
   assert.match(adapter, /QRCode\.toDataURL/)
   assert.match(landing, /desktop_qr_scan/)
-  assert.match(landing, /matchMedia\("\(max-width: 760px\)"\)/)
+  assert.match(landing, /"\(max-width: 767px\)"[\s\S]*matchMedia\(PHONE_QUERY\)/)
   assert.match(landing, /Date\.parse\(target\.expiresAt\) - Date\.now\(\) - 60_000/)
   assert.match(landing, /finally \{\s+setContinuing\(false\)\s+router\.push\("\/dashboard"\)/)
   assert.match(landing, /window\.open\("about:blank", "_blank"\)/)
@@ -27,11 +27,11 @@ test("WhatsApp UI uses the foundation handoff and no tracked QR fixtures", async
 })
 
 test("community and event actions centralize handoffs while personal contacts remain separate", async () => {
-  const community = await readFile(new URL("../src/components/community/WhatsAppCommunityCard.tsx", import.meta.url), "utf8")
+  const community = await readFile(new URL("../src/app/dashboard/ActivationChecklist.tsx", import.meta.url), "utf8")
   const eventCard = await readFile(new URL("../src/components/events/EventCard.tsx", import.meta.url), "utf8")
   const authActions = await readFile(new URL("../src/lib/auth/actions.ts", import.meta.url), "utf8")
 
-  assert.match(community, /href="\/onboarding\/whatsapp\?motion=editorial"/)
+  assert.match(community, /href: "\/onboarding\/whatsapp"/)
   assert.doesNotMatch(community, /NEXT_PUBLIC_WHATSAPP/)
   assert.match(eventCard, /WhatsAppHandoffAction/)
   assert.doesNotMatch(eventCard, /href=\{eventChat/)
