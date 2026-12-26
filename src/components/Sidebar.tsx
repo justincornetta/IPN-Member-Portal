@@ -12,13 +12,14 @@ import {
 } from "@heroicons/react/24/outline"
 import AdminMenu from "@/components/admin/AdminMenu"
 import icon from "../../assets/purple_icon.png"
-import { WhatsAppIcon } from "@/components/community/WhatsAppCommunityCard"
+import WhatsAppIcon from "@/components/community/WhatsAppIcon"
 import { signOut } from "@/lib/auth/actions"
 
 const NAV = [
   {
     href: "/dashboard",
-    label: "Dashboard",
+    label: "Home",
+    tourId: "dashboard",
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
@@ -28,6 +29,7 @@ const NAV = [
   {
     href: "/dashboard/directory",
     label: "Community",
+    tourId: "community",
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
@@ -37,6 +39,7 @@ const NAV = [
   {
     href: "/dashboard/events",
     label: "Events",
+    tourId: "events",
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
@@ -46,6 +49,7 @@ const NAV = [
   {
     href: "/dashboard/conferences",
     label: "Conferences",
+    tourId: "conferences",
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
@@ -55,6 +59,7 @@ const NAV = [
   {
     href: "/dashboard/resources",
     label: "Resources",
+    tourId: "resources",
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
@@ -64,13 +69,14 @@ const NAV = [
 ]
 
 const MOBILE_NAV = [
-  { ...NAV[0], label: "Home" },
+  { ...NAV[0], label: "Home", tourId: "home" },
   NAV[1],
   NAV[2],
   NAV[3],
   {
     href: "/dashboard/profile",
     label: "Profile",
+    tourId: "profile",
     icon: <UserCircleIcon className="h-6 w-6" aria-hidden="true" />,
   },
 ]
@@ -87,15 +93,12 @@ type Props = {
 function AvatarCircle({
   avatarUrl,
   initials,
-  size = "sm",
 }: {
   avatarUrl: string | null
   initials: string
-  size?: "sm" | "md"
 }) {
-  const cls = size === "md" ? "h-10 w-10 text-sm" : "h-8 w-8 text-xs"
   return (
-    <div className={`${cls} flex-shrink-0 overflow-hidden rounded-full`}>
+    <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full text-xs">
       {avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -140,19 +143,20 @@ function NavContent({
             <Link
               key={item.href}
               href={item.href}
-              data-tour-nav={item.href === "/dashboard/directory" ? "community" : item.label.toLowerCase()}
+              data-tour-nav={item.tourId}
               onClick={onClose}
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
                 active
-                  ? "bg-ipn-light font-medium text-ipn"
+                  ? "bg-ipn-light text-ipn"
                   : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               }`}
             >
-              <span className={active ? "text-ipn" : "text-zinc-400"}>{item.icon}</span>
+              <span className={active ? "text-ipn" : "text-zinc-500"}>{item.icon}</span>
               <span className="flex-1">{item.label}</span>
               <NavigationHint label={item.label} />
               {isDirectory && pendingRequestCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-semibold text-white">
                   {pendingRequestCount > 9 ? "9+" : pendingRequestCount}
                 </span>
               )}
@@ -167,9 +171,9 @@ function NavContent({
           data-analytics-label="WhatsApp"
           onClick={onClose}
           aria-current={pathname === "/dashboard/whatsapp" ? "page" : undefined}
-          className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+          className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
             pathname === "/dashboard/whatsapp"
-              ? "bg-ipn-light font-medium text-ipn"
+              ? "bg-ipn-light text-ipn"
               : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
           }`}
         >
@@ -183,13 +187,13 @@ function NavContent({
           href="/dashboard/profile"
           data-tour-nav="profile"
           onClick={onClose}
-          className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+          className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
             profileActive
-              ? "bg-ipn-light font-medium text-ipn"
+              ? "bg-ipn-light text-ipn"
               : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
           }`}
         >
-          <span className={profileActive ? "text-ipn" : "text-zinc-400"}>
+          <span className={profileActive ? "text-ipn" : "text-zinc-500"}>
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
             </svg>
@@ -209,9 +213,9 @@ function NavContent({
             window.dispatchEvent(new Event("ipn:open-feedback"))
             onClose?.()
           }}
-          className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
+          className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
         >
-          <span className="text-zinc-400">
+          <span className="text-zinc-500">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 9.75h6.75m-6.75 3h4.5m8.625-.75c0 4.142-4.03 7.5-9 7.5a10.6 10.6 0 0 1-3.45-.566L3 20.25l1.316-3.95A6.9 6.9 0 0 1 3 12c0-4.142 4.03-7.5 9-7.5s9 3.358 9 7.5Z" />
             </svg>
@@ -221,26 +225,14 @@ function NavContent({
       </nav>
 
       <div className="border-t border-zinc-100 px-4 py-3">
-        <div className="flex items-center justify-between">
-          <Link
-            href="/dashboard/profile"
-            onClick={onClose}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded transition hover:opacity-75"
-          >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <AvatarCircle avatarUrl={avatarUrl} initials={initials} />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-zinc-800">{displayName}</p>
-            </div>
-          </Link>
-          <form action={signOut}>
-            <button
-              type="submit"
-              title="Sign out"
-              className="ml-2 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded text-zinc-400 hover:text-zinc-600"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25" />
-              </svg>
+            <p className="truncate text-sm font-medium text-zinc-800">{displayName}</p>
+          </div>
+          <form action={signOut} className="flex-none">
+            <button type="submit" className="btn btn-quiet btn-sm px-2.5 text-zinc-600">
+              Sign out
             </button>
           </form>
         </div>
@@ -275,10 +267,10 @@ export default function Sidebar({ firstName, lastName, email, avatarUrl, pending
   return (
     <>
       {/* ── Mobile: top header bar ───────────────────── */}
-      <header className="flex h-[4.5rem] flex-shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 shadow-sm md:hidden">
+      <header className="flex h-16 flex-shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 md:hidden">
         <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2.5 rounded-lg">
-          <Image src={icon} alt="IPN" width={38} height={38} />
-          <span className="text-lg font-semibold text-zinc-950">IPN Member Portal</span>
+          <Image src={icon} alt="IPN" width={32} height={32} />
+          <span className="text-base font-semibold text-zinc-900">IPN Member Portal</span>
         </Link>
 
         <div className="flex items-center gap-1">
@@ -293,7 +285,7 @@ export default function Sidebar({ firstName, lastName, email, avatarUrl, pending
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-ipn-light text-ipn transition hover:bg-ipn/10"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ipn transition hover:bg-ipn-light"
           >
             <Bars3Icon className="h-7 w-7" aria-hidden="true" />
           </button>
@@ -326,7 +318,7 @@ export default function Sidebar({ firstName, lastName, email, avatarUrl, pending
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close navigation"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-600"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100"
               >
                 <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -338,7 +330,7 @@ export default function Sidebar({ firstName, lastName, email, avatarUrl, pending
 
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 px-2 pt-1 shadow-[0_-10px_30px_rgba(24,24,27,0.08)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white px-2 pt-1 md:hidden"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.5rem)" }}
       >
         <div className="mx-auto grid max-w-md grid-cols-5 gap-0.5">
@@ -352,19 +344,19 @@ export default function Sidebar({ firstName, lastName, email, avatarUrl, pending
               <Link
                 key={item.href}
                 href={item.href}
-                data-tour-nav={item.href === "/dashboard/directory" ? "community" : item.label.toLowerCase()}
+                data-tour-nav={item.tourId}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1.5 text-[10px] font-medium leading-none transition min-[380px]:text-[11px] ${
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1.5 text-[11px] font-medium leading-none transition ${
                   active
                     ? "bg-ipn-light text-ipn"
-                    : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+                    : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                 }`}
               >
-                <span className={active ? "text-ipn" : "text-zinc-400"}>{item.icon}</span>
+                <span className={active ? "text-ipn" : "text-zinc-500"}>{item.icon}</span>
                 <span className="max-w-full truncate">{item.label}</span>
                 <span className="absolute left-2 top-1"><NavigationHint label={item.label} /></span>
                 {isDirectory && pendingRequestCount > 0 && (
-                  <span className="absolute right-3 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white">
+                  <span className="absolute right-3 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-semibold leading-none text-white">
                     {pendingRequestCount > 9 ? "9+" : pendingRequestCount}
                   </span>
                 )}

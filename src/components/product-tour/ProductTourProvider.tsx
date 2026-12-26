@@ -1,5 +1,6 @@
 "use client"
 
+import { XMarkIcon } from "@heroicons/react/24/outline"
 import {
   createContext,
   useCallback,
@@ -299,7 +300,7 @@ export function ProductTourProvider({
         <div className="pointer-events-none fixed inset-0 z-[70]" aria-live="polite">
           {targetRect && (
             <div
-              className="fixed rounded-xl border-2 border-ipn shadow-[0_0_0_5px_rgba(102,79,161,0.14)] motion-safe:transition-all motion-reduce:transition-none"
+              className="fixed rounded-xl border-2 border-ipn motion-safe:transition-all motion-reduce:transition-none"
               style={{
                 left: targetRect.left - 5,
                 top: targetRect.top - 5,
@@ -317,7 +318,7 @@ export function ProductTourProvider({
             aria-labelledby="product-tour-title"
             tabIndex={-1}
             style={cardStyle}
-            className={`pointer-events-auto fixed inset-x-3 overflow-y-auto rounded-2xl border border-ipn/20 bg-white p-4 shadow-2xl outline-none motion-safe:transition-all motion-reduce:transition-none md:inset-x-auto md:bottom-auto md:max-h-[min(32rem,calc(100dvh-2rem))] md:p-5 ${
+            className={`pointer-events-auto fixed inset-x-3 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-4 shadow-lg outline-none motion-safe:transition-all motion-reduce:transition-none md:inset-x-auto md:bottom-auto md:max-h-[min(32rem,calc(100dvh-2rem))] md:p-5 ${
               step.id === "feedback"
                 ? "top-[calc(1rem+env(safe-area-inset-top))] max-h-[calc(100dvh-2rem-env(safe-area-inset-top))] md:top-auto"
                 : "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-h-[calc(100dvh-6.5rem)]"
@@ -325,10 +326,10 @@ export function ProductTourProvider({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ipn">
-                  Portal tour · {progress.stepIndex + 1} of {PRODUCT_TOUR_STEPS.length}
+                <p className="text-sm text-zinc-600">
+                  {progress.stepIndex + 1} of {PRODUCT_TOUR_STEPS.length}
                 </p>
-                <h2 id="product-tour-title" className="mt-1 text-lg font-semibold text-[#1A1034]">
+                <h2 id="product-tour-title" className="mt-1 text-lg font-semibold text-zinc-900">
                   {step.title}
                 </h2>
               </div>
@@ -338,10 +339,10 @@ export function ProductTourProvider({
                 className="-mr-2 -mt-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-ipn"
                 aria-label="Pause portal tour"
               >
-                <span aria-hidden="true">×</span>
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <p className="mt-2 text-sm leading-6 text-zinc-600">{step.description}</p>
+            <p className="mt-2 text-[15px] leading-6 text-zinc-700">{step.description}</p>
 
             <div className="mt-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-[minmax(0,1fr)_auto] min-[360px]:items-center">
               <button

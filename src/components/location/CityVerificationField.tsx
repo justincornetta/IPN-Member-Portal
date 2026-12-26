@@ -200,7 +200,7 @@ export default function CityVerificationField({
           }
           className={
             inputClassName ??
-            "rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+            "min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 sm:text-sm placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
           }
         />
 
@@ -229,7 +229,7 @@ export default function CityVerificationField({
                 }`}
               >
                 <span className="block font-medium">{candidate.city}</span>
-                <span className="mt-0.5 block text-xs text-zinc-400">
+                <span className="mt-0.5 block text-sm text-zinc-600">
                   {[candidate.state, candidate.country].filter(Boolean).join(", ")}
                 </span>
               </button>
@@ -238,20 +238,20 @@ export default function CityVerificationField({
         )}
       </div>
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
       {message && (
-        <p className={`text-xs ${message.startsWith("Selected") ? "text-green-700" : "text-zinc-500"}`}>
+        <p className={`text-sm ${message.startsWith("Selected") ? "text-green-700" : "text-zinc-600"}`}>
           {message}
         </p>
       )}
       {!message && !loading && city.trim().length > 0 && country && (
-        <p className="text-xs text-zinc-400">
-          Select a city from the list to appear on the member map.
+        <p className="text-sm text-zinc-600">
+          Pick your city from the list to appear on the member map.
         </p>
       )}
-      {loading && <p className="text-xs text-zinc-400">Searching cities...</p>}
+      {loading && <p className="text-sm text-zinc-600">Searching cities…</p>}
       {!country && (
-        <p className="text-xs text-zinc-400">Choose a country before searching cities.</p>
+        <p className="text-sm text-zinc-600">Choose a country before searching cities.</p>
       )}
     </div>
   )
