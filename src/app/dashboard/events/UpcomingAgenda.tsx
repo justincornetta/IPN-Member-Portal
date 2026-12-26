@@ -1,10 +1,12 @@
 "use client"
 
-import { useMemo, useState, useSyncExternalStore } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 import CommunityEventDetail, {
   type CommunityActivity,
 } from "@/components/events/CommunityEventDetail"
 import EventCard from "@/components/events/EventCard"
+import EmptyState from "@/components/ui/EmptyState"
+import { useUrlParam } from "@/lib/use-url-param"
 import type { ConferenceRecord } from "@/lib/conferences/types"
 import type { EventWithRegistration } from "@/lib/events/types"
 
@@ -51,7 +53,7 @@ export default function UpcomingAgenda({
   conferences: ConferenceRecord[]
   registeredMeetupIds?: string[]
 }) {
-  const [filterId, setFilterId] = useState("all")
+  const [filterId, setFilterId] = useUrlParam("show", "all")
   const zone = useSyncExternalStore(() => () => {}, viewerTimezone, () => null)
 
   const activities = useMemo<AgendaActivity[]>(
@@ -88,7 +90,7 @@ export default function UpcomingAgenda({
     if (activities.some(isGoing)) list.push({ id: "going", label: "Going", matches: isGoing })
     for (const type of types) {
       list.push({
-        id: `type:${type}`,
+        id: type.toLowerCase().replace(/\s+/g, "-"),
         label: type,
         matches: (activity) => activity.kind === "event" && eventTypeLabel(activity.event.event_type) === type,
       })
@@ -101,7 +103,6 @@ export default function UpcomingAgenda({
 
   const activeFilter = filters.find((filter) => filter.id === filterId) ?? filters[0]
   const visible = activities.filter(activeFilter.matches)
-  const counts = new Map(filters.map((filter) => [filter.id, activities.filter(filter.matches).length]))
 
   const months = useMemo(() => {
     const groups: { key: string; label: string; items: AgendaActivity[] }[] = []
@@ -124,35 +125,25 @@ export default function UpcomingAgenda({
           <div
             role="group"
             aria-label="Filter events"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
           >
-            {filters.map((filter) => {
-              const active = filter.id === activeFilter.id
-              return (
-                <button
-                  key={filter.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setFilterId(filter.id)}
-                  className={`inline-flex min-h-10 flex-none items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition ${
-                    active
-                      ? "border-ipn bg-ipn text-white"
-                      : "border-zinc-200 bg-white text-zinc-700 hover:border-ipn/40 hover:text-ipn"
-                  }`}
-                >
-                  {filter.label}
-                  <span className={`text-xs font-medium ${active ? "text-white/80" : "text-zinc-500"}`}>
-                    {counts.get(filter.id)}
-                  </span>
-                </button>
-              )
-            })}
+            {filters.map((filter) => (
+              <button
+                key={filter.id}
+                type="button"
+                aria-pressed={filter.id === activeFilter.id}
+                onClick={() => setFilterId(filter.id)}
+                className="chip"
+              >
+                {filter.label}
+              </button>
+            ))}
           </div>
         )}
 
         {months.map((month) => (
           <div key={month.key} className="flex flex-col gap-3">
-            <h2 className="pt-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">
+            <h2 className="pt-2 text-base font-semibold text-zinc-900">
               {month.label}
             </h2>
             {month.items.map((activity) =>
@@ -174,9 +165,11 @@ export default function UpcomingAgenda({
         ))}
 
         {!visible.length && (
-          <p className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center text-[15px] text-zinc-600">
-            Nothing here yet. Try another filter.
-          </p>
+          <EmptyState title="No events match this filter.">
+            <button type="button" onClick={() => setFilterId("all")} className="btn btn-secondary btn-sm">
+              Show all events
+            </button>
+          </EmptyState>
         )}
       </div>
     </section>

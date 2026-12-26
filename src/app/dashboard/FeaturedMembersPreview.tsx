@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, UserPlusIcon } from "@heroicons/react/24/outline"
 import MemberProfileModal from "@/components/directory/MemberProfileModal"
 import type { ConnectionEntry, DirectoryMember } from "@/lib/directory/types"
 
@@ -25,9 +24,9 @@ function FeaturedMember({
       type="button"
       onClick={onOpen}
       aria-label={`Open ${name || "member"} profile`}
-      className="group flex min-w-0 flex-col items-center px-2 py-3 text-center transition hover:bg-ipn-light/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
+      className="group flex min-w-0 flex-col items-center rounded-xl px-1 py-2 text-center"
     >
-      <span className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-full bg-ipn-light sm:h-24 sm:w-24">
+      <span className="h-20 w-20 flex-none overflow-hidden rounded-full bg-ipn-light">
         {member.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -41,19 +40,15 @@ function FeaturedMember({
           </span>
         )}
       </span>
-      <span className="mt-3 min-w-0 max-w-full">
-        <span className="block truncate text-sm font-semibold text-zinc-950 group-hover:text-ipn sm:text-base">
+      <span className="mt-2 min-w-0 max-w-full">
+        <span className="block text-[15px] font-semibold leading-5 text-zinc-900 group-hover:text-ipn">
           {name}
         </span>
         {focus && (
-          <span className="mt-1 block truncate text-xs text-zinc-500">
+          <span className="mt-0.5 line-clamp-2 text-sm leading-5 text-zinc-600">
             {focus}
           </span>
         )}
-        <span className="mt-4 hidden min-h-11 items-center justify-center gap-2 text-sm font-semibold text-ipn sm:inline-flex">
-          <UserPlusIcon className="h-5 w-5" aria-hidden="true" />
-          Connect
-        </span>
       </span>
     </button>
   )
@@ -77,19 +72,18 @@ export default function FeaturedMembersPreview({
   return (
     <section aria-labelledby="members-to-know">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="members-to-know" className="text-lg font-semibold text-ipn sm:text-xl">
+        <h2 id="members-to-know" className="text-lg font-semibold text-zinc-900 sm:text-xl">
           Members to know
         </h2>
         <Link
           href="/dashboard/directory"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
         >
-          Explore community
-          <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
+          All members
         </Link>
       </div>
 
-      <div className="mt-2 grid grid-cols-3 divide-x divide-zinc-100">
+      <div className="mt-1 grid grid-cols-3 gap-2">
         {featuredMembers.map((member) => (
           <FeaturedMember
             key={member.id}

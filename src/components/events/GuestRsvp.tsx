@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ComponentProps } from "react"
 import Link from "next/link"
-import { BellAlertIcon, CheckIcon, UserGroupIcon, VideoCameraIcon } from "@heroicons/react/24/outline"
+import { CheckIcon, UserGroupIcon } from "@heroicons/react/24/outline"
 import { XMarkIcon } from "@heroicons/react/24/solid"
 import AddToCalendarButton, { CalendarLinks } from "./AddToCalendarButton"
 import EventDateTime from "./EventDateTime"
@@ -14,7 +14,7 @@ import GuestRegistrationLink from "./GuestRegistrationLink"
 import { joinInstructions } from "@/lib/events/rsvp-confirmation"
 
 type Props = {
-  slug: string; title: string; date: string
+  slug: string; title: string
   signedIn?: boolean; registered?: boolean; allowGuestRsvp?: boolean
   onMemberRsvp: () => Promise<PublicRsvpResult>
   onSignInRsvp: (credentials: { email: string; password: string }) => Promise<PublicRsvpResult>
@@ -26,7 +26,7 @@ type Props = {
 }
 type Mode = "guest" | "login" | null
 
-export default function GuestRsvp({ slug, title, date, signedIn = false, registered = false,
+export default function GuestRsvp({ slug, title, signedIn = false, registered = false,
   allowGuestRsvp = true, onMemberRsvp, onSignInRsvp, memberJoinUrl, memberCalendarUrl,
   calendarEvent, countLabel = null, online = true }: Props) {
   const [mode, setMode] = useState<Mode>(null)
@@ -177,15 +177,14 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
       {/* No join button here: guests and members join with the link in their email (members also from the portal). */}
       <div className={styles.actionControls}>
         <div className="grid" onClickCapture={e => trackCalendarClick(slug, confirmationPath.current, "landing_card", e.target)}>
-          <AddToCalendarButton event={{ ...calendarEvent, join_url: success.joinUrl }} compact className={styles.calendarButton}/>
+          <AddToCalendarButton event={{ ...calendarEvent, join_url: success.joinUrl }}/>
         </div>
       </div>
-      {!success.joinUrl && <p className={styles.availabilityNote}>Joining details will be available in your event access link.</p>}
+      {!success.joinUrl && <p className={styles.actionStatus}>Joining details will be available in your event access link.</p>}
       {member
-        ? <Link className={styles.quietAction} href={"/dashboard/events/" + slug}>Manage your RSVP in the portal →</Link>
+        ? <Link className="btn btn-quiet btn-sm" href={"/dashboard/events/" + slug}>Manage your RSVP</Link>
         : <div className="border-t border-zinc-100 pt-4">
-            <h3 className="text-sm font-semibold text-zinc-900">Want to stay connected?</h3>
-            <p className="mt-1 text-sm leading-6 text-zinc-600">Join IPN for upcoming events and a community of students and early-career professionals.</p>
+            <p className="text-sm leading-6 text-zinc-600">Join IPN to hear about future events. Membership is free.</p>
             <GuestRegistrationLink identity={identity} slug={slug}/>
           </div>}
     </> : member ? <>
@@ -194,7 +193,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
         {attendance}
       </div>
       <div className={styles.actionControls}>
-        <button type="button" className={styles.primaryButton} disabled={pending} onClick={memberRsvp}>{pending ? "Saving…" : "RSVP"}</button>
+        <button type="button" className="btn btn-primary" disabled={pending} onClick={memberRsvp}>{pending ? "Saving…" : "RSVP"}</button>
       </div>
     </> : allowGuestRsvp ? <>
       {/* Two clear paths: members sign in and are RSVP'd in one step; everyone else RSVPs with name and email. */}
@@ -205,11 +204,11 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
       <div className={styles.rsvpPaths}>
         <div className={styles.rsvpPath}>
           <p className={styles.pathLabel}>Have an account?</p>
-          <button type="button" className={styles.primaryButton} onClick={() => openModal("login")}>Sign in &amp; RSVP</button>
+          <button type="button" className="btn btn-primary" onClick={() => openModal("login")}>Sign in &amp; RSVP</button>
         </div>
         <div className={styles.rsvpPath}>
           <p className={styles.pathLabel}>New to IPN?</p>
-          <button type="button" className={styles.calendarButton} onClick={() => openModal("guest")}>RSVP as a guest</button>
+          <button type="button" className="btn btn-secondary" onClick={() => openModal("guest")}>RSVP as a guest</button>
         </div>
       </div>
     </> : <>
@@ -218,7 +217,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
         {attendance}
       </div>
       <div className={styles.actionControls}>
-        <button type="button" className={styles.primaryButton} onClick={() => openModal("login")}>Sign in &amp; RSVP</button>
+        <button type="button" className="btn btn-primary" onClick={() => openModal("login")}>Sign in &amp; RSVP</button>
       </div>
       <p className="border-t border-zinc-100 pt-4 text-sm leading-6 text-zinc-600">
         New to IPN? Membership is free.{" "}
@@ -233,10 +232,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
     </>}
     {success && <Dialog open={confirmationOpen} onClose={closeConfirmation} labelledBy={confirmationTitleId}>
       <div className="p-6 pt-7">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e9f7ef] text-[#17633a]">
-          <CheckIcon className="h-7 w-7" strokeWidth={2.4} aria-hidden="true"/>
-        </span>
-        <h2 id={confirmationTitleId} tabIndex={-1} data-autofocus className="mt-4 pr-10 text-2xl font-semibold text-zinc-900 outline-none">
+        <h2 id={confirmationTitleId} tabIndex={-1} data-autofocus className="pr-10 text-2xl font-semibold text-zinc-900 outline-none">
           You’re registered
         </h2>
         <p className="mt-1 text-base font-medium text-zinc-800">{title}</p>
@@ -251,14 +247,9 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
           </div>
         </section>
 
-        <section aria-labelledby={`${confirmationTitleId}-join`} className="mt-5 flex items-start gap-3 rounded-xl bg-zinc-50 p-3.5">
-          {online
-            ? <VideoCameraIcon className="mt-0.5 h-5 w-5 flex-none text-ipn" aria-hidden="true"/>
-            : <BellAlertIcon className="mt-0.5 h-5 w-5 flex-none text-ipn" aria-hidden="true"/>}
-          <div className="min-w-0">
-            <h3 id={`${confirmationTitleId}-join`} className="text-[15px] font-semibold text-zinc-900">{online ? "How to join" : "What happens next"}</h3>
-            <p className="mt-1 text-sm leading-6 text-zinc-600">{joinInstructions(online, member, Boolean(success.joinUrl))}</p>
-          </div>
+        <section aria-labelledby={`${confirmationTitleId}-join`} className="mt-5 border-t border-zinc-200 pt-5">
+          <h3 id={`${confirmationTitleId}-join`} className="text-[15px] font-semibold text-zinc-900">{online ? "How to join" : "What happens next"}</h3>
+          <p className="mt-1 text-sm leading-6 text-zinc-600">{joinInstructions(online, member, Boolean(success.joinUrl))}</p>
         </section>
       </div>
     </Dialog>}
@@ -285,7 +276,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
           <button type="button" aria-label="Close RSVP dialog" disabled={pending} onClick={closeModal} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-ipn disabled:opacity-50"><XMarkIcon className="h-5 w-5" aria-hidden="true"/></button>
         </div>
         {mode === "login" ? <form onSubmit={submitLogin} className="space-y-4">
-          <p id="member-rsvp-explanation" className="text-sm leading-6 text-zinc-600">Sign in with your IPN account. We’ll automatically RSVP you for this event.</p>
+          <p id="member-rsvp-explanation" className="text-sm leading-6 text-zinc-600">Signing in also saves your RSVP.</p>
           <label className="block text-sm font-medium">Email<input ref={emailInput} name="email" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} required disabled={pending} className={field}/></label>
           <label className="block text-sm font-medium">Password<input name="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} maxLength={1024} required disabled={pending} className={field}/></label>
           <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-ipn underline">Forgot password?</Link>
@@ -293,7 +284,7 @@ export default function GuestRsvp({ slug, title, date, signedIn = false, registe
           <button disabled={pending} className={`${button} w-full`}>{pending ? "Signing in & confirming…" : "Sign in & RSVP"}</button>
           {allowGuestRsvp && <p className="text-center text-sm text-zinc-600">No account? <button type="button" disabled={pending} onClick={() => openModal("guest")} className="inline-flex min-h-11 items-center font-medium text-ipn underline">RSVP as a guest</button></p>}
         </form> : mode === "guest" ? <form onSubmit={submitGuest} className="space-y-4">
-          <p className="text-sm text-zinc-600">Just your name and email. No account or password needed.</p>
+          <p className="text-sm text-zinc-600">Just your name and email. No password needed.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium">First name<input ref={firstNameInput} name="firstName" autoComplete="given-name" maxLength={80} required disabled={pending} value={identity.firstName} onChange={e => setIdentity({ ...identity, firstName: e.target.value })} className={field}/></label>
             <label className="block text-sm font-medium">Last name<input name="lastName" autoComplete="family-name" maxLength={80} required disabled={pending} value={identity.lastName} onChange={e => setIdentity({ ...identity, lastName: e.target.value })} className={field}/></label>

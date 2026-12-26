@@ -51,7 +51,7 @@ export default function EventDateTime({
     <span className={className}>
       {primary}
       {showSecondary && (
-        <span className={secondaryClassName ? `block ${secondaryClassName}` : "block text-[11px] text-zinc-400"}>
+        <span className={secondaryClassName ? `block ${secondaryClassName}` : "block text-[11px] text-zinc-600"}>
           {secondaryPrefix}: {eventTime}
         </span>
       )}

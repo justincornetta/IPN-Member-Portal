@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { CheckIcon, MapPinIcon } from "@heroicons/react/24/outline"
+import { ChatBubbleLeftRightIcon, CheckIcon, MapPinIcon, XCircleIcon } from "@heroicons/react/24/outline"
 import AddToCalendarButton from "@/components/events/AddToCalendarButton"
 import EventArtwork from "@/components/events/EventArtwork"
 import EventDateTime from "@/components/events/EventDateTime"
@@ -16,6 +16,7 @@ import {
 } from "@/lib/conferences/actions"
 import { meetupDisplayDetails } from "@/lib/conferences/meetup-display"
 import { externalRegistrationStatus } from "@/lib/events/external-registration"
+import { EVENT_CHAT_ACTION } from "@/lib/whatsapp/channels"
 import type {
   ConferenceMeetup,
   ConferenceRecord,
@@ -94,49 +95,42 @@ export default function CommunityEventDetail({
   }
 
   return (
-    <article className={`${styles.card} ${compact ? "" : styles.flush} ${featured ? styles.featured : ""} overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:border-ipn/25 hover:shadow-md`}>
+    <article className={`${styles.card} ${compact ? "" : styles.flush} ${featured ? styles.featured : ""} overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-zinc-300`}>
       <div className={styles.layout}>
         <Link href={conferenceHref} className={styles.artwork} aria-label={`View ${conference.name}`}>
           <EventArtwork src={imageUrl} fit={meetup.imageUrl || isHorizons ? "contain" : "cover"} />
         </Link>
 
         <div className={styles.body}>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="rounded-md bg-[#e9f7ef] px-2 py-0.5 text-xs font-semibold text-[#17633a]">
-              IPN meetup
-            </span>
-            <span className="text-sm font-semibold text-zinc-800">
-              <EventDateTime
-                startsAt={display.startsAt}
-                endsAt={display.endsAt}
-                timezone={display.timezone}
-              />
-            </span>
-          </div>
+          <p className="text-sm font-medium text-zinc-700">
+            <EventDateTime startsAt={display.startsAt} endsAt={display.endsAt} timezone={display.timezone} />
+            <span className="font-normal text-zinc-500"> · IPN meetup</span>
+          </p>
 
           <Link
             href={conferenceHref}
             data-analytics-event="curated_click"
             data-analytics-id={`community-event-title-${meetup.id}`}
             data-analytics-label="View parent conference"
-            className="group mt-2 block"
+            className="group mt-1 block"
           >
-            <h3 className={`${featured ? "text-2xl" : "text-lg sm:text-xl"} font-semibold leading-snug text-zinc-900 transition group-hover:text-ipn`}>
+            <h3 className={`${featured ? "text-xl sm:text-2xl" : "text-lg"} font-semibold leading-snug text-zinc-900 transition group-hover:text-ipn`}>
               {meetup.title}
             </h3>
-            <span className="mt-0.5 block text-sm font-medium text-ipn">
+            <span className="mt-0.5 block text-sm font-medium text-zinc-700">
               At {conference.name}
             </span>
           </Link>
 
-          <p className={`${styles.summary} line-clamp-3 mt-2 text-[15px] leading-6 text-zinc-600`}>
-            {display.description ||
-              "Connect with students and early-career psychedelic professionals from across the IPN community. Members and prospective members are welcome."}
-          </p>
+          {display.description && (
+            <p className={`${styles.summary} line-clamp-3 mt-2 text-[15px] leading-6 text-zinc-600`}>
+              {display.description}
+            </p>
+          )}
 
           <div className={`${styles.metadata} mt-3 flex text-sm leading-5 text-zinc-600`}>
             <p className="flex min-w-0 items-center gap-2">
-              <MapPinIcon className="h-4 w-4 flex-none text-zinc-400" aria-hidden="true" />
+              <MapPinIcon className="h-4 w-4 flex-none text-zinc-500" aria-hidden="true" />
               <span className="sr-only">Location:</span>
               <span className="truncate">{location}</span>
             </p>
@@ -153,45 +147,47 @@ export default function CommunityEventDetail({
                     url={meetup.registrationUrl}
                     provider={meetup.registrationProvider}
                     analyticsId={`community-event-external-registration-${meetup.id}`}
-                    className={styles.primaryButton}
+                    className="btn btn-primary"
                   />
                 )}
-                <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton} />
+                <AddToCalendarButton event={calendarEvent} />
               </div>
             </>
           ) : registered ? (
             <>
+              <p className={styles.registeredStatus}>
+                <CheckIcon className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                You’re registered
+              </p>
               <div className={styles.actionControls}>
+                <AddToCalendarButton event={calendarEvent} />
+              </div>
+              <div className={styles.secondaryActions}>
                 <WhatsAppHandoffAction
                   kind="permanent"
                   slug="conferences"
                   source="community-event-card"
-                  label="Join chat"
-                  className={styles.primaryButton}
+                  label={EVENT_CHAT_ACTION.conferences}
+                  className={styles.iconAction}
+                  icon={<ChatBubbleLeftRightIcon className="h-5 w-5" aria-hidden="true" />}
                 />
-                <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton} />
-              </div>
-              <div className={styles.secondaryActions}>
                 <button
                   type="button"
                   onClick={() => updateRsvp(false)}
                   disabled={pending}
+                  aria-label="Cancel RSVP"
+                  data-tip="Cancel RSVP"
                   data-analytics-event="curated_click"
                   data-analytics-id={`community-event-cancel-rsvp-${meetup.id}`}
                   data-analytics-label="Cancel RSVP"
-                  className={`${styles.quietAction} ${styles.cancelAction}`}
+                  className={`${styles.iconAction} ${styles.cancelAction}`}
                 >
-                  {pending ? "Saving..." : "Cancel RSVP"}
+                  <XCircleIcon className="h-5 w-5" aria-hidden="true" />
                 </button>
-                <p className={`${styles.registeredStatus} order-first`}>
-                  <CheckIcon className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
-                  You’re registered
-                </p>
               </div>
             </>
           ) : (
             <>
-              <p className={styles.actionStatus}>RSVP so other members know you’re coming.</p>
               <div className={styles.actionControls}>
                 <button
                   type="button"
@@ -200,11 +196,11 @@ export default function CommunityEventDetail({
                   data-analytics-event="curated_click"
                   data-analytics-id={`community-event-rsvp-${meetup.id}`}
                   data-analytics-label="RSVP"
-                  className={styles.primaryButton}
+                  className="btn btn-primary"
                 >
-                  {pending ? "Saving..." : "RSVP"}
+                  {pending ? "Saving…" : "RSVP"}
                 </button>
-                <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton} />
+                <AddToCalendarButton event={calendarEvent} />
               </div>
             </>
           )}

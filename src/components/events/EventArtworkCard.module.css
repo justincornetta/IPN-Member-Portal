@@ -45,46 +45,29 @@
   .actionControls { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
-/* Event action panel only: one clear status, aligned controls, quiet utilities. */
+/* Event action panel: one clear status, then .btn controls at one width. */
 .eventActions { display: flex; flex-direction: column; gap: .75rem; }
 .statusLine { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .375rem .75rem; }
 .actionStatus { font-size: .875rem; line-height: 1.35rem; color: var(--color-zinc-600); }
-.registeredStatus { display: inline-flex; align-items: center; gap: .375rem; border-radius: 999px; background: #e9f7ef; padding: .25rem .625rem .25rem .5rem; font-size: .8125rem; font-weight: 600; line-height: 1.125rem; color: #17633a; }
+.registeredStatus { align-self: flex-start; display: inline-flex; align-items: center; gap: .375rem; border-radius: 999px; background: #e9f7ef; padding: .25rem .625rem .25rem .5rem; font-size: .8125rem; font-weight: 600; line-height: 1.125rem; color: #17633a; }
 .attendanceCount { display: inline-flex; align-items: center; gap: .3rem; font-size: .8125rem; font-weight: 500; line-height: 1rem; color: var(--color-zinc-600); }
 .actionControls { display: grid; gap: .5rem; }
-.joinAction { display: grid; gap: .375rem; }
-.primaryButton, .calendarButton {
-  display: inline-flex; width: 100%; min-height: 2.75rem;
-  align-items: center; justify-content: center; border-radius: var(--btn-radius);
-  padding: .625rem .875rem; font-size: .9375rem; font-weight: 600;
-  line-height: 1.2; text-align: center;
-  transition: transform 180ms var(--btn-ease), box-shadow 180ms var(--btn-ease), border-color 180ms ease, color 180ms ease, filter 180ms ease;
-}
-.primaryButton:hover:not(:disabled):not([aria-disabled="true"]), .calendarButton:hover:not(:disabled) { transform: translateY(-1px); }
-.primaryButton:active:not(:disabled):not([aria-disabled="true"]), .calendarButton:active:not(:disabled) { transform: translateY(0) scale(.985); transition-duration: 80ms; }
-.primaryButton { border: 1px solid var(--btn-primary-border); background: var(--btn-primary-fill); color: #fff; box-shadow: var(--btn-primary-shadow); }
-.primaryButton:hover:not(:disabled):not([aria-disabled="true"]) { filter: brightness(1.07) saturate(1.04); box-shadow: var(--btn-primary-shadow-hover); }
-.primaryButton:disabled, .primaryButton[aria-disabled="true"] { border-color: var(--color-zinc-200); background: var(--color-zinc-100); color: var(--color-zinc-500); box-shadow: none; cursor: not-allowed; }
+.joinAction { display: grid; }
 /* Why a button is unavailable, shown on hover, focus or tap. */
-.primaryButton[data-tip] { position: relative; }
-.primaryButton[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + .375rem); left: 50%; z-index: 20; transform: translate(-50%, .25rem); padding: .3rem .55rem; border-radius: .375rem; background: var(--color-zinc-900); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
-.primaryButton[data-tip]:hover::after, .primaryButton[data-tip]:focus::after { opacity: 1; transform: translate(-50%, 0); }
-.calendarButton { border: 1px solid var(--btn-secondary-border); background: #fff; color: var(--btn-secondary-ink); box-shadow: var(--btn-secondary-shadow); }
-.calendarButton:hover:not(:disabled) { border-color: var(--btn-secondary-border-hover); color: var(--color-ipn); box-shadow: var(--btn-secondary-shadow-hover); }
-@media (prefers-reduced-motion: reduce) {
-  .primaryButton, .calendarButton, .primaryButton:hover, .calendarButton:hover { transform: none !important; }
-}
-.primaryButton:focus-visible, .calendarButton:focus-visible, .quietAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
-.availabilityNote { font-size: .8125rem; line-height: 1.1rem; color: var(--color-zinc-500); text-align: center; }
+.joinAction > [data-tip] { position: relative; }
+.joinAction > [data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + .375rem); left: 50%; z-index: 20; transform: translate(-50%, .25rem); padding: .3rem .55rem; border-radius: .375rem; background: var(--color-zinc-900); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
+.joinAction > [data-tip]:hover::after, .joinAction > [data-tip]:focus::after { opacity: 1; transform: translate(-50%, 0); }
 .secondaryActions { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 /* Icon-only actions in the portal's button shape, at opposite ends of the row.
    The label lives in aria-label and shows as a tip on hover or keyboard focus. */
-.iconAction { position: relative; display: inline-flex; height: 2.25rem; min-width: 3.5rem; align-items: center; justify-content: center; padding: 0 .875rem; color: var(--color-ipn); background: #fff; border: 1px solid var(--btn-secondary-border); border-radius: var(--btn-radius); box-shadow: var(--btn-secondary-shadow); transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
-.iconAction:hover { border-color: var(--btn-secondary-border-hover); box-shadow: var(--btn-secondary-shadow-hover); }
+.iconAction { position: relative; display: inline-flex; height: 2.25rem; min-width: 3.5rem; align-items: center; justify-content: center; padding: 0 .875rem; color: var(--color-ipn); background: #fff; border: 1px solid var(--btn-secondary-border); border-radius: var(--btn-radius); transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease; }
+.iconAction:hover { border-color: var(--btn-secondary-border-hover); }
 .iconAction:focus-visible { outline: 2px solid var(--color-ipn); outline-offset: 2px; }
 .iconAction:disabled { opacity: .6; }
 .iconAction[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + .375rem); left: 0; z-index: 20; transform: translateY(.25rem); padding: .3rem .55rem; border-radius: .375rem; background: var(--color-zinc-900); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease, transform 120ms ease; }
 .iconAction[data-tip]:hover::after, .iconAction[data-tip]:focus-visible::after { opacity: 1; transform: translateY(0); }
+/* Match .btn's disabled look but keep the tip readable at full strength. */
+.joinAction > .unavailable { opacity: 1; border-color: var(--color-zinc-200); background: var(--color-zinc-100); color: var(--color-zinc-600); }
 /* The right-hand action's tip lines up with its right edge so it stays inside the card. */
 .secondaryActions > .iconAction:last-child[data-tip]::after { left: auto; right: 0; }
 .cancelAction { color: var(--color-zinc-500); }
@@ -93,27 +76,25 @@
 @container (min-width: 60rem) {
   .flush .eventActions { gap: .625rem; }
   .flush .actionControls { grid-template-columns: 1fr; }
-  .flush .eventActions .quietAction { min-height: 2.25rem; }
 }
 
 /* Event page: story on the left, a sticky RSVP panel on the right. On phones
-   the panel sits directly under the title, ahead of the details, so RSVP is
-   on the first screen. Shared by the portal and public event pages. */
+   the panel sits directly under the title, so when, where and RSVP are read
+   together. Shared by the portal and public event pages. */
 .detail {
   display: grid;
   gap: 1.5rem;
-  grid-template-areas: "hero" "actions" "facts" "content";
+  grid-template-areas: "hero" "actions" "content";
 }
 .detailHero { grid-area: hero; min-width: 0; }
 .detailActions { grid-area: actions; min-width: 0; }
-.detailFacts { grid-area: facts; min-width: 0; margin: 0; }
 .detailContent { grid-area: content; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
 .detail .actionControls { grid-template-columns: 1fr; }
 @media (min-width: 1024px) {
   .detail {
     grid-template-columns: minmax(0, 1fr) 21rem;
-    grid-template-areas: "hero actions" "facts actions" "content actions";
-    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "hero actions" "content actions";
+    grid-template-rows: auto 1fr;
     column-gap: 2rem;
     align-items: start;
   }
