@@ -27,13 +27,8 @@ export default async function ProfilePage() {
     storedMailchimpStatus ?? (user.email ? await getMailchimpStatus(user.email) : "unknown")
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-zinc-900 sm:text-4xl">Your profile</h1>
-        <p className="mt-2 max-w-xl text-base leading-7 text-zinc-600">
-          A complete profile helps members with your interests find you, and helps IPN suggest the right events and people.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
+      <h1 className="mb-5 text-2xl font-bold text-zinc-900 sm:text-3xl">Your profile</h1>
       <ProfileForm
         profile={profile}
         contact={profile}
