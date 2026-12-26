@@ -13,7 +13,7 @@ export default function VerifyEmailPage() {
           We sent a confirmation link to your email address. Click it to
           activate your account and access the portal.
         </p>
-        <p className="mt-4 text-xs text-zinc-400">
+        <p className="mt-4 text-xs text-zinc-600">
           Didn&apos;t receive it? Check your spam folder, or{" "}
           <a href="/register" className="text-ipn hover:underline">
             try again

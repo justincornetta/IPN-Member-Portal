@@ -2,13 +2,8 @@
 
 import Link from "next/link"
 import { saveOnboardingFlowProgress } from "@/lib/onboarding/actions"
-import styles from "./onboarding.module.css"
 
-export function WelcomeContinue({ editorialMotion = false }: { editorialMotion?: boolean }) {
-  const destination = editorialMotion
-    ? "/onboarding/whatsapp?motion=editorial"
-    : "/onboarding/whatsapp"
-
+export function WelcomeContinue() {
   function saveWelcomeProgress() {
     void saveOnboardingFlowProgress({
       flow: "welcome",
@@ -17,9 +12,9 @@ export function WelcomeContinue({ editorialMotion = false }: { editorialMotion?:
     })
   }
 
-  return <div className={styles.continueAction}>
-    <Link href={destination} className={styles.continueButton} onClick={saveWelcomeProgress}>
-      Continue <span aria-hidden="true">→</span>
+  return (
+    <Link href="/onboarding/whatsapp" className="btn btn-primary w-full sm:w-auto sm:min-w-48" onClick={saveWelcomeProgress}>
+      Continue
     </Link>
-  </div>
+  )
 }

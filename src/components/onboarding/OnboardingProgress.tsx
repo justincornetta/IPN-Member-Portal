@@ -1,40 +1,25 @@
 import Link from "next/link"
-import styles from "./onboarding.module.css"
 
-type OnboardingStep = "welcome" | "whatsapp"
+export type OnboardingStep = "welcome" | "whatsapp"
 
-export function OnboardingProgress({
-  current,
-  editorialMotion,
-}: {
-  current: OnboardingStep
-  editorialMotion: boolean
-}) {
-  const welcome = (
-    <>
-      <span aria-hidden="true">1</span>
-      Welcome
-    </>
-  )
-
+/** Where the member is in the two onboarding steps. The finished step links back. */
+export function OnboardingProgress({ current }: { current: OnboardingStep }) {
   return (
-    <nav className={styles.journeyProgress} aria-label="Onboarding progress">
-      <ol>
-        <li aria-current={current === "welcome" ? "step" : undefined} className={current === "welcome" ? styles.journeyCurrent : undefined}>
+    <nav aria-label="Onboarding progress">
+      <ol className="flex items-center gap-2 text-sm text-white/80">
+        <li aria-current={current === "welcome" ? "step" : undefined} className={current === "welcome" ? "font-semibold text-white" : ""}>
           {current === "whatsapp" ? (
-            <Link href={editorialMotion ? "/onboarding/welcome?motion=editorial" : "/onboarding/welcome"}>
-              {welcome}
+            <Link href="/onboarding/welcome" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+              Welcome
             </Link>
-          ) : welcome}
+          ) : "Welcome"}
         </li>
-        <li aria-current={current === "whatsapp" ? "step" : undefined} className={current === "whatsapp" ? styles.journeyCurrent : undefined}>
-          <span aria-hidden="true">2</span>
+        <li aria-hidden="true">/</li>
+        <li aria-current={current === "whatsapp" ? "step" : undefined} className={current === "whatsapp" ? "font-semibold text-white" : ""}>
           WhatsApp
         </li>
-        <li>
-          <span aria-hidden="true">3</span>
-          Member portal
-        </li>
+        <li aria-hidden="true">/</li>
+        <li>Portal</li>
       </ol>
     </nav>
   )

@@ -100,7 +100,7 @@ function TextInput({
       id={id} name={name} type={type} value={value} required={required}
       autoComplete={autoComplete} placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-zinc-300 px-3 py-2 text-base text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 sm:text-sm"
+      className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 sm:text-sm"
     />
   )
 }
@@ -116,7 +116,7 @@ function Select({
     <select
       id={id} name={name} value={value} required={required}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 sm:text-sm"
+      className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 sm:text-sm"
     >
       {placeholder && <option value="">{placeholder}</option>}
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -134,14 +134,14 @@ function Textarea({
     <textarea
       id={id} name={name} value={value} rows={rows} placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-zinc-300 px-3 py-2 text-base text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 resize-none sm:text-sm"
+      className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 resize-none sm:text-sm"
     />
   )
 }
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null
-  return <p className="text-xs text-red-600">{msg}</p>
+  return <p className="text-sm text-red-700">{msg}</p>
 }
 
 // ── Step components ──────────────────────────────────────────────────────────
@@ -274,7 +274,7 @@ function StepLocation({
             update("affiliation", "")
             setAtUniversity(false)
           }}
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+          className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 sm:text-sm outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
         >
           <option value="">Select…</option>
           {PERSONA_OPTIONS.map((o) => (
@@ -294,7 +294,7 @@ function StepLocation({
               if (event.target.checked) update("affiliation", "")
               else update("school", "")
             }}
-            className="h-4 w-4 rounded border-zinc-300 accent-[#664fa1]"
+            className="h-4 w-4 rounded border-zinc-300 accent-ipn"
           />
           <span className="text-sm text-zinc-700">I work at or am affiliated with a university</span>
         </label>
@@ -306,9 +306,9 @@ function StepLocation({
           <SchoolCombobox key={`${data.country}:${data.persona}`} id="school" name="school" value={data.school}
             onChange={(value) => update("school", value)}
             options={schoolOptions}
-            inputClassName="w-full rounded-lg border border-zinc-300 px-3 py-2 text-base text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 sm:text-sm"
+            inputClassName="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 sm:text-sm"
             placeholder={data.country ? "Type to search…" : "Select a country first"} />
-          {data.country && <p className="mt-1.5 text-xs leading-5 text-zinc-500">Showing schools in {data.country}. Change your country selection above to search elsewhere.</p>}
+          {data.country && <p className="mt-1.5 text-sm leading-5 text-zinc-600">Showing schools in {data.country}.</p>}
           <FieldError msg={errors.school} />
         </div>
       )}
@@ -348,12 +348,12 @@ function StepBackground({
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium text-zinc-700">Which field are you primarily in?</p>
         {FIELD_OPTIONS.map((opt) => (
-          <label key={opt} className="flex items-center gap-2 cursor-pointer">
+          <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2.5 sm:min-h-8">
             <input type="radio" name="field" value={opt}
               checked={data.field === opt}
               onChange={() => update("field", opt)}
-              className="accent-ipn" />
-            <span className="text-sm text-zinc-700">{opt}</span>
+              className="h-4 w-4 accent-ipn" />
+            <span className="text-[15px] text-zinc-800">{opt}</span>
           </label>
         ))}
         <FieldError msg={errors.field} />
@@ -364,12 +364,12 @@ function StepBackground({
           Are you currently working in, or interested in working in, the field?
         </p>
         {FIELD_STATUS_OPTIONS.map((opt) => (
-          <label key={opt} className="flex items-center gap-2 cursor-pointer">
+          <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2.5 sm:min-h-8">
             <input type="radio" name="field_status" value={opt}
               checked={data.field_status === opt}
               onChange={() => update("field_status", opt)}
-              className="accent-ipn" />
-            <span className="text-sm text-zinc-700">{opt}</span>
+              className="h-4 w-4 accent-ipn" />
+            <span className="text-[15px] text-zinc-800">{opt}</span>
           </label>
         ))}
         <FieldError msg={errors.field_status} />
@@ -379,15 +379,15 @@ function StepBackground({
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-zinc-700">
             If you&apos;re not currently working in the field, why not?{" "}
-            <span className="font-normal text-zinc-400">(Select all that apply)</span>
+            <span className="font-normal text-zinc-600">(Select all that apply)</span>
           </p>
           {BARRIER_OPTIONS.map((opt) => (
-            <label key={opt} className="flex items-center gap-2 cursor-pointer">
+            <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2.5 sm:min-h-8">
               <input type="checkbox" value={opt}
                 checked={data.barriers.includes(opt)}
                 onChange={() => toggleBarrier(opt)}
-                className="accent-ipn rounded" />
-              <span className="text-sm text-zinc-700">{opt}</span>
+                className="h-4 w-4 accent-ipn" />
+              <span className="text-[15px] text-zinc-800">{opt}</span>
             </label>
           ))}
           <FieldError msg={errors.barriers} />
@@ -413,14 +413,11 @@ function StepAbout({
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <Label htmlFor="role_and_goals">
-          What is your current role or interest, and what are your professional goals?
+          What are your professional goals?
         </Label>
-        <p className="text-xs text-zinc-400">
-          Share your current area of focus, roles you hope to pursue, and the
-          types of organizations or impact areas you&apos;re most drawn to.
-        </p>
         <Textarea id="role_and_goals" name="role_and_goals" value={data.role_and_goals}
-          onChange={(v) => update("role_and_goals", v)} rows={4} />
+          onChange={(v) => update("role_and_goals", v)} rows={3}
+          placeholder="For example: clinical research, policy, or a role at a nonprofit" />
       </div>
 
       <div className="flex flex-col gap-1">
@@ -430,7 +427,7 @@ function StepAbout({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="support_needs">What resource or support would help you most right now?</Label>
+        <Label htmlFor="support_needs">What support would help you most right now?</Label>
         <Textarea id="support_needs" name="support_needs" value={data.support_needs}
           onChange={(v) => update("support_needs", v)} rows={3} />
       </div>
@@ -438,15 +435,15 @@ function StepAbout({
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium text-zinc-700">How did you hear about us?</p>
         {REFERRAL_OPTIONS.map((opt) => (
-          <label key={opt} className="flex items-center gap-2 cursor-pointer">
+          <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2.5 sm:min-h-8">
             <input type="radio" name="referral_source" value={opt}
               checked={data.referral_source === opt}
               onChange={() => {
                 update("referral_source", opt)
                 update("referral_source_other", "")
               }}
-              className="accent-ipn" />
-            <span className="text-sm text-zinc-700">{opt}</span>
+              className="h-4 w-4 accent-ipn" />
+            <span className="text-[15px] text-zinc-800">{opt}</span>
           </label>
         ))}
         {referralSourceNeedsDetail(data.referral_source) && (
@@ -632,60 +629,45 @@ function RegisterPageContent({initial, eventPath}: RegistrationProps) {
   return (
     <div className="relative flex flex-1 flex-col items-center justify-center px-4 py-4 sm:px-6 sm:py-12">
       <NeuralBackground avoidRef={contentRef} />
-      <div ref={contentRef} className="relative z-10 w-full max-w-lg rounded-2xl border border-zinc-200 bg-white px-4 py-5 shadow-xl sm:px-8 sm:py-10">
-        {/* Header */}
-        <div className="mb-4 text-center sm:mb-6">
-          <div className="mb-3 flex flex-col items-center gap-1.5 sm:mb-5 sm:gap-2">
-            <Image src={icon} alt="IPN" height={40} width={40} className="h-9 w-auto sm:h-10" />
-            <p className="text-xs font-semibold text-ipn sm:text-sm">Intercollegiate Psychedelics Network</p>
-          </div>
-          <h1 className="text-xl font-semibold text-zinc-900 sm:text-2xl">Create your account</h1>
+      <div ref={contentRef} className="relative z-10 w-full max-w-lg rounded-2xl bg-white px-4 py-5 sm:px-8 sm:py-8">
+        <div className="mb-5 text-center">
+          <Image src={icon} alt="Intercollegiate Psychedelics Network" height={40} width={40} className="mx-auto h-9 w-auto" />
+          <h1 className="mt-2 text-2xl font-bold text-zinc-900">Create your account</h1>
         </div>
 
-        {eventPath && <div className="mb-4 rounded-lg bg-zinc-50 p-3 text-sm leading-6 text-zinc-600">
+        {eventPath && <div className="mb-4 rounded-xl bg-zinc-50 p-3 text-sm leading-6 text-zinc-700">
           <p>Your event RSVP is already confirmed. Creating an IPN account is optional.</p>
           <Link href={eventPath} className="inline-flex min-h-11 items-center font-medium text-ipn underline">Back to event</Link>
         </div>}
 
-        {/* Progress */}
-        <div className="mb-4 grid grid-cols-4 gap-2 sm:mb-8">
-          {STEPS.map((label, i) => {
-            const n = i + 1
-            const done = n < step
-            const active = n === step
-            return (
-              <div key={label} className="flex min-w-0 flex-col items-center gap-1">
-                <div
-                  className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${
-                    done
-                      ? "bg-ipn text-white"
-                      : active
-                      ? "bg-ipn text-white"
-                      : "bg-zinc-200 text-zinc-500"
-                  }`}
-                >
-                  {done ? (
-                    <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd"
-                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                        clipRule="evenodd" />
-                    </svg>
-                  ) : n}
-                </div>
-                <span className={`hidden max-w-full truncate text-[10px] min-[380px]:text-xs sm:block ${active ? "text-ipn font-medium" : "text-zinc-400"}`}>
-                  {label}
-                </span>
-              </div>
-            )
-          })}
+        <div
+          role="progressbar"
+          aria-label="Registration progress"
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+          aria-valuenow={step}
+          className="grid grid-cols-4 gap-1.5"
+        >
+          {STEPS.map((label, index) => (
+            <span key={label} className={`h-1 rounded-full ${index < step ? "bg-ipn" : "bg-zinc-200"}`} />
+          ))}
         </div>
 
-        <section aria-labelledby="registration-step-heading">
+        <form
+          noValidate
+          aria-labelledby="registration-step-heading"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (loading) return
+            if (step < STEPS.length) next()
+            else void submit()
+          }}
+        >
           <h2
             ref={stepHeadingRef}
             id="registration-step-heading"
             tabIndex={-1}
-            className="sr-only outline-none"
+            className="mb-4 mt-2 text-sm font-medium text-zinc-600 outline-none"
           >
             Step {step} of {STEPS.length}: {STEPS[step - 1]}
           </h2>
@@ -703,19 +685,18 @@ function RegisterPageContent({initial, eventPath}: RegistrationProps) {
             <StepBackground data={data} update={update} updateBarriers={updateBarriers} errors={errors} />
           )}
           {step === 4 && <StepAbout data={data} update={update} errors={errors} />}
-        </section>
 
         {globalError && (
-          <p className="mt-4 text-sm text-red-600">{globalError}</p>
+          <p role="alert" className="mt-4 text-sm text-red-700">{globalError}</p>
         )}
 
         {/* Navigation */}
-        <div className="sticky bottom-0 -mx-4 mt-4 flex items-center justify-between gap-3 border-t border-zinc-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:mt-6 sm:px-8 sm:py-4">
+        <div className="sticky bottom-0 -mx-4 mt-4 flex items-center justify-between gap-3 border-t border-zinc-200 bg-white px-4 py-3 sm:-mx-8 sm:mt-6 sm:px-8">
           {step > 1 ? (
             <button
               type="button"
               onClick={back}
-              className="min-h-11 rounded-lg px-3 text-sm font-medium text-zinc-500 hover:text-zinc-800"
+              className="btn btn-quiet"
             >
               Back
             </button>
@@ -723,27 +704,13 @@ function RegisterPageContent({initial, eventPath}: RegistrationProps) {
             <span />
           )}
 
-          {step < 4 ? (
-            <button
-              type="button"
-              onClick={next}
-              className="btn btn-primary"
-            >
-              Next
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={submit}
-              disabled={loading}
-              className="btn btn-primary disabled:opacity-50"
-            >
-              {loading ? "Creating account…" : "Create account"}
-            </button>
-          )}
+          <button type="submit" disabled={loading} className="btn btn-primary">
+            {loading ? "Creating account…" : step < STEPS.length ? "Next" : "Create account"}
+          </button>
         </div>
+        </form>
 
-        <p className="mt-3 border-t border-zinc-100 pt-3 text-center text-sm text-zinc-500 sm:mt-6 sm:pt-6">
+        <p className="text-center text-sm text-zinc-600">
           Already have an account?{" "}
           <Link
             href={redirectTo ? `/login?next=${encodeURIComponent(redirectTo)}` : "/login"}

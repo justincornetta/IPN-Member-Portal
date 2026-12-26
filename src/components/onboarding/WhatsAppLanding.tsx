@@ -1,22 +1,13 @@
 "use client"
 
 import Image from "next/image"
-import {
-  ArrowRightIcon,
-  ArrowTopRightOnSquareIcon,
-  BeakerIcon,
-  ChatBubbleOvalLeftEllipsisIcon,
-  PencilSquareIcon,
-  UserGroupIcon,
-} from "@heroicons/react/24/outline"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { onboardingFoundationAdapter } from "./foundation-adapter"
 import { whatsappChannels } from "./channels"
 import { getPortalAnalyticsContext } from "@/lib/portal-analytics/client"
 import { saveOnboardingFlowProgress } from "@/lib/onboarding/actions"
-import type { WhatsAppChannel, WhatsAppChannelId } from "./types"
-import styles from "./onboarding.module.css"
+import type { WhatsAppChannelId } from "./types"
 
 type QrState =
   | { status: "loading" }
@@ -28,44 +19,8 @@ type JoinErrorState = {
   reason: "handoff" | "popup"
 }
 
-function ChannelIcon({ id }: { id: WhatsAppChannelId }) {
-  const Icon = id === "general"
-    ? ChatBubbleOvalLeftEllipsisIcon
-    : id === "labs"
-      ? BeakerIcon
-      : UserGroupIcon
-
-  return <Icon aria-hidden="true" />
-}
-
-function ChannelPreview({ channel }: { channel: WhatsAppChannel }) {
-  return (
-    <>
-      <div className={styles.previewHeader}>
-        <span className={styles.previewIcon}><ChannelIcon id={channel.id} /></span>
-        <div>
-          <p className={styles.desktopPreviewName}>{channel.name}</p>
-          <p className={styles.mobilePreviewName}>Preview: {channel.name}</p>
-          <p>{channel.previewDescription}</p>
-        </div>
-      </div>
-
-      <div className={styles.previewMessages} aria-label={`${channel.name} conversation preview`}>
-        {channel.previewMessages.map((message) => (
-          <p key={message}>{message}</p>
-        ))}
-      </div>
-
-      <div className={styles.previewPrompt}>
-        <span className={styles.promptIcon}><PencilSquareIcon aria-hidden="true" /></span>
-        <div>
-          <strong>{channel.promptLabel}</strong>
-          <p>{channel.prompt}</p>
-        </div>
-      </div>
-    </>
-  )
-}
+// The QR code is for people reading on a computer. Matches the md: breakpoint below.
+const PHONE_QUERY = "(max-width: 767px)"
 
 export function WhatsAppLanding({ mode = "onboarding" }: {
   /** portal: the member's WhatsApp page inside the dashboard, without onboarding steps. */
@@ -84,7 +39,7 @@ export function WhatsAppLanding({ mode = "onboarding" }: {
   const selected = whatsappChannels.find((channel) => channel.id === selectedId)!
 
   useEffect(() => {
-    if (window.matchMedia("(max-width: 760px)").matches) return
+    if (window.matchMedia(PHONE_QUERY).matches) return
     const sequence = ++requestSequence.current
     let refreshTimer: number | undefined
     onboardingFoundationAdapter
@@ -145,7 +100,6 @@ export function WhatsAppLanding({ mode = "onboarding" }: {
   async function handleJoin(
     event: React.MouseEvent<HTMLAnchorElement>,
     id: WhatsAppChannelId,
-    surface: "desktop_direct" | "mobile_direct",
   ) {
     event.preventDefault()
     if (joiningId !== null) return
@@ -165,7 +119,7 @@ export function WhatsAppLanding({ mode = "onboarding" }: {
         kind: "permanent",
         slug: id,
         source: handoffSource,
-        surface,
+        surface: window.matchMedia(PHONE_QUERY).matches ? "mobile_direct" : "desktop_direct",
         sessionId: getPortalAnalyticsContext().sessionId,
       })
       handoffWindow.location.replace(
@@ -197,162 +151,105 @@ export function WhatsAppLanding({ mode = "onboarding" }: {
       : "The channel could not be opened. Try again."
   }
 
+  const errorMessage = joinErrorMessage(selected.id)
+
   return (
-    <div className={styles.whatsappLayout}>
-      <div className={styles.whatsappIntro}>
-        <p className={styles.eyebrow}>{inPortal ? "Your IPN channels" : "Member community"}</p>
-        <h1>{inPortal ? "IPN on WhatsApp" : "Meet the community on WhatsApp"}</h1>
-        <p>
-          {inPortal
-            ? "Day-to-day IPN happens here: introductions, event chat, and conference plans. Join any channel and you are added to Announcements too."
-            : "Connect in focused spaces for conversations, resources, and real-world opportunities."}
+    <section
+      aria-label="Choose an IPN WhatsApp channel"
+      className="grid overflow-hidden rounded-2xl border border-zinc-200 bg-white md:grid-cols-[minmax(0,1fr)_19rem]"
+    >
+      <div className="flex flex-col p-3 sm:p-4">
+        <div role="radiogroup" aria-label="WhatsApp channels" className="flex flex-col gap-1">
+          {whatsappChannels.map((channel, index) => {
+            const isSelected = selectedId === channel.id
+            return (
+              <button
+                key={channel.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                disabled={joiningId !== null}
+                onClick={() => selectChannel(channel.id)}
+                onKeyDown={(event) => handleChannelKeyDown(event, index)}
+                className={`flex items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors disabled:cursor-wait ${
+                  isSelected ? "bg-ipn-soft" : "hover:bg-zinc-50"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 ${
+                    isSelected ? "border-ipn" : "border-zinc-400"
+                  }`}
+                >
+                  {isSelected && <span className="h-2.5 w-2.5 rounded-full bg-ipn" />}
+                </span>
+                <span>
+                  <span className="block text-base font-semibold text-zinc-900">{channel.name}</span>
+                  <span className="block text-[15px] leading-6 text-zinc-600">{channel.description}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <p aria-live="polite" className="mt-3 border-t border-zinc-200 px-3 pt-3 text-[15px] leading-6 text-zinc-700">
+          <span className="font-semibold text-zinc-900">What to post first:</span> {selected.prompt}
         </p>
       </div>
 
-      <section className={styles.channelExperience} aria-label="Choose an IPN WhatsApp channel">
-        <div className={styles.desktopExperience}>
-          <aside className={styles.desktopChannelNav}>
-            <p className={styles.channelNavLabel}>Choose a channel</p>
-            <div className={styles.desktopChannelSelector} role="radiogroup" aria-label="WhatsApp channels">
-              {whatsappChannels.map((channel, index) => {
-                const isSelected = selectedId === channel.id
-                return (
-                  <button
-                    key={channel.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    tabIndex={isSelected ? 0 : -1}
-                    disabled={joiningId !== null}
-                    className={`${styles.channelChoice} ${isSelected ? styles.channelChoiceSelected : ""}`}
-                    onClick={() => selectChannel(channel.id)}
-                    onKeyDown={(event) => handleChannelKeyDown(event, index)}
-                  >
-                    <span className={styles.channelIcon}><ChannelIcon id={channel.id} /></span>
-                    <span className={styles.channelNameRow}>
-                      <strong>{channel.name}</strong>
-                      {channel.recommended && <span className={styles.recommended}>Start here</span>}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </aside>
-
-          <article className={styles.previewPanel} aria-live="polite">
-            <ChannelPreview channel={selected} />
-          </article>
-
-          <aside className={styles.qrStage} aria-live="polite">
-            <p className={styles.qrEyebrow}>Scan to join</p>
-            <h2>Scan to join {selected.name}</h2>
-            <span className={styles.qrAccent} aria-hidden="true" />
-            <div className={styles.qrFrame}>
-              {qrState.status === "ready" ? (
-                <Image src={qrState.imageSrc} alt={`QR code for the IPN ${selected.name} WhatsApp channel`} width={244} height={244} loading="eager" />
-              ) : qrState.status === "error" ? (
-                <div className={styles.qrStatus} role="alert">
-                  <p>The QR code could not be loaded.</p>
-                  <button type="button" onClick={() => {
+      <div className="flex flex-col items-center gap-3 border-t border-zinc-200 p-4 md:border-l md:border-t-0 md:p-5">
+        <div className="hidden flex-col items-center gap-1 md:flex" aria-live="polite">
+          <div className="flex h-44 w-44 items-center justify-center">
+            {qrState.status === "ready" ? (
+              <Image src={qrState.imageSrc} alt={`QR code for the IPN ${selected.name} WhatsApp channel`} width={176} height={176} loading="eager" />
+            ) : qrState.status === "error" ? (
+              <div className="flex flex-col items-center gap-2 text-center text-sm text-zinc-700" role="alert">
+                <p>The QR code could not be loaded.</p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
                     setQrState({ status: "loading" })
                     setQrAttempt((attempt) => attempt + 1)
-                  }}>Try again</button>
-                </div>
-              ) : (
-                <p className={styles.qrStatus}>Loading QR code…</p>
-              )}
-            </div>
-            <p className={styles.qrHelp}>Scan with your phone, or open the channel in a new tab.</p>
-            <a
-              className={styles.primaryAction}
-              href={selected.redirectPath}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Join ${selected.name} channel on this device (opens in a new tab)`}
-              aria-disabled={joiningId !== null}
-              onClick={(event) => handleJoin(event, selected.id, "desktop_direct")}
-            >
-              {joiningId === selected.id ? "Opening channel…" : "Join channel"}
-              {joiningId !== selected.id && <ArrowTopRightOnSquareIcon aria-hidden="true" />}
-            </a>
-            {joinError?.id === selected.id && (
-              <p className={styles.errorMessage} role="alert">{joinErrorMessage(selected.id)}</p>
-            )}
-            {!inPortal && <div className={styles.desktopPortalNextStep}>
-              <span>Or</span>
-              <a
-                href="/dashboard"
-                aria-disabled={continuing}
-                onClick={(event) => {
-                  event.preventDefault()
-                  void continueToDashboard()
-                }}
-              >
-                {continuing ? "Opening member portal…" : "Continue to member portal"}
-                {!continuing && <ArrowRightIcon aria-hidden="true" />}
-              </a>
-            </div>}
-          </aside>
-        </div>
-
-        <div className={styles.mobileExperience}>
-          <div className={styles.mobileChannelSelector} role="radiogroup" aria-label="WhatsApp channels">
-            {whatsappChannels.map((channel, index) => {
-              const isSelected = selectedId === channel.id
-              return (
-                <button
-                  key={channel.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  tabIndex={isSelected ? 0 : -1}
-                  disabled={joiningId !== null}
-                  className={`${styles.mobileChannelChoice} ${isSelected ? styles.mobileChannelChoiceSelected : ""}`}
-                  onClick={() => selectChannel(channel.id)}
-                  onKeyDown={(event) => handleChannelKeyDown(event, index)}
+                  }}
                 >
-                  <span className={styles.channelIcon}><ChannelIcon id={channel.id} /></span>
-                  <span>
-                    <strong>{channel.name}</strong>
-                    {channel.recommended && <span className={styles.recommended}>Start here</span>}
-                  </span>
+                  Try again
                 </button>
-              )
-            })}
+              </div>
+            ) : (
+              <div className="h-40 w-40 rounded-xl bg-zinc-100">
+                <span className="sr-only">Loading QR code…</span>
+              </div>
+            )}
           </div>
-
-          <article className={styles.mobilePreviewPanel} aria-live="polite">
-            <ChannelPreview channel={selected} />
-          </article>
-
-          <a
-            className={styles.mobileJoinAction}
-            href={selected.redirectPath}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Join ${selected.name} channel on this device (opens in a new tab)`}
-            aria-disabled={joiningId !== null}
-            onClick={(event) => handleJoin(event, selected.id, "mobile_direct")}
-          >
-            {joiningId === selected.id ? "Opening channel…" : "Join channel"}
-          </a>
-          {joinError?.id === selected.id && (
-            <p className={styles.mobileError} role="alert">{joinErrorMessage(selected.id)}</p>
-          )}
-          {!inPortal && <div className={styles.mobilePortalNextStep}>
-            <a
-              href="/dashboard"
-              aria-disabled={continuing}
-              onClick={(event) => {
-                event.preventDefault()
-                void continueToDashboard()
-              }}
-            >
-              {continuing ? "Opening member portal…" : "Continue to member portal"}
-            </a>
-          </div>}
+          <p className="text-sm text-zinc-600">Scan with your phone, or</p>
         </div>
-      </section>
-    </div>
+        <a
+          className={`btn btn-primary w-full ${joiningId !== null ? "opacity-60" : ""}`}
+          href={selected.redirectPath}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={joiningId !== null}
+          onClick={(event) => handleJoin(event, selected.id)}
+        >
+          {joiningId === selected.id ? "Opening WhatsApp…" : `Join ${selected.name}`}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        {errorMessage && <p className="text-sm text-red-700" role="alert">{errorMessage}</p>}
+        {!inPortal && (
+          <a
+            href="/dashboard"
+            aria-disabled={continuing}
+            className="btn btn-secondary w-full"
+            onClick={(event) => {
+              event.preventDefault()
+              void continueToDashboard()
+            }}
+          >
+            {continuing ? "Opening member portal…" : "Continue to member portal"}
+          </a>
+        )}
+      </div>
+    </section>
   )
 }
