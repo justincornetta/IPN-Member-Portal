@@ -69,6 +69,10 @@ body {
     letter-spacing: -0.01em;
   }
 
+  :where(a, button, summary, label, input, select, textarea) {
+    touch-action: manipulation;
+  }
+
   :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
     outline: 2px solid var(--color-ipn);
     outline-offset: 2px;

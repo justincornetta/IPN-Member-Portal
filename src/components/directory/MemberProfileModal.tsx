@@ -169,7 +169,7 @@ export default function MemberProfileModal({
         aria-modal="true"
         aria-labelledby="member-profile-title"
         aria-busy={isPending}
-        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         onClick={(e) => e.stopPropagation()}
       >

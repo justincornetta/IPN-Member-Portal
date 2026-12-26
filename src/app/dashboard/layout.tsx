@@ -44,6 +44,12 @@ export default async function DashboardLayout({
       }}
     >
       <div className="flex h-full flex-col overflow-hidden md:flex-row">
+        <a
+          href="#main-content"
+          className="sr-only z-50 rounded-lg bg-ipn px-4 py-3 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        >
+          Skip to content
+        </a>
         <Sidebar
           firstName={profile?.first_name ?? null}
           lastName={profile?.last_name ?? null}
@@ -52,7 +58,7 @@ export default async function DashboardLayout({
           pendingRequestCount={pendingRequestCount}
           isAdmin={isAdmin}
         />
-        <div className="flex flex-1 flex-col overflow-y-auto bg-zinc-50 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+        <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col overflow-y-auto outline-none bg-zinc-50 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
           {children}
           <FeedbackFooter />
         </div>
