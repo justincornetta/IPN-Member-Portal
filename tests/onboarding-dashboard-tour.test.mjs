@@ -20,7 +20,7 @@ import {
 
 test("standard registration starts the progressive onboarding route", () => {
   assert.equal(registrationDestination(""), STANDARD_REGISTRATION_DESTINATION)
-  assert.equal(STANDARD_REGISTRATION_DESTINATION, "/onboarding/welcome?motion=editorial")
+  assert.equal(STANDARD_REGISTRATION_DESTINATION, "/onboarding/welcome")
 })
 
 test("event-first registration preserves the complete next destination", () => {
@@ -28,48 +28,24 @@ test("event-first registration preserves the complete next destination", () => {
   assert.equal(registrationDestination(destination), destination)
 })
 
-test("welcome onboarding centers its primary continue action", async () => {
-  const [welcomeContinue, onboardingStyles] = await Promise.all([
-    readFile(new URL("../src/components/onboarding/WelcomeContinue.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/onboarding/onboarding.module.css", import.meta.url), "utf8"),
-  ])
+test("welcome onboarding continues immediately while progress saves in the background", async () => {
+  const welcomeContinue = await readFile(new URL("../src/components/onboarding/WelcomeContinue.tsx", import.meta.url), "utf8")
 
-  assert.match(welcomeContinue, /className=\{styles\.continueAction\}/)
-  assert.match(welcomeContinue, /<Link href=\{destination\}/)
+  assert.match(welcomeContinue, /<Link href="\/onboarding\/whatsapp" className="btn btn-primary/)
   assert.match(welcomeContinue, /onClick=\{saveWelcomeProgress\}/)
   assert.doesNotMatch(welcomeContinue, /await saveOnboardingFlowProgress/)
   assert.doesNotMatch(welcomeContinue, /router\.push/)
   assert.doesNotMatch(welcomeContinue, /Saving…/)
-  assert.match(onboardingStyles, /\.continueAction \{ display: flex; justify-content: center; \}/)
-  assert.match(onboardingStyles, /\.featureItem \{[\s\S]*?place-items: center;[\s\S]*?align-content: center;/)
-  assert.match(onboardingStyles, /\.featureCopy \{[^}]*justify-items: center;[^}]*align-content: center;/)
-  assert.match(onboardingStyles, /grid-template-rows: 42px 84px;/)
-  assert.match(onboardingStyles, /grid-template-rows: 30px 54px;/)
-
-  const welcomePage = await readFile(
-    new URL("../src/app/onboarding/welcome/page.tsx", import.meta.url),
-    "utf8",
-  )
-  assert.match(
-    welcomePage,
-    /Find events, useful resources, and the people shaping the future of psychedelic medicine\./,
-  )
 })
 
 test("dashboard header uses one invite button for the native share flow", async () => {
-  const inviteCard = await readFile(
-    new URL("../src/components/InviteFriendsCard.tsx", import.meta.url),
-    "utf8",
-  )
-  const headerVariant = inviteCard.slice(
-    inviteCard.indexOf("if (isHeader)"),
-    inviteCard.indexOf("if (isChecklist)"),
-  )
+  const invite = await readFile(new URL("../src/components/InviteFriendsButton.tsx", import.meta.url), "utf8")
 
-  assert.match(headerVariant, /onClick=\{shareInviteLink\}/)
-  assert.match(headerVariant, /Invite Your Friends to IPN/)
-  assert.doesNotMatch(headerVariant, /aria-label="Share IPN invite link"/)
-  assert.equal(headerVariant.match(/<button/g)?.length, 1)
+  assert.match(invite, /onClick=\{shareInviteLink\}/)
+  assert.match(invite, /"Link copied" : "Invite friends"/)
+  assert.match(invite, /navigator\.share\(/)
+  assert.match(invite, /completeOnboardingStep\("invite"\)/)
+  assert.equal(invite.match(/<button/g)?.length, 1)
 })
 
 test("activation summary follows durable milestone priority without counting exploration suggestions", () => {
@@ -123,7 +99,6 @@ test("activation checklist supports explicit WhatsApp self-attestation", async (
   assert.match(checklist, /I’m already in/)
   assert.match(checklist, /Not interested/)
   assert.match(checklist, /completeWhatsAppChoice\("self_attested"\)/)
-  assert.match(checklist, /Finish getting started/)
   assert.match(checklist, /Getting started progress/)
   assert.match(checklist, /currentStep: choice/)
   assert.match(checklist, /"not_interested"/)
@@ -137,26 +112,24 @@ test("activation checklist foregrounds the next getting-started action", async (
     "utf8",
   )
 
-  assert.match(checklist, /Continue getting started/)
+  assert.match(checklist, /Getting started/)
   assert.match(checklist, /nextItem/)
-  assert.match(checklist, /Continue <span aria-hidden="true"/)
+  assert.match(checklist, /\{nextItem\.title\}/)
   assert.match(checklist, /productTourProgress\?\.status === "completed"/)
   assert.match(checklist, /productTourProgress\?\.status === "active"\) return null/)
   assert.match(checklist, /participationCompleted/)
   assert.match(checklist, /participationCompleted\s+\|\|\s+progress\?\.event_rsvp_completed_at/)
   assert.match(checklist, /role="progressbar"/)
   assert.match(checklist, /summary\.completedCount \/ items\.length/)
-  assert.match(checklist, /Next: /)
-  assert.match(checklist, /minmax\(10rem,max-content\)/)
-  assert.match(checklist, /col-span-full h-2[^"]*lg:col-span-1/)
   assert.doesNotMatch(checklist, /Back to/)
   assert.doesNotMatch(checklist, /goBack/)
   assert.doesNotMatch(checklist, /resetWhatsAppOnboardingChoice/)
   assert.match(checklist, /ipn_getting_started_success_seen_/)
   assert.match(checklist, /Take the portal tour/)
   assert.match(checklist, /Participate in IPN/)
-  assert.match(checklist, /Attend an event, RSVP to a conference, or connect with another member\./)
-  assert.match(checklist, /Choose how you’d like to participate/)
+  assert.match(checklist, /RSVP to an event/)
+  assert.match(checklist, /RSVP to a conference/)
+  assert.match(checklist, /Connect with a member/)
   assert.match(checklist, /href="\/dashboard\/events"/)
   assert.match(checklist, /href="\/dashboard\/conferences"/)
   assert.match(checklist, /href="\/dashboard\/directory"/)
@@ -289,9 +262,9 @@ test("dashboard surfaces one responsive next-event spotlight and supporting memb
   assert.match(featuredMembers, /setSelectedMemberId\(member\.id\)/)
   assert.match(featuredMembers, /href="\/dashboard\/directory"/)
   assert.doesNotMatch(featuredMembers, /<Link[\s\S]*?aria-label=\{`Open/)
-  assert.match(dashboard, /Latest from IPN/)
-  assert.match(dashboard, /lg:grid-cols-\[0\.92fr_1\.08fr\]/)
-  assert.match(dashboard, /Conferences to plan for/)
+  assert.match(dashboard, /Latest newsletter/)
+  assert.match(dashboard, /lg:grid-cols-2/)
+  assert.match(dashboard, /All conferences/)
   assert.doesNotMatch(dashboard, /Go to Community/)
   assert.doesNotMatch(dashboard, /Search by school, field, location/)
 })
@@ -308,7 +281,7 @@ test("events hub and event detail use the standardized full event layout", async
   assert.match(agenda, /flex flex-col gap-4/)
   assert.match(agenda, /aria-label="Upcoming events"/)
   assert.match(agenda, /aria-label="Filter events"/)
-  assert.match(agenda, /aria-pressed=\{active\}/)
+  assert.match(agenda, /aria-pressed=\{/)
   assert.match(agenda, /\{month\.label\}/)
   assert.doesNotMatch(agenda, /chronological agenda/)
   assert.doesNotMatch(agenda, /MonthCalendar/)
@@ -316,25 +289,24 @@ test("events hub and event detail use the standardized full event layout", async
   assert.match(agenda, /CommunityEventDetail/)
   assert.match(eventDetailPage, /<EventCard event=\{clientEvent\} variant="detail">/)
   assert.doesNotMatch(eventDetailPage, /WhatsAppHandoffAction/)
-  assert.match(eventsPage, /Browse past recordings/)
-  assert.match(eventsPage, /Browse, RSVP to, and join upcoming IPN Labs and community events, or explore past events\./)
+  assert.match(eventsPage, /Watch recordings/)
   assert.match(eventCard, /<EventArtwork src=\{event\.thumbnail_url\}/)
-  assert.ok(eventCard.indexOf("Speakers:") < eventCard.indexOf("Location:"))
+  assert.match(eventCard, /<EventFact/)
   assert.ok(eventCard.lastIndexOf("You’re registered") < eventCard.indexOf("Cancel RSVP", eventCard.indexOf("!registered")))
   assert.match(eventCard, /You’re registered/)
-  assert.match(eventCard, /AddToCalendarButton event=\{event\} compact/)
+  assert.match(eventCard, /AddToCalendarButton event=\{event\}/)
   assert.match(communityEvent, /styles\.layout/)
   assert.match(communityEvent, /At \{conference\.name\}/)
   assert.match(communityEvent, /conference\.cover_image_url/)
   assert.doesNotMatch(communityEvent, /Speakers:/)
-  assert.match(communityEvent, /Location:/)
+  assert.match(communityEvent, /\{location\}/)
   assert.match(communityEvent, /community-event-rsvp-/)
-  assert.match(communityEvent, /pending \? "Saving\.\.\." : "RSVP"/)
+  assert.match(communityEvent, /pending \? "Saving…" : "RSVP"/)
   assert.match(communityEvent, /data-analytics-id=\{`community-event-title-\$\{meetup\.id\}`\}/)
   assert.match(communityEvent, /data-analytics-label="View parent conference"/)
-  assert.match(communityEvent, /kind="permanent"[\s\S]*slug="conferences"[\s\S]*label="Join chat"/)
-  assert.ok(communityEvent.indexOf('label="Join chat"') < communityEvent.indexOf("Cancel RSVP"))
-  assert.match(communityEvent, /Cancel RSVP[\s\S]*You’re registered/)
+  assert.match(communityEvent, /kind="permanent"[\s\S]*slug="conferences"[\s\S]*label=\{EVENT_CHAT_ACTION\.conferences\}/)
+  assert.ok(communityEvent.indexOf('label={EVENT_CHAT_ACTION') < communityEvent.indexOf('aria-label="Cancel RSVP"'))
+  assert.match(communityEvent, /You’re registered[\s\S]*Cancel RSVP/)
   assert.doesNotMatch(communityEvent, /View event/)
   assert.match(communityEvent, /AddToCalendarButton/)
   assert.match(communityEvent, /You’re registered/)

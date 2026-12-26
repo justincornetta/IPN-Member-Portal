@@ -3,14 +3,10 @@ export type WhatsAppChannelId = "general" | "labs" | "conferences"
 export type WhatsAppChannel = {
   id: WhatsAppChannelId
   name: string
-  shortName: string
   description: string
-  previewDescription: string
-  previewMessages: [string, string]
-  promptLabel: string
+  /** What a new member can post first. */
   prompt: string
   redirectPath: string
-  recommended?: boolean
 }
 
 export type WhatsAppHandoffSurface =

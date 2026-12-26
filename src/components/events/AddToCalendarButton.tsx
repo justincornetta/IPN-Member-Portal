@@ -1,7 +1,6 @@
 "use client"
 
 import { useId, useState } from "react"
-import { BellAlertIcon, CalendarDaysIcon } from "@heroicons/react/24/outline"
 import {
   buildGoogleCalendarUrl,
   buildIcsContent,
@@ -15,10 +14,7 @@ type CalendarTarget = CalendarEvent & { timezone: string; slug?: string | null }
 
 type Props = {
   event: CalendarTarget
-  compact?: boolean
   className?: string
-  appearance?: "default" | "ipn"
-  label?: string
 }
 
 function openInNewTab(url: string) {
@@ -78,37 +74,19 @@ export function CalendarLinks({ event, className = "" }: { event: CalendarTarget
   )
 }
 
-export default function AddToCalendarButton({
-  event,
-  compact = false,
-  className = "",
-  appearance = "default",
-  label = "Add to Calendar",
-}: Props) {
+export default function AddToCalendarButton({ event, className = "" }: Props) {
   const [open, setOpen] = useState(false)
   const titleId = useId()
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border bg-white font-semibold transition ${
-          appearance === "ipn"
-            ? "border-[#d9c8ea] text-ipn hover:border-ipn hover:bg-[#faf6fd]"
-            : "border-zinc-200 text-zinc-700 hover:border-ipn/40 hover:bg-[#faf6fd] hover:text-ipn"
-        } ${compact ? "px-3 py-2 text-sm" : "px-4 py-2 text-[15px]"} ${className}`}
-      >
-        {appearance === "ipn" && <CalendarDaysIcon className="h-5 w-5" aria-hidden="true" />}
-        {label}
+      <button type="button" onClick={() => setOpen(true)} className={`btn btn-secondary ${className}`}>
+        Add to calendar
       </button>
 
       <Dialog open={open} onClose={() => setOpen(false)} labelledBy={titleId}>
-        <div className="p-6 pt-7">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ipn-light text-ipn">
-            <CalendarDaysIcon className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <h2 id={titleId} className="mt-4 pr-8 text-xl font-semibold text-zinc-900">
+        <div className="p-6">
+          <h2 id={titleId} className="pr-8 text-xl font-semibold text-zinc-900">
             Add to your calendar
           </h2>
           <p className="mt-1 text-[15px] font-medium text-zinc-700">{event.title}</p>
@@ -116,8 +94,7 @@ export default function AddToCalendarButton({
             <EventDateTime startsAt={event.starts_at} endsAt={event.ends_at} timezone={event.timezone} />
           </p>
           <CalendarLinks event={event} className="mt-5" />
-          <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-zinc-500">
-            <BellAlertIcon className="mt-0.5 h-5 w-5 flex-none text-ipn" aria-hidden="true" />
+          <p className="mt-4 text-sm leading-6 text-zinc-600">
             Apple Calendar adds alerts 1 day and 1 hour before. Google and Outlook use your usual alerts.
           </p>
         </div>

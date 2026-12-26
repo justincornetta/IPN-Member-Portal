@@ -12,10 +12,9 @@ const mapView = await readFile(
 )
 
 test("map membership summary lives in the directory toolbar", () => {
-  assert.match(directoryClient, /Live membership map/)
   assert.match(directoryClient, /displayedMemberCount/)
-  assert.match(directoryClient, /displayedCityCount/)
-  assert.match(directoryClient, /displayedCountryCount/)
+  // One count, shown once, for both the list and the map.
+  assert.equal(directoryClient.match(/\{displayedMemberCount\}/g)?.length, 1)
 })
 
 test("map canvas does not contain a summary overlay that can cover controls", () => {

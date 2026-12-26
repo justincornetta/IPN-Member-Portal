@@ -1,15 +1,16 @@
 "use client"
 
+import { XMarkIcon } from "@heroicons/react/24/outline"
 import { useState, useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 import { trackPortalEvent } from "@/lib/portal-analytics/client"
 
 type FeedbackType = "bug" | "feedback" | "suggestion"
 
-const TYPE_OPTIONS: { id: FeedbackType; label: string; description: string }[] = [
-  { id: "bug", label: "Bug", description: "Something is broken" },
-  { id: "feedback", label: "Feedback", description: "General thoughts" },
-  { id: "suggestion", label: "Suggestion", description: "An idea or request" },
+const TYPE_OPTIONS: { id: FeedbackType; label: string }[] = [
+  { id: "bug", label: "Problem" },
+  { id: "suggestion", label: "Idea" },
+  { id: "feedback", label: "Other" },
 ]
 
 export function FeedbackForm({
@@ -64,11 +65,7 @@ export function FeedbackForm({
   if (status === "success") {
     return (
       <div className={`flex flex-col items-center gap-3 text-center ${embedded ? "py-6" : "px-6 py-10"}`}>
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-2xl">
-              ✓
-            </div>
-            <p className="text-sm font-medium text-zinc-900">Thanks for sharing!</p>
-            <p className="text-xs text-zinc-400">We read every submission.</p>
+            <p role="status" className="text-base font-semibold text-zinc-900">Thanks, we got your feedback.</p>
             {onComplete && (
               <button type="button" onClick={onComplete}
                 className="btn btn-secondary mt-2">
@@ -81,21 +78,16 @@ export function FeedbackForm({
 
   return (
     <div className={`flex flex-col gap-4 ${embedded ? "" : "px-5 py-5"}`}>
-            {/* Type selector */}
-            <div className="grid grid-cols-3 gap-2">
+            <div role="group" aria-label="What is this about?" className="flex flex-wrap gap-2">
               {TYPE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={type === opt.id}
                   onClick={() => setType(opt.id)}
-                  className={`min-h-16 rounded-lg border px-2 py-2 text-center transition ${
-                    type === opt.id
-                      ? "border-ipn bg-ipn/5 text-ipn"
-                      : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:text-zinc-700"
-                  }`}
+                  className="chip"
                 >
-                  <p className="text-xs font-semibold">{opt.label}</p>
-                  <p className="mt-0.5 text-[10px] text-current opacity-60">{opt.description}</p>
+                  {opt.label}
                 </button>
               ))}
             </div>
@@ -103,6 +95,7 @@ export function FeedbackForm({
             {/* Message */}
             <textarea
               ref={textareaRef}
+              aria-label="Your feedback"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={
@@ -113,22 +106,21 @@ export function FeedbackForm({
                     : "What's on your mind?"
               }
               rows={5}
-              className="w-full resize-none rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+              className="w-full resize-none rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
             />
 
             {errorMsg && (
-              <p className="text-xs text-red-500" role="alert">{errorMsg}</p>
+              <p className="text-sm text-red-700" role="alert">{errorMsg}</p>
             )}
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="truncate text-xs text-zinc-400">{pathname}</p>
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={!message.trim() || status === "submitting"}
                 className="btn btn-primary disabled:opacity-50"
               >
-                {status === "submitting" ? "Sending…" : "Send"}
+                {status === "submitting" ? "Sending…" : "Send feedback"}
               </button>
             </div>
     </div>
@@ -154,16 +146,14 @@ function FeedbackModal({ onClose, guided = false }: { onClose: () => void; guide
         role={guided ? "region" : "dialog"}
         aria-label="Share feedback"
         aria-modal={guided ? undefined : true}
-        className={`${guided ? "max-h-[calc(100dvh-18rem)]" : "max-h-[calc(100dvh-1rem)]"} w-full max-w-md overflow-y-auto rounded-t-2xl bg-white shadow-xl md:max-h-[calc(100dvh-1rem)] md:rounded-2xl`}
+        className={`${guided ? "max-h-[calc(100dvh-18rem)]" : "max-h-[calc(100dvh-1rem)]"} w-full max-w-md overflow-y-auto rounded-t-2xl bg-white md:max-h-[calc(100dvh-1rem)] md:rounded-2xl`}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-          <p className="text-sm font-semibold text-zinc-900">Share feedback</p>
+        <div className="flex items-center justify-between px-5 pt-4">
+          <h2 className="text-lg font-semibold text-zinc-900">Share feedback</h2>
           <button type="button" onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 transition hover:text-zinc-600"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100"
             aria-label="Close">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
+            <XMarkIcon className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
         <FeedbackForm onComplete={onClose} autoFocus={!guided} />

@@ -1,11 +1,14 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import EventDateTime from "@/components/events/EventDateTime"
+import { PlayIcon } from "@heroicons/react/24/solid"
 import type { ConferenceRecord } from "@/lib/conferences/types"
 import type { EventRecord, EventWithRegistration } from "@/lib/events/types"
+import EmptyState from "@/components/ui/EmptyState"
+import SearchField from "@/components/ui/SearchField"
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-param"
 import UpcomingAgenda from "./UpcomingAgenda"
 
 type Props = {
@@ -18,6 +21,8 @@ type Props = {
 type EventTab = "upcoming" | "recordings"
 type RecordingTab = "IPN Lab" | "PsychedelX"
 
+/** Phones start with a few recordings; larger screens show the whole grid. */
+const PHONE_PAGE = 6
 const ALL_RECORDING_YEARS = "all"
 const ALL_RECORDING_CATEGORIES = "all"
 const PSYCHEDELX_CATEGORY_ORDER = [
@@ -28,60 +33,19 @@ const PSYCHEDELX_CATEGORY_ORDER = [
   "Closing Ceremony",
 ]
 
-function ArrowIcon() {
-  return (
-    <svg
-      className="h-4 w-4"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.7}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-      />
-    </svg>
-  )
-}
-
-function PlayIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      fill="currentColor"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path d="M8 5.14v13.72c0 .6.67.96 1.16.62l10.04-6.86a.75.75 0 0 0 0-1.24L9.16 4.52A.75.75 0 0 0 8 5.14Z" />
-    </svg>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg
-      className="h-4 w-4"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.7}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-      />
-    </svg>
-  )
-}
-
 function recordingYear(event: EventRecord) {
   const value = event.recording_published_at ?? event.starts_at
   return new Date(value).getUTCFullYear().toString()
+}
+
+/** Recordings are filed by day; the time of day means nothing once an event is over. */
+function recordingDate(event: EventRecord) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: event.timezone,
+  }).format(new Date(event.recording_published_at ?? event.starts_at))
 }
 
 function recordingsByType(recordings: EventRecord[], type: RecordingTab) {
@@ -99,81 +63,38 @@ function RecordingCard({ recording }: { recording: EventRecord }) {
       data-analytics-event="curated_click"
       data-analytics-id={`recording-detail-card-${recording.slug}`}
       data-analytics-label="Recording detail card"
-      className="block h-full min-w-0"
+      className="group block min-w-0"
     >
-      <article className="flex h-full min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-ipn/30 hover:shadow-md sm:p-4">
-        <div className="relative aspect-video overflow-hidden rounded-lg bg-zinc-900">
+      <article>
+        <div className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900">
           {recording.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={recording.thumbnail_url}
               alt=""
+              loading="lazy"
               className="h-full w-full object-cover"
             />
           ) : (
             <div className="h-full w-full bg-plum bg-[url(/brand/neural/quiet-synapses-full-width.webp)] bg-cover bg-center" />
           )}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/10">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-ipn shadow-sm">
-              <PlayIcon />
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-3 flex min-w-0 flex-1 flex-col sm:mt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="max-w-full truncate rounded-md bg-ipn-light px-2 py-1 text-[11px] font-medium text-ipn">
-              {recording.event_type}
-            </span>
-            {recording.recording_provider && (
-              <span className="max-w-full truncate rounded-md bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-500">
-                {recording.recording_provider}
-              </span>
-            )}
-            {recording.recording_category && (
-              <span className="max-w-full truncate rounded-md bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-500">
-                {recording.recording_category}
-              </span>
-            )}
-          </div>
-
-          <h3 className="mt-3 text-base font-semibold leading-snug text-zinc-900">
-            {recording.title}
-          </h3>
-          <p className="mt-2 text-sm text-zinc-500">
-            <EventDateTime
-              startsAt={recording.recording_published_at ?? recording.starts_at}
-              endsAt={null}
-              timezone={recording.timezone}
-            />
-          </p>
-          {recording.speakers && (
-            <p className="mt-2 line-clamp-1 text-xs text-zinc-500">
-              {recording.speakers}
-            </p>
-          )}
-          {recording.summary && (
-            <p className="mt-2 line-clamp-2 text-sm leading-5 text-zinc-500 sm:line-clamp-3 sm:leading-6">
-              {recording.summary}
-            </p>
-          )}
-
-          <span className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-medium text-ipn">
-            View recording
-            <ArrowIcon />
+          <span className="absolute bottom-2 left-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white">
+            <PlayIcon className="h-4 w-4" aria-hidden="true" />
           </span>
         </div>
+
+        <h2 className="mt-3 line-clamp-2 text-base font-semibold leading-snug text-zinc-900 group-hover:text-ipn">
+          {recording.title}
+        </h2>
+        {recording.speakers && (
+          <p className="mt-1 line-clamp-1 text-sm text-zinc-700">{recording.speakers}</p>
+        )}
+        <p className="mt-1 text-sm text-zinc-600">
+          {recordingDate(recording)}
+          {recording.recording_category && ` · ${recording.recording_category}`}
+        </p>
       </article>
     </Link>
-  )
-}
-
-function EmptyPanel({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center">
-      <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">{body}</p>
-    </div>
   )
 }
 
@@ -185,14 +106,12 @@ export default function EventsHub({
 }: Props) {
   const searchParams = useSearchParams()
   const activeTab = eventTabFromParam(searchParams.get("tab"))
-  const [recordingTab, setRecordingTab] = useState<RecordingTab>("PsychedelX")
-  const [recordingQuery, setRecordingQuery] = useState("")
-  const [psychedelXYear, setPsychedelXYear] = useState(ALL_RECORDING_YEARS)
-  const [psychedelXCategory, setPsychedelXCategory] = useState(
-    ALL_RECORDING_CATEGORIES,
-  )
-  const [isCompactMobile, setIsCompactMobile] = useState(false)
-  const [visibleRecordingCount, setVisibleRecordingCount] = useState(3)
+  const [series, setSeries] = useUrlParam("series", "psychedelx")
+  const recordingTab: RecordingTab = series === "labs" ? "IPN Lab" : "PsychedelX"
+  const [recordingQuery, setRecordingQuery] = useUrlSearch()
+  const [psychedelXYear, setPsychedelXYear] = useUrlParam("year", ALL_RECORDING_YEARS)
+  const [psychedelXCategory, setPsychedelXCategory] = useUrlParam("type", ALL_RECORDING_CATEGORIES)
+  const [visibleRecordingCount, setVisibleRecordingCount] = useState(PHONE_PAGE)
 
   const ipnLabsRecordings = useMemo(
     () => recordingsByType(recordings, "IPN Lab"),
@@ -257,147 +176,114 @@ export default function EventsHub({
     recordingQuery,
     recordingTab,
   ])
-  const visibleRecordings = isCompactMobile
-    ? activeRecordings.slice(0, visibleRecordingCount)
-    : activeRecordings
+  return activeTab === "upcoming" ? (
+    upcomingEvents.length || conferences.some((conference) => conference.meetups.length) ? (
+      <UpcomingAgenda
+        events={upcomingEvents}
+        conferences={conferences}
+        registeredMeetupIds={registeredMeetupIds}
+      />
+    ) : (
+      <EmptyState title="No upcoming events right now.">
+        <Link href="/dashboard/events?tab=recordings" className="btn btn-secondary btn-sm">
+          Watch recordings
+        </Link>
+      </EmptyState>
+    )
+  ) : (
+    <section aria-label="Recordings" className="flex flex-col gap-4">
+      <div role="group" aria-label="Series" className="tab-row">
+        {([["psychedelx", "PsychedelX"], ["labs", "IPN Labs"]] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={(recordingTab === "IPN Lab" ? "labs" : "psychedelx") === id}
+            onClick={() => setSeries(id)}
+            className="tab"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 640px)")
-    function updateCompactMode() {
-      setIsCompactMobile(query.matches)
-    }
-
-    updateCompactMode()
-    query.addEventListener("change", updateCompactMode)
-    return () => query.removeEventListener("change", updateCompactMode)
-  }, [])
-
-  return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      {activeTab === "upcoming" && (
-        <section className="flex flex-col gap-3 sm:gap-4">
-          {upcomingEvents.length || conferences.some((conference) => conference.meetups.length) ? (
-            <UpcomingAgenda
-              events={upcomingEvents}
-              conferences={conferences}
-              registeredMeetupIds={registeredMeetupIds}
-            />
-          ) : (
-            <EmptyPanel
-              title="No upcoming events yet"
-              body="New IPN events will appear here once the leadership team adds them to the portal."
-            />
-          )}
-        </section>
-      )}
-
-      {activeTab === "recordings" && (
-        <section className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div className="hidden lg:block" />
-            <div className="flex flex-col gap-3 sm:min-w-80">
-              <label className="relative block">
-                <span className="sr-only">Search recordings by title</span>
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
-                  <SearchIcon />
-                </span>
-                <input
-                  value={recordingQuery}
-                  onChange={(event) => setRecordingQuery(event.target.value)}
-                  placeholder="Search recording titles"
-                  className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-9 pr-3 text-base text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-ipn/40 focus:ring-2 focus:ring-ipn/10 sm:text-sm"
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-2 rounded-lg border border-zinc-200 bg-white p-1 shadow-sm">
-                {[
-                  ["IPN Lab", `IPN Labs (${ipnLabsRecordings.length})`],
-                  ["PsychedelX", `PsychedelX (${psychedelXRecordings.length})`],
-                ].map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setRecordingTab(id as RecordingTab)}
-                    className={`min-h-11 rounded-md px-2 py-2 text-sm font-medium transition ${
-                      recordingTab === id
-                        ? "bg-ipn text-white shadow-sm"
-                        : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {recordingTab === "PsychedelX" && (
-            <div className="flex flex-wrap gap-2">
-              <select
-                value={psychedelXYear}
-                onChange={(event) => setPsychedelXYear(event.target.value)}
-                className="min-h-11 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-600 outline-none transition focus:border-ipn/40 focus:ring-2 focus:ring-ipn/10"
-                aria-label="Filter PsychedelX recordings by year"
-              >
-                <option value={ALL_RECORDING_YEARS}>All years</option>
-                {psychedelXYears.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setPsychedelXCategory(ALL_RECORDING_CATEGORIES)}
-                className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition ${
-                  psychedelXCategory === ALL_RECORDING_CATEGORIES
-                    ? "border-ipn bg-ipn text-white"
-                    : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
-                }`}
-              >
-                All types
-              </button>
-              {psychedelXCategories.map((category) => (
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchField
+          label="Search recordings by title"
+          placeholder="Search titles"
+          value={recordingQuery}
+          onChange={setRecordingQuery}
+          className="min-w-0 flex-1 sm:max-w-72"
+        />
+        {recordingTab === "PsychedelX" && (
+          <>
+            <select
+              value={psychedelXYear}
+              onChange={(event) => setPsychedelXYear(event.target.value)}
+              className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-800"
+              aria-label="Year"
+            >
+              <option value={ALL_RECORDING_YEARS}>All years</option>
+              {psychedelXYears.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+            <div
+              role="group"
+              aria-label="Type of recording"
+              className="-mx-4 flex min-w-0 basis-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:basis-auto sm:flex-wrap sm:px-0"
+            >
+              {[ALL_RECORDING_CATEGORIES, ...psychedelXCategories].map((category) => (
                 <button
                   key={category}
                   type="button"
+                  aria-pressed={psychedelXCategory === category}
                   onClick={() => setPsychedelXCategory(category)}
-                  className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition ${
-                    psychedelXCategory === category
-                      ? "border-ipn bg-ipn text-white"
-                      : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
-                  }`}
+                  className="chip"
                 >
-                  {category}
+                  {category === ALL_RECORDING_CATEGORIES ? "All types" : category}
                 </button>
               ))}
             </div>
-          )}
+          </>
+        )}
+      </div>
 
-          {activeRecordings.length ? (
-            <div className="flex flex-col gap-4">
-              <div className="grid min-w-0 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleRecordings.map((recording) => (
-                  <RecordingCard key={recording.id} recording={recording} />
-                ))}
+      {activeRecordings.length ? (
+        <>
+          <div className="mt-2 grid min-w-0 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            {activeRecordings.map((recording, index) => (
+              <div key={recording.id} className={index >= visibleRecordingCount ? "min-w-0 max-sm:hidden" : "min-w-0"}>
+                <RecordingCard recording={recording} />
               </div>
-              {isCompactMobile && visibleRecordingCount < activeRecordings.length && (
-                <button
-                  type="button"
-                  onClick={() => setVisibleRecordingCount((count) => count + 3)}
-                  className="btn btn-secondary"
-                >
-                  Show more recordings
-                </button>
-              )}
-            </div>
-          ) : (
-            <EmptyPanel
-              title={`No ${recordingTab === "IPN Lab" ? "IPN Labs" : "PsychedelX"} recordings match these filters`}
-              body="Try a different title search, year, or event type."
-            />
+            ))}
+          </div>
+          {visibleRecordingCount < activeRecordings.length && (
+            <button
+              type="button"
+              onClick={() => setVisibleRecordingCount((count) => count + PHONE_PAGE)}
+              className="btn btn-secondary sm:hidden"
+            >
+              Show more recordings
+            </button>
           )}
-        </section>
+        </>
+      ) : (
+        <EmptyState title="No recordings match.">
+          <button
+            type="button"
+            onClick={() => {
+              setRecordingQuery("")
+              setPsychedelXYear(ALL_RECORDING_YEARS)
+              setPsychedelXCategory(ALL_RECORDING_CATEGORIES)
+            }}
+            className="btn btn-secondary btn-sm"
+          >
+            Clear filters
+          </button>
+        </EmptyState>
       )}
-    </div>
+    </section>
   )
 }

@@ -64,11 +64,12 @@ test("the background is decorative, calm for reduced motion and light on the dev
 test("every signed-out page keeps the field clear of its card", () => {
   for (const path of [
     "src/app/page.tsx",
-    "src/app/login/page.tsx",
     "src/app/register/RegistrationForm.tsx",
-    "src/app/forgot-password/page.tsx",
-    "src/app/reset-password/page.tsx",
+    "src/components/auth/AuthCard.tsx",
   ]) {
     assert.match(read(path), /<NeuralBackground avoidRef=\{\w+\} \/>/, path)
+  }
+  for (const page of ["login", "forgot-password", "reset-password"]) {
+    assert.match(read(`src/app/${page}/page.tsx`), /<AuthCard/, page)
   }
 })

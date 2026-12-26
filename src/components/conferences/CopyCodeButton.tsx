@@ -20,9 +20,9 @@ export default function CopyCodeButton({ code }: { code: string }) {
       type="button"
       onClick={handleCopy}
       aria-label={copied ? `Copied ${code}` : `Copy code ${code}`}
-      className="inline-flex min-h-11 flex-shrink-0 items-center gap-3 rounded-lg border-2 border-dashed border-sun-dark bg-[#fffaea] px-3.5 py-2 transition hover:bg-[#fff4cc]"
+      className="inline-flex min-h-11 flex-shrink-0 items-center gap-3 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 transition-colors hover:border-ipn"
     >
-      <span className="font-mono text-base font-bold tracking-wider text-sun-ink">{code}</span>
+      <span className="font-mono text-base font-semibold text-zinc-900">{code}</span>
       <span className={`text-sm font-semibold ${copied ? "text-[#17633a]" : "text-ipn"}`}>
         {copied ? "Copied" : "Copy"}
       </span>

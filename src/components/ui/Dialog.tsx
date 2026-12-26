@@ -77,7 +77,7 @@ export default function Dialog({ open, onClose, labelledBy, children, hideClose 
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-2xl outline-none sm:rounded-2xl ${className}`}
+        className={`relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl outline-none sm:rounded-2xl ${className}`}
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0px)" }}
       >
         {!hideClose && (

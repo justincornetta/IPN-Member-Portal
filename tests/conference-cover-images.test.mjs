@@ -45,11 +45,11 @@ test("conference cards and detail pages share a responsive 16:9 renderer", () =>
 test("conference meetup cards preserve the 16:9 cover beside their metadata", () => {
   const interactive = read("src/components/conferences/ConferenceInteractive.tsx")
   const image = 'src={meetup.imageUrl || "/events/horizons-community-meetup.png"}'
-  const communityLabel = ">\n                          Community\n                        </span>"
+  const title = "{meetup.title}</h3>"
 
-  assert.match(interactive, /aspect-video overflow-hidden rounded-lg bg-ipn-light/)
+  assert.match(interactive, /aspect-video[^"]*overflow-hidden rounded-xl bg-ipn-light/)
   assert.match(interactive, /className="h-full w-full object-cover[^"]*"/)
-  assert.equal(interactive.indexOf(image) < interactive.indexOf(communityLabel), true)
+  assert.equal(interactive.indexOf(image) < interactive.indexOf(title), true)
 })
 
 test("leadership can upload and preview a dedicated meetup cover image", () => {
@@ -72,7 +72,7 @@ test("conference admin previews reuse member portal cards and detail content", (
   assert.match(form, /<ConferenceDetailOverview conference=\{conference\} preview/)
   assert.match(form, /<ConferenceInteractivePreview/)
   assert.match(form, /<PastConferenceCard conference=\{conference\} preview/)
-  assert.match(interactive, /disabled=\{preview \|\| isPending\}/)
+  assert.match(interactive, /disabled=\{preview \|\| disabled\}/)
   assert.match(form, /label: "Member portal"/)
   assert.match(form, /label: "Member email"/)
   assert.match(form, /label: "Conference card"/)

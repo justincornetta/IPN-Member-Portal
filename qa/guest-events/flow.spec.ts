@@ -8,7 +8,7 @@ async function expectNoPreRsvpCalendar(page:import("@playwright/test").Page){
 }
 async function expectRegisteredCard(page:import("@playwright/test").Page){
   await expect(card(page).getByRole("heading",{name:"You’re registered",exact:true})).toBeVisible()
-  await expect(card(page).getByRole("button",{name:"Add to Calendar",exact:true})).toBeVisible()
+  await expect(card(page).getByRole("button",{name:"Add to calendar",exact:true})).toBeVisible()
   await expect(page.getByRole("link",{name:"Join event"})).toHaveCount(0)
   await expect(page.getByRole("button",{name:"Join event"})).toHaveCount(0)
 }

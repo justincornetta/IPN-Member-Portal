@@ -1,29 +1,11 @@
 import Link from "next/link"
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline"
 import { notFound, redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import type { ResourceRecord } from "@/lib/resources/types"
 
 type Props = {
   params: Promise<{ slug: string }>
-}
-
-function ExternalLinkIcon() {
-  return (
-    <svg
-      className="h-4 w-4"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.7}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M13.5 6H18m0 0v4.5M18 6l-7.5 7.5M6.75 6.75h3m-3 0A2.25 2.25 0 0 0 4.5 9v8.25a2.25 2.25 0 0 0 2.25 2.25H15a2.25 2.25 0 0 0 2.25-2.25v-3"
-      />
-    </svg>
-  )
 }
 
 function formatResourceDate(value: string | null) {
@@ -71,22 +53,23 @@ export default async function ResourceDetailPage({ params }: Props) {
   const resourceMetadata = metadata(resource)
   const isBenefit = resource.resource_type === "affiliate_benefit"
   const isBlog = resource.resource_type === "blog_post"
+  const backHref = `/dashboard/resources${isBlog ? "?tab=blog" : ""}`
   const showRecommendation =
     resource.detail_body &&
     resource.detail_body.trim() !== resource.description?.trim()
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-4 sm:px-6 sm:py-6">
       <Link
-        href="/dashboard/resources"
-        className="text-sm font-medium text-ipn hover:underline"
+        href={backHref}
+        className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-ipn hover:underline"
       >
-        Back to resources
+        <span aria-hidden="true">←</span> {isBlog ? "All blog posts" : "All resources"}
       </Link>
 
-      <article className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
+      <article>
         {image && (
-          <div className={`aspect-video w-full ${isBenefit ? "bg-white" : "bg-zinc-100"}`}>
+          <div className={`aspect-video w-full overflow-hidden rounded-2xl border border-zinc-200 ${isBenefit ? "bg-white" : "bg-zinc-100"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={image}
@@ -96,68 +79,47 @@ export default async function ResourceDetailPage({ params }: Props) {
           </div>
         )}
 
-        <div className="p-5 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-ipn-light px-2 py-1 text-xs font-medium text-ipn">
-              {resource.category}
-            </span>
+        <h1 className="mt-5 text-2xl font-bold leading-tight text-zinc-900">{resource.title}</h1>
+
+        {resourceMetadata.length > 0 && (
+          <p className="mt-1.5 text-sm text-zinc-600">{resourceMetadata.join(" · ")}</p>
+        )}
+
+        {resource.benefit_note && (
+          <p className="mt-3 text-base font-semibold leading-7 text-zinc-900">{resource.benefit_note}</p>
+        )}
+
+        {resource.description && (
+          <div className="mt-3 max-w-3xl space-y-3 text-base leading-7 text-zinc-700">
+            {resource.description.split("\n").filter(Boolean).map((paragraph, index) => (
+              <p key={`${index}-${paragraph}`}>{paragraph}</p>
+            ))}
           </div>
+        )}
 
-          <h1 className="mt-4 text-2xl font-semibold leading-tight text-zinc-900">
-            {resource.title}
-          </h1>
-
-          {resourceMetadata.length > 0 && (
-            <p className="mt-3 text-sm text-zinc-500">
-              {resourceMetadata.join(" · ")}
-            </p>
-          )}
-
-          {resource.description && (
-            <div className="mt-6 space-y-4 text-sm leading-7 text-zinc-600">
-              {resource.description.split("\n").map((paragraph, index) => (
+        {showRecommendation && (
+          <section className="mt-6 max-w-3xl">
+            <h2 className="text-lg font-semibold text-zinc-900">Why IPN recommends it</h2>
+            <div className="mt-2 space-y-3 text-base leading-7 text-zinc-700">
+              {resource.detail_body!.split("\n").filter(Boolean).map((paragraph, index) => (
                 <p key={`${index}-${paragraph}`}>{paragraph}</p>
               ))}
             </div>
-          )}
+          </section>
+        )}
 
-          {showRecommendation && (
-            <section className="mt-7 rounded-lg border border-ipn/20 bg-ipn/5 px-4 py-4">
-              <h2 className="text-xs font-medium uppercase tracking-wide text-ipn">
-                IPN Recommendation
-              </h2>
-              <div className="mt-3 space-y-3 text-sm leading-7 text-zinc-700">
-                {resource.detail_body!.split("\n").map((paragraph, index) => (
-                  <p key={`${index}-${paragraph}`}>{paragraph}</p>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {resource.benefit_note && (
-            <div className="mt-6 rounded-lg border border-ipn/20 bg-ipn/5 px-4 py-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-ipn">
-                Benefit
-              </p>
-              <p className="mt-1 text-sm leading-6 text-zinc-700">
-                {resource.benefit_note}
-              </p>
-            </div>
-          )}
-
-          <a
-            href={resource.url}
-            target="_blank"
-            rel="noreferrer"
-            data-analytics-event="curated_click"
-            data-analytics-id={`resource-detail-outbound-${resource.slug}`}
-            data-analytics-label={isBlog ? "Read resource" : "Learn more resource"}
-            className="mt-7 inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-900"
-          >
-            {isBlog ? "Read More" : "Learn More"}
-            <ExternalLinkIcon />
-          </a>
-        </div>
+        <a
+          href={resource.url}
+          target="_blank"
+          rel="noreferrer"
+          data-analytics-event="curated_click"
+          data-analytics-id={`resource-detail-outbound-${resource.slug}`}
+          data-analytics-label={isBlog ? "Read resource" : "Learn more resource"}
+          className="btn btn-primary mt-6"
+        >
+          {isBlog ? "Read the full article" : isBenefit ? "Get this benefit" : "Visit site"}
+          <ArrowTopRightOnSquareIcon aria-hidden="true" />
+        </a>
       </article>
     </div>
   )

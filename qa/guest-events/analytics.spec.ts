@@ -142,7 +142,7 @@ test('member login failures and confirmation retain the member sign-in attributi
  await page.keyboard.press('Escape')
  await expect(sheet).toHaveCount(0)
  await expect.poll(() => observations.filter(o => (o.metadata as Record<string,unknown>).path==='member_login').map(o => (o.metadata as Record<string,unknown>).stage)).toEqual(expect.arrayContaining(['open','submit','error','confirmed','modal_open','modal_close']))
- await page.getByRole('region',{name:'Event RSVP',exact:true}).getByRole('button',{name:'Add to Calendar',exact:true}).click()
+ await page.getByRole('region',{name:'Event RSVP',exact:true}).getByRole('button',{name:'Add to calendar',exact:true}).click()
  await page.getByRole('button',{name:'Add to Google',exact:true}).click()
  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('qa-member-beacon')??'{}').metadata)).toMatchObject({stage:'calendar',path:'member_login',surface:'landing_card',calendarType:'google'})
  expect(JSON.stringify(observations)).not.toContain('member@example.com')

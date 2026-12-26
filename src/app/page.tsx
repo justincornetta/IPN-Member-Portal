@@ -92,19 +92,18 @@ export default function Home() {
     <div className="relative flex flex-1 flex-col items-center justify-center px-4 py-4 font-sans sm:px-6 sm:py-16">
       <NeuralBackground avoidRef={cardRef} />
 
-      <main ref={cardRef} className="relative z-10 flex w-full max-w-lg flex-col items-center gap-5 rounded-2xl border border-zinc-200 bg-white px-5 py-6 text-center shadow-xl sm:gap-8 sm:px-8 sm:py-12">
+      <main ref={cardRef} className="relative z-10 flex w-full max-w-lg flex-col items-center gap-5 rounded-2xl bg-white px-5 py-6 text-center sm:gap-7 sm:px-8 sm:py-10">
 
         {/* Identity */}
         <div className="flex flex-col items-center gap-3 sm:gap-4">
           <Image src={icon} alt="IPN" height={48} width={48} className="h-11 w-auto sm:h-12" />
           <p className="text-sm font-semibold text-ipn sm:text-base">Intercollegiate Psychedelics Network</p>
           <div className="flex flex-col gap-1.5 sm:gap-2">
-            <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-5xl">
+            <h1 className="text-3xl font-bold text-zinc-900 sm:text-4xl">
               Member Portal
             </h1>
-            <p className="mx-auto max-w-md text-sm leading-6 text-zinc-500 sm:text-lg sm:leading-relaxed">
-              A unified home for IPN&apos;s growing community of students,
-              researchers, and professionals.
+            <p className="mx-auto max-w-md text-base leading-6 text-zinc-600">
+              For students, researchers, and professionals in the psychedelic field.
             </p>
           </div>
         </div>
@@ -138,13 +137,13 @@ export default function Home() {
                   className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn ${open ? "bg-ipn-light" : "bg-ipn-light/50 hover:bg-ipn-light"}`}
                 >
                   <span className="shrink-0 text-ipn [&>svg]:h-4 [&>svg]:w-4">{f.icon}</span>
-                  <span className="text-xs font-medium text-zinc-700 sm:text-[13px]">{f.short}</span>
+                  <span className="text-[13px] font-medium text-zinc-800">{f.short}</span>
                 </button>
                 {open && (
                   <p
                     id={`feature-tip-${index}`}
                     role="tooltip"
-                    className={`absolute top-full z-20 mt-1 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-xs leading-5 text-zinc-600 shadow-lg sm:w-56 ${phoneAlign} ${desktopAlign}`}
+                    className={`absolute top-full z-20 mt-1 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-[13px] leading-5 text-zinc-700 shadow-lg sm:w-56 ${phoneAlign} ${desktopAlign}`}
                   >
                     <span className="block font-semibold text-zinc-800">{f.label}</span>
                     {f.description}
@@ -160,13 +159,13 @@ export default function Home() {
           <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto">
             <Link
               href="/register"
-              className="btn btn-primary btn-lg flex items-center justify-center"
+              className="btn btn-primary btn-lg"
             >
               Create account
             </Link>
             <Link
               href="/login"
-              className="flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white/80 px-6 py-2.5 text-sm font-medium text-zinc-700 shadow-sm backdrop-blur-sm transition hover:bg-zinc-50"
+              className="btn btn-secondary btn-lg"
             >
               Sign in
             </Link>

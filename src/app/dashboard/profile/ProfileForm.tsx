@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { ChevronDownIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline"
 import Cropper from "react-easy-crop"
 import type { Area } from "react-easy-crop"
 import { createClient } from "@/lib/supabase/client"
@@ -509,30 +510,32 @@ function AccountField({ label, value, onEmailChange }: { label: string; value: s
     }
   }
 
-  const inputCls = "rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+  const inputCls = "min-h-11 rounded-xl border border-zinc-300 px-3 py-2 text-base sm:text-sm text-zinc-900 outline-none transition placeholder:text-zinc-500 focus:border-ipn focus:ring-2 focus:ring-ipn/20"
 
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-4 py-3">
-      <div className="flex items-center justify-between">
+    <div className="py-3 first:pt-0">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-zinc-500">{label}</p>
-          <p className="mt-0.5 text-sm text-zinc-800">{value}</p>
+          <p className="text-sm font-medium text-zinc-700">{label}</p>
+          <p className="mt-0.5 text-[15px] text-zinc-900 [overflow-wrap:anywhere]">{value}</p>
         </div>
         <button
           type="button"
           onClick={() => { setOpen((o) => !o); setMsg(null); setVal(""); setConfirm("") }}
-          className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs font-medium text-ipn transition hover:underline sm:min-h-0"
+          aria-expanded={open}
+          className="btn btn-secondary btn-sm min-h-11 sm:min-h-9"
         >
-          {open ? "Cancel" : "Change"}
+          {open ? "Cancel" : `Change ${label.toLowerCase()}`}
         </button>
       </div>
 
       {open && (
-        <div className="mt-3 flex flex-col gap-2 border-t border-zinc-100 pt-3">
+        <div className="mt-3 flex flex-col max-w-md gap-2">
           <input
             type={isPassword ? "password" : "email"}
             value={val}
             onChange={(e) => setVal(e.target.value)}
+            aria-label={isPassword ? "New password" : "New email address"}
             placeholder={isPassword ? "New password" : "New email address"}
             autoComplete={isPassword ? "new-password" : "email"}
             className={inputCls}
@@ -542,19 +545,20 @@ function AccountField({ label, value, onEmailChange }: { label: string; value: s
               type="password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
+              aria-label="Confirm new password"
               placeholder="Confirm new password"
               autoComplete="new-password"
               className={inputCls}
             />
           )}
           {msg && (
-            <p className={`text-xs ${msg.error ? "text-red-600" : "text-zinc-500"}`}>{msg.text}</p>
+            <p role={msg.error ? "alert" : "status"} className={`text-sm ${msg.error ? "text-red-700" : "text-zinc-700"}`}>{msg.text}</p>
           )}
           <button
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="btn btn-primary self-end disabled:opacity-50"
+            className="btn btn-secondary self-start"
           >
             {saving ? "Saving…" : `Update ${label.toLowerCase()}`}
           </button>
@@ -566,11 +570,16 @@ function AccountField({ label, value, onEmailChange }: { label: string; value: s
 
 // ── Primitives ────────────────────────────────────────────────────────────────
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
+/** Title beside its fields on wide screens, above them on phones. */
+function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <h2 className="mb-4 border-b border-zinc-100 pb-2.5 text-lg font-semibold text-zinc-900">
-      {children}
-    </h2>
+    <section className="grid gap-x-10 gap-y-4 border-t border-zinc-200 pt-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div>
+        <h2 className="text-lg font-semibold text-zinc-900">{title}</h2>
+        {note && <p className="mt-1 text-sm leading-5 text-zinc-600">{note}</p>}
+      </div>
+      <div className="min-w-0 max-w-2xl">{children}</div>
+    </section>
   )
 }
 
@@ -593,7 +602,7 @@ function TextInput({
       id={id} name={name} type={type} value={value}
       autoComplete={autoComplete} placeholder={placeholder} required={required}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+      className="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
     />
   )
 }
@@ -609,7 +618,7 @@ function Select({
     <select
       id={id} name={name} value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+      className="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
     >
       {placeholder && <option value="">{placeholder}</option>}
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -718,19 +727,17 @@ function TagPickerModal({
         aria-modal="true"
         aria-labelledby="interest-picker-title"
         tabIndex={-1}
-        className="w-full max-w-md overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+        className="w-full max-w-md overflow-hidden rounded-t-2xl bg-white sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
           <div>
-            <p id="interest-picker-title" className="text-sm font-semibold text-zinc-900">Pick your interests</p>
-            <p className="mt-0.5 text-xs text-zinc-400">{local.length} / 3 selected</p>
+            <h2 id="interest-picker-title" className="text-lg font-semibold text-zinc-900">Interests</h2>
+            <p className="text-sm text-zinc-600" aria-live="polite">{local.length} of 3 selected</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close interest picker" className="rounded-lg p-1.5 text-zinc-400 hover:text-zinc-600">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
+          <button type="button" onClick={onClose} aria-label="Close interest picker" className="flex h-11 w-11 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100">
+            <XMarkIcon className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -743,12 +750,12 @@ function TagPickerModal({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search interests…"
-            className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm placeholder:text-zinc-400 focus:border-ipn focus:outline-none focus:ring-1 focus:ring-ipn"
+            className="w-full min-h-11 rounded-xl border border-zinc-300 px-3 py-2 text-base placeholder:text-zinc-500 sm:text-sm focus:border-ipn focus:outline-none focus:ring-1 focus:ring-ipn"
           />
         </div>
 
         {/* Tag list */}
-        <div className="flex max-h-56 flex-wrap gap-2 overflow-y-auto px-5 py-4">
+        <div className="flex max-h-[45dvh] flex-wrap gap-2 overflow-y-auto px-5 py-4">
           {customSelected.length > 0 && (
             <>
               {customSelected.map((tag) => (
@@ -756,7 +763,8 @@ function TagPickerModal({
                   key={tag}
                   type="button"
                   onClick={() => toggle(tag)}
-                  className="rounded-full bg-ipn px-3 py-1 text-xs font-medium text-white cursor-pointer"
+                  aria-pressed="true"
+                  className="chip"
                 >
                   {tag}
                 </button>
@@ -774,20 +782,15 @@ function TagPickerModal({
                   type="button"
                   onClick={() => toggle(tag)}
                   disabled={disabled}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
-                    active
-                      ? "bg-ipn text-white"
-                      : disabled
-                        ? "bg-zinc-100 text-zinc-300 cursor-not-allowed"
-                        : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
-                  }`}
+                  aria-pressed={active}
+                  className="chip disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {tag}
                 </button>
               )
             })
           ) : (
-            <p className="text-xs text-zinc-400">{q ? "No matching interests found." : ""}</p>
+            <p className="text-sm text-zinc-600">{q ? "No matching interests." : ""}</p>
           )}
         </div>
 
@@ -861,7 +864,7 @@ function CountryDialCodeCombobox({
           setOpen((o) => !o)
           if (!open) setTimeout(() => inputRef.current?.focus(), 0)
         }}
-        className="flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none transition hover:border-zinc-400 focus:border-ipn focus:ring-2 focus:ring-ipn/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400 disabled:hover:border-zinc-300"
+        className="flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none transition hover:border-zinc-400 focus:border-ipn focus:ring-2 focus:ring-ipn/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500 disabled:hover:border-zinc-300"
       >
         {selected ? (
           <>
@@ -869,11 +872,9 @@ function CountryDialCodeCombobox({
             <span className="text-zinc-600">+{selected.dial}</span>
           </>
         ) : (
-          <span className="text-zinc-400">Country…</span>
+          <span className="text-zinc-600">Country…</span>
         )}
-        <svg className="ml-0.5 h-3.5 w-3.5 flex-shrink-0 text-zinc-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-        </svg>
+        <ChevronDownIcon className="ml-0.5 h-4 w-4 flex-shrink-0 text-zinc-500" aria-hidden="true" />
       </button>
 
       {open && (
@@ -884,8 +885,9 @@ function CountryDialCodeCombobox({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search country or code"
               placeholder="Search country or code…"
-              className="w-full rounded-md border border-zinc-200 px-2.5 py-1.5 text-sm outline-none placeholder:text-zinc-400 focus:border-ipn focus:ring-1 focus:ring-ipn/20"
+              className="w-full rounded-md border border-zinc-200 px-2.5 py-1.5 text-sm outline-none placeholder:text-zinc-500 focus:border-ipn focus:ring-1 focus:ring-ipn/20"
             />
           </div>
           <ul className="max-h-52 overflow-y-auto py-1">
@@ -906,12 +908,12 @@ function CountryDialCodeCombobox({
                   >
                     <span className="w-6 text-base leading-none">{flagEmoji(c.iso)}</span>
                     <span className="flex-1 truncate">{c.name}</span>
-                    <span className="text-xs text-zinc-400">+{c.dial}</span>
+                    <span className="text-sm text-zinc-600">+{c.dial}</span>
                   </button>
                 </li>
               ))
             ) : (
-              <li className="px-3 py-2 text-sm text-zinc-400">No results</li>
+              <li className="px-3 py-2 text-sm text-zinc-600">No results</li>
             )}
           </ul>
         </div>
@@ -930,7 +932,7 @@ function Textarea({
     <textarea
       id={id} name={name} value={value} rows={rows} placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full resize-none rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+      className="w-full resize-none min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
     />
   )
 }
@@ -995,7 +997,6 @@ export default function ProfileForm({
   const [subscriptionSaving, setSubscriptionSaving] = useState(false)
   const [subscriptionMsg, setSubscriptionMsg] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const topRef = useRef<HTMLDivElement>(null)
   const cropDialogRef = useModalFocus(Boolean(cropSrc), () => setCropSrc(null))
 
   const whatsappNumberError = validateWhatsappNumber(
@@ -1282,7 +1283,6 @@ export default function ProfileForm({
 
       setSaved(true)
       setIsDirty(false)
-      topRef.current?.scrollIntoView({ behavior: "smooth" })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Your profile could not be saved. Please try again.")
     } finally {
@@ -1298,77 +1298,47 @@ export default function ProfileForm({
     ? `${data.first_name[0]}${data.last_name?.[0] ?? ""}`.toUpperCase()
     : userId[0].toUpperCase()
 
+  const hasSaveStatus = isDirty || saving || saved || Boolean(error)
+
   return (
-    <div ref={topRef} className="flex flex-col gap-10 pb-28 sm:pb-0">
-
-      <div className="flex flex-col gap-3">
-        <ProfileCompletionStatus
-          completedCount={profileCompletion.completedCount}
-          totalCount={profileCompletion.totalCount}
-          items={profileCompletion.items}
-          onFocusField={focusProfileField}
-        />
-        <div className="hidden items-center justify-end gap-3 sm:flex">
-          {error && <span className="text-sm text-red-600" role="alert">{error}</span>}
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="btn btn-primary w-full sm:w-auto"
-          >
-            {saving ? "Saving…" : "Save changes"}
-          </button>
-        </div>
-      </div>
-
-      {saved && (
-        <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          <span className="flex flex-1 items-center gap-3">
-            <svg className="h-4 w-4 flex-shrink-0 text-green-600" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-            </svg>
-            Profile saved successfully.
-          </span>
-          <Link href="/dashboard" className="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-ipn hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn sm:min-h-0">
-            Return to dashboard <span aria-hidden="true" className="ml-1">→</span>
-          </Link>
-        </div>
-      )}
+    <div className="flex flex-col gap-8 pb-28 sm:pb-0">
+      <ProfileCompletionStatus
+        completedCount={profileCompletion.completedCount}
+        totalCount={profileCompletion.totalCount}
+        items={profileCompletion.items}
+        onFocusField={focusProfileField}
+      />
 
       {/* ── Photo & Name ── */}
-      <section>
-        <SectionHeading>Photo &amp; Name</SectionHeading>
+      <Section title="Photo and name">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={avatarUploading}
-              className="group relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-full transition focus:outline-none focus:ring-2 focus:ring-ipn focus:ring-offset-2 disabled:opacity-50"
-              title="Change photo"
+              aria-label={data.avatar_url ? "Change photo" : "Add photo"}
+              className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-full disabled:opacity-50"
             >
               {data.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={data.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
+                <img src={data.avatar_url} alt="" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-ipn text-2xl font-semibold text-white">
                   {initials}
                 </div>
               )}
-              <div className="absolute inset-0 flex items-end justify-center rounded-full bg-black/0 pb-1.5 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
-                <span className="text-[10px] font-medium text-white">Edit</span>
-              </div>
             </button>
             <div>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={avatarUploading}
-                className="inline-flex min-h-11 items-center rounded-lg text-sm font-medium text-ipn hover:underline disabled:opacity-50 sm:min-h-0"
+                className="btn btn-secondary btn-sm min-h-11 sm:min-h-9"
               >
-                {avatarUploading ? "Uploading…" : "Upload new photo"}
+                {avatarUploading ? "Uploading…" : data.avatar_url ? "Change photo" : "Add photo"}
               </button>
-              <p className="mt-0.5 text-xs text-zinc-400">JPG, PNG or GIF · max 5 MB</p>
+              <p className="mt-1.5 text-sm text-zinc-600">JPG, PNG or GIF · max 5 MB</p>
             </div>
             <input
               ref={fileInputRef}
@@ -1392,34 +1362,22 @@ export default function ProfileForm({
             </div>
           </div>
         </div>
-      </section>
+      </Section>
 
       {/* ── Public Profile ── */}
-      <section>
-        <SectionHeading>Public Profile</SectionHeading>
-        <p className="-mt-2 mb-4 text-xs text-zinc-400">
-          Email and WhatsApp are only shown after you accept a connection.
-        </p>
-
+      <Section title="Public profile">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <Label htmlFor="bio">Bio</Label>
             <Textarea id="bio" name="bio" value={data.bio}
               onChange={(v) => update("bio", v)} rows={3}
-              placeholder="A short introduction visible to other members…" />
+              placeholder="What you study, work on, or care about" />
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="interest_tags">Interests</Label>
-            <p className="text-xs text-zinc-400">Up to 3, shown on your directory profile.</p>
+            <p className="text-sm font-medium text-zinc-700">Interests (up to 3)</p>
             {data.interest_tags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {data.interest_tags.map((t) => (
-                  <span key={t} className="rounded-full bg-ipn-light px-3 py-1 text-xs font-medium text-ipn">
-                    {t}
-                  </span>
-                ))}
-              </div>
+              <p className="text-[15px] text-zinc-900">{data.interest_tags.join(", ")}</p>
             )}
             <button
               type="button"
@@ -1458,8 +1416,7 @@ export default function ProfileForm({
                 setIsDirty(true)
               }}
               placeholder="https://linkedin.com/in/yourname"
-              aria-describedby="linkedin-help"
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400"
+              className="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
             />
             <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-600">
               <input
@@ -1479,13 +1436,10 @@ export default function ProfileForm({
               />
               I don&apos;t use LinkedIn
             </label>
-            <p id="linkedin-help" className="text-xs text-zinc-400">
-              Add a profile link or let us know you don&apos;t use LinkedIn. Either choice completes this item.
-            </p>
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="whatsapp_number">WhatsApp</Label>
+            <Label htmlFor="whatsapp_number">WhatsApp (shown only to your connections)</Label>
             <div className="flex gap-2">
               <CountryDialCodeCombobox
                 dialCode={data.whatsapp_country_code}
@@ -1503,7 +1457,6 @@ export default function ProfileForm({
                 type="tel"
                 value={data.whatsapp_number}
                 disabled={data.whatsapp_opt_out}
-                aria-describedby="whatsapp-help"
                 onChange={(event) => {
                   setData((previous) => ({
                     ...previous,
@@ -1516,14 +1469,14 @@ export default function ProfileForm({
                   setIsDirty(true)
                 }}
                 placeholder="555 123 4567"
-                className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400"
+                className="min-w-0 flex-1 min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
               />
             </div>
             {(() => {
               const hasDigits = data.whatsapp_number.replace(/\D/g, "").length > 0
               if (!hasDigits) return null
-              if (whatsappNumberError) return <p className="text-xs text-red-600">{whatsappNumberError}</p>
-              return <p className="text-xs text-emerald-600">Looks good</p>
+              if (whatsappNumberError) return <p role="alert" className="text-sm text-red-700">{whatsappNumberError}</p>
+              return null
             })()}
             <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-600">
               <input
@@ -1543,9 +1496,6 @@ export default function ProfileForm({
               />
               I don&apos;t use WhatsApp
             </label>
-            <p id="whatsapp-help" className="text-xs text-zinc-400">
-              Add your number or let us know you don&apos;t use WhatsApp. Either choice completes this item. Your number is shown only to accepted connections.
-            </p>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -1555,7 +1505,7 @@ export default function ProfileForm({
               name="persona"
               value={data.persona}
               onChange={(e) => { update("persona", e.target.value); update("affiliation", "") }}
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+              className="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
             >
               <option value="">Select…</option>
               {PERSONA_OPTIONS.map((o) => (
@@ -1573,26 +1523,29 @@ export default function ProfileForm({
             </div>
           )}
         </div>
-      </section>
+      </Section>
 
       {/* ── Education ── */}
-      <section>
-        <SectionHeading>Education</SectionHeading>
-        <p className="-mt-2 mb-4 text-xs text-zinc-400">
-          Your education is visible on your discoverable member profile and helps classmates and alumni find one another.
-        </p>
+      <Section title="Education" note="Shown on your profile so classmates and alumni can find you.">
         <div className="flex flex-col gap-4">
           {data.education.map((entry, index) => (
-            <div key={entry.id ?? `education-${index}`} className="rounded-xl border border-zinc-200 bg-white p-4">
+            <div key={entry.id ?? `education-${index}`} className="border-b border-zinc-200 pb-5">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-zinc-800">Education {index + 1}</p>
+                <p className="text-sm font-semibold text-zinc-900">{entry.institution.trim() || "New education"}</p>
                 <div className="flex items-center gap-1">
-                  <button type="button" disabled={index === 0} onClick={() => moveEducation(index, -1)}
-                    className="rounded-lg px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100 disabled:opacity-30">Up</button>
-                  <button type="button" disabled={index === data.education.length - 1} onClick={() => moveEducation(index, 1)}
-                    className="rounded-lg px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100 disabled:opacity-30">Down</button>
+                  {data.education.length > 1 && (
+                    <>
+                      <button type="button" disabled={index === 0} onClick={() => moveEducation(index, -1)}
+                        aria-label={`Move ${entry.institution || "education"} up`}
+                        className="btn btn-quiet btn-sm min-h-11 text-zinc-600 sm:min-h-9">Up</button>
+                      <button type="button" disabled={index === data.education.length - 1} onClick={() => moveEducation(index, 1)}
+                        aria-label={`Move ${entry.institution || "education"} down`}
+                        className="btn btn-quiet btn-sm min-h-11 text-zinc-600 sm:min-h-9">Down</button>
+                    </>
+                  )}
                   <button type="button" onClick={() => update("education", data.education.filter((_, entryIndex) => entryIndex !== index))}
-                    className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Remove</button>
+                    aria-label={`Remove ${entry.institution || "education"}`}
+                    className="btn btn-quiet btn-sm min-h-11 text-red-700 hover:bg-red-50 sm:min-h-9">Remove</button>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1607,7 +1560,7 @@ export default function ProfileForm({
                   <Label htmlFor={`education_level_${index}`}>Education level</Label>
                   <select id={`education_level_${index}`} value={entry.education_level}
                     onChange={(event) => updateEducation(index, "education_level", event.target.value as MemberEducationInput["education_level"])}
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20">
+                    className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20">
                     <option value="">Select…</option>
                     {EDUCATION_LEVEL_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
@@ -1616,7 +1569,7 @@ export default function ProfileForm({
                   <Label htmlFor={`education_status_${index}`}>Status</Label>
                   <select id={`education_status_${index}`} value={entry.status}
                     onChange={(event) => updateEducation(index, "status", event.target.value as MemberEducationInput["status"])}
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20">
+                    className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20">
                     <option value="">Select…</option>
                     {EDUCATION_STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
@@ -1638,7 +1591,7 @@ export default function ProfileForm({
                   <input id={`education_year_${index}`} type="number" min={1900} max={2200}
                     value={entry.graduation_year ?? ""}
                     onChange={(event) => updateEducation(index, "graduation_year", event.target.value ? Number(event.target.value) : null)}
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20" />
+                    className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20" />
                 </div>
               </div>
             </div>
@@ -1652,18 +1605,17 @@ export default function ProfileForm({
             status: "",
             graduation_year: null,
           }])}
-            className="min-h-11 self-start rounded-lg border border-ipn/30 px-4 py-2 text-sm font-medium text-ipn transition hover:bg-ipn/5">
+            className="btn btn-secondary self-start">
             Add education
           </button>
           {STUDENT_BACKGROUNDS.has(data.persona) && data.education.length === 0 && (
-            <p className="text-xs text-amber-700">Students must add at least one education entry before saving.</p>
+            <p className="text-sm text-amber-800">Students must add at least one education entry before saving.</p>
           )}
         </div>
-      </section>
+      </Section>
 
       {/* ── Location ── */}
-      <section>
-        <SectionHeading>Location</SectionHeading>
+      <Section title="Location">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <Label htmlFor="country">Country</Label>
@@ -1698,18 +1650,17 @@ export default function ProfileForm({
               city={data.city}
               state={data.state}
               country={data.country}
-              inputClassName="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
+              inputClassName="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-500 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20"
               onCityChange={(value) => update("city", value)}
               onVerifiedLocationChange={handleVerifiedLocation}
               onStatusChange={() => {}}
             />
           </div>
         </div>
-      </section>
+      </Section>
 
       {/* ── Visibility ── */}
-      <section>
-        <SectionHeading>Visibility</SectionHeading>
+      <Section title="Visibility">
         <div className="flex flex-col gap-3">
           <label className="flex min-h-11 cursor-pointer items-start gap-3">
             <input
@@ -1719,15 +1670,15 @@ export default function ProfileForm({
               className="mt-0.5 h-5 w-5 accent-ipn"
             />
             <div>
-              <p className="text-sm font-medium text-zinc-700">Make my profile discoverable</p>
-              <p className="text-xs text-zinc-400">
-                Other members can find you in the directory. Uncheck to stay private.
+              <p className="text-[15px] font-medium text-zinc-900">Show me in Community</p>
+              <p className="text-sm leading-5 text-zinc-600">
+                Members see your bio, interests, role, school, and LinkedIn. Only connections see your email and WhatsApp.
               </p>
             </div>
           </label>
 
           {data.is_discoverable && (
-            <label className="ml-6 flex min-h-11 cursor-pointer items-start gap-3">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 checked={data.share_location}
@@ -1735,97 +1686,76 @@ export default function ProfileForm({
                 className="mt-0.5 h-5 w-5 accent-ipn"
               />
               <div>
-                <p className="text-sm font-medium text-zinc-700">Allow location-based discovery</p>
-                <p className="text-xs text-zinc-400">
-                  Members in your area can find you. Approximate region only, nothing specific.
+                <p className="text-[15px] font-medium text-zinc-900">Show me on the map</p>
+                <p className="text-sm leading-5 text-zinc-600">
+                  Your city only, never an address.
                 </p>
               </div>
             </label>
           )}
 
-          {/* What each level can see */}
-          <div className="mt-1 rounded-lg border border-zinc-100 bg-zinc-50 p-4 flex flex-col gap-3 text-xs">
-            <div className="flex flex-col gap-0.5">
-              <p className="font-semibold text-zinc-500">Directory members see</p>
-              <p className="text-zinc-400">Bio, interests, LinkedIn, current role, school or affiliation</p>
-            </div>
-            <div className="h-px bg-zinc-200" />
-            <div className="flex flex-col gap-0.5">
-              <p className="font-semibold text-zinc-500">Connections also see</p>
-              <p className="text-zinc-400">Email and WhatsApp (if added)</p>
-            </div>
-          </div>
         </div>
-      </section>
+      </Section>
 
       {/* ── About You ── */}
-      <section>
-        <SectionHeading>About You</SectionHeading>
-        <div className="mb-4 rounded-xl border border-[#E0D4F0] bg-[#FAF7FF] px-4 py-3">
-          <p className="text-sm font-medium text-[#1A1034]">Private to the IPN team</p>
-          <p className="mt-1 text-xs leading-5 text-[#6E6287]">
-            These answers help us understand and support members. They are not shown on your public profile.
-          </p>
-        </div>
+      <Section title="About you" note="Only the IPN team sees these answers.">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <Label htmlFor="role_and_goals">Your direction and professional goals</Label>
             <Textarea id="role_and_goals" name="role_and_goals" value={data.role_and_goals}
               onChange={(v) => update("role_and_goals", v)} rows={4}
-              placeholder="Your current area of focus, roles you hope to pursue, and the types of organizations or impact areas you're most drawn to…" />
+              placeholder="For example: clinical research, policy, or a role at a nonprofit" />
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="inspiration">What inspired you to get involved with IPN?</Label>
             <Textarea id="inspiration" name="inspiration" value={data.inspiration}
               onChange={(v) => update("inspiration", v)} rows={3}
-              placeholder="Share what drew you to the community…" />
+               />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="support_needs">What resource or support would help you most right now?</Label>
+            <Label htmlFor="support_needs">What support would help you most right now?</Label>
             <Textarea id="support_needs" name="support_needs" value={data.support_needs}
               onChange={(v) => update("support_needs", v)} rows={3}
-              placeholder="For example: mentorship, collaborators, career guidance, research opportunities…" />
+              placeholder="For example: mentorship or career guidance" />
           </div>
         </div>
-      </section>
+      </Section>
 
       {/* ── Field & Focus ── */}
-      <section>
-        <SectionHeading>Field &amp; Focus</SectionHeading>
+      <Section title="Field">
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-zinc-700">Which field are you primarily in?</p>
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 text-sm font-medium text-zinc-700">Which field are you primarily in?</legend>
             {FIELD_OPTIONS.map((opt) => (
               <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2">
                 <input type="radio" name="field" value={opt}
                   checked={data.field === opt}
                   onChange={() => update("field", opt)}
                   className="h-5 w-5 accent-ipn" />
-                <span className="text-sm text-zinc-700">{opt}</span>
+                <span className="text-[15px] text-zinc-800">{opt}</span>
               </label>
             ))}
-          </div>
+          </fieldset>
 
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-zinc-700">
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 text-sm font-medium text-zinc-700">
               Are you currently working in, or interested in working in, the psychedelics field?
-            </p>
+            </legend>
             {FIELD_STATUS_OPTIONS.map((opt) => (
               <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2">
                 <input type="radio" name="psychedelic_field_status" value={opt}
                   checked={data.psychedelic_field_status === opt}
                   onChange={() => update("psychedelic_field_status", opt)}
                   className="h-5 w-5 accent-ipn" />
-                <span className="text-sm text-zinc-700">{opt}</span>
+                <span className="text-[15px] text-zinc-800">{opt}</span>
               </label>
             ))}
-          </div>
+          </fieldset>
         </div>
-      </section>
+      </Section>
 
       {/* ── Email preferences ── */}
-      <section>
-        <SectionHeading>Email preferences</SectionHeading>
+      <Section title="Email preferences">
         <label className="flex min-h-11 cursor-pointer items-start gap-3">
           <input
             type="checkbox"
@@ -1849,41 +1779,47 @@ export default function ProfileForm({
             className="mt-0.5 h-5 w-5 accent-ipn"
           />
           <div>
-            <p className="text-sm font-medium text-zinc-700">IPN member updates</p>
-            <p className="text-xs text-zinc-400">
+            <p className="text-[15px] font-medium text-zinc-900">IPN member updates</p>
+            <p className="text-sm leading-5 text-zinc-600">
               Event announcements, community news, and member resources.
             </p>
             {subscriptionMsg && (
-              <p className="mt-1 text-xs text-zinc-500">{subscriptionMsg}</p>
+              <p role="status" className="mt-1 text-sm text-zinc-700">{subscriptionMsg}</p>
             )}
           </div>
         </label>
-      </section>
+      </Section>
 
       {/* ── Account ── */}
-      <section>
-        <SectionHeading>Account</SectionHeading>
-        <div className="flex flex-col gap-3">
+      <Section title="Account">
+        <div className="divide-y divide-zinc-200">
           <AccountField label="Email" value={userEmail} onEmailChange={subscribed ? async (email) => { await setCurrentUserMailchimpSubscription(email, true) } : undefined} />
           <AccountField label="Password" value="••••••••••••" />
         </div>
-      </section>
+      </Section>
 
-      {/* ── Save (phones: only while there is something to save) ── */}
+      {/* One save bar: it follows the page on wide screens, and appears above the tab bar on phones once something changes. */}
       <div
-        className={`fixed inset-x-4 z-40 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 shadow-lg shadow-zinc-900/10 backdrop-blur transition sm:hidden ${isDirty || saving || error ? "" : "pointer-events-none translate-y-4 opacity-0"}`}
-        inert={!(isDirty || saving || error)}
-        style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+        className={`z-30 flex items-center gap-3 border-zinc-200 bg-white max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[calc(5rem+env(safe-area-inset-bottom))] max-sm:rounded-xl max-sm:border max-sm:p-3 sm:sticky sm:bottom-0 sm:border-t sm:py-3 ${hasSaveStatus ? "" : "max-sm:hidden"}`}
       >
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="btn btn-primary disabled:opacity-50"
-        >
-          {saving ? "Saving…" : "Save changes"}
-        </button>
-        {error && <span className="text-sm text-red-600" role="alert">{error}</span>}
+        <div className="min-w-0 flex-1 text-sm">
+          {error ? (
+            <p role="alert" className="text-red-700">{error}</p>
+          ) : (
+            <p role="status" className="text-zinc-700">
+              {saved ? "Profile saved." : isDirty && !saving ? "Unsaved changes" : ""}
+            </p>
+          )}
+        </div>
+        {saved && !isDirty ? (
+          <Link href="/dashboard" className="btn btn-secondary">
+            Back to Home
+          </Link>
+        ) : (
+          <button type="button" onClick={handleSave} disabled={saving} className="btn btn-primary">
+            {saving ? "Saving…" : "Save changes"}
+          </button>
+        )}
       </div>
 
       {/* ── Crop modal ── */}
@@ -1897,18 +1833,17 @@ export default function ProfileForm({
           className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4"
         >
           <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-2xl bg-zinc-900 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
               <div>
-                <h2 id="crop-dialog-title" className="text-base font-semibold text-white">Crop profile photo</h2>
-                <p className="mt-1 text-xs leading-5 text-zinc-300">Move and zoom your photo to frame it.</p>
+                <h2 id="crop-dialog-title" className="text-base font-semibold text-white">Crop your photo</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCropSrc(null)}
                 aria-label="Close photo cropper"
-                className="-mr-2 -mt-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                className="-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-zinc-300 transition hover:bg-white/10 hover:text-white"
               >
-                <span aria-hidden="true">×</span>
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
             <div className="relative aspect-square w-full flex-none bg-zinc-950">
@@ -1929,9 +1864,7 @@ export default function ProfileForm({
               style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
             >
               <div className="flex min-h-11 items-center gap-3">
-                <svg className="h-4 w-4 flex-shrink-0 text-zinc-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                </svg>
+                <MagnifyingGlassIcon className="h-4 w-4 flex-shrink-0 text-zinc-300" aria-hidden="true" />
                 <input
                   type="range"
                   aria-label="Photo zoom"

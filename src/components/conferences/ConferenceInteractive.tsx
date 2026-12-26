@@ -1,8 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { MagnifyingGlassPlusIcon, XMarkIcon } from "@heroicons/react/24/outline"
+import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline"
 import AttendeeAvatar from "./AttendeeAvatar"
 import MemberProfileModal from "@/components/directory/MemberProfileModal"
 import ExternalRegistrationAction from "@/components/events/ExternalRegistrationAction"
@@ -40,6 +40,8 @@ type Props = {
   initialMeetupAttendance: MeetupAttendanceMap
   preview?: boolean
   compact?: boolean
+  /** Shown between the RSVP and the meetups (the member discounts). */
+  children?: ReactNode
 }
 
 const STACK_LIMIT = 6
@@ -136,7 +138,7 @@ function AttendeeStack({ attendees, totalCount }: { attendees: ConferenceAttende
         />
       ))}
       {overflow > 0 && (
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ipn text-[10px] font-semibold text-white ring-2 ring-white">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ipn text-[11px] font-semibold text-white ring-2 ring-white">
           +{overflow}
         </span>
       )}
@@ -158,26 +160,26 @@ function AttendeeList({
   const hiddenCount = Math.max(totalCount - attendees.length, 0)
 
   return (
-    <div className="mt-4 border-t border-zinc-100 pt-4">
+    <div className="mt-3">
       {attendees.length > 0 ? (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid gap-x-6 sm:grid-cols-2">
           {attendees.map((attendee) => (
             <li key={attendee.id}>
               <button
                 type="button"
                 onClick={() => onSelect(attendee.id)}
-                className="flex min-h-11 w-full items-center gap-3 rounded-md border border-zinc-100 bg-zinc-50/60 px-3 py-2 text-left transition hover:border-ipn/20 hover:bg-ipn/5"
+                className="group flex min-h-11 w-full items-center gap-3 rounded-lg py-1.5 text-left"
               >
                 <AttendeeAvatar name={attendeeName(attendee)} avatarUrl={attendee.avatar_url} size="xs" />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm text-zinc-700">
+                  <span className="block truncate text-[15px] font-medium text-zinc-900 group-hover:text-ipn">
                     {attendeeName(attendee)}
                     {attendee.id === currentUserId && (
-                      <span className="ml-1.5 text-xs font-normal text-zinc-400">(You)</span>
+                      <span className="ml-1.5 font-normal text-zinc-600">(You)</span>
                     )}
                   </span>
                   {(attendee.school ?? attendee.affiliation) && (
-                    <span className="block truncate text-xs text-zinc-400">
+                    <span className="block truncate text-sm text-zinc-600">
                       {attendee.school ?? attendee.affiliation}
                     </span>
                   )}
@@ -187,14 +189,115 @@ function AttendeeList({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-zinc-500">No visible attendees yet.</p>
+        <p className="text-sm text-zinc-500">No one on this list yet.</p>
       )}
       {hiddenCount > 0 && (
-        <p className="mt-3 text-xs text-zinc-400">
-          {hiddenCount} {hiddenCount === 1 ? "member is" : "members are"} included in the total but hidden from this list.
+        <p className="mt-2 text-sm text-zinc-600">
+          {hiddenCount} {hiddenCount === 1 ? "member is" : "members are"} going but not shown.
         </p>
       )}
     </div>
+  )
+}
+
+/** Who is going and the RSVP for one conference or meetup. Both use the same row. */
+function AttendancePanel({
+  attendees,
+  totalCount,
+  currentUserId,
+  isGoing,
+  isVisible,
+  disabled,
+  preview,
+  rsvpLabel,
+  visibilityLabel,
+  listOpen,
+  onToggleList,
+  onToggleRsvp,
+  onToggleVisibility,
+  onSelect,
+}: {
+  attendees: ConferenceAttendee[]
+  totalCount: number
+  currentUserId: string
+  isGoing: boolean
+  isVisible: boolean
+  disabled: boolean
+  preview: boolean
+  rsvpLabel: string
+  visibilityLabel: string
+  listOpen: boolean
+  onToggleList: () => void
+  onToggleRsvp: () => void
+  onToggleVisibility: (visible: boolean) => void
+  onSelect: (id: string) => void
+}) {
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          {totalCount > 0 && <AttendeeStack attendees={attendees} totalCount={totalCount} />}
+          <p className="text-[15px] text-zinc-800">
+            {totalCount === 0
+              ? "No members going yet"
+              : `${totalCount} ${totalCount === 1 ? "member" : "members"} going`}
+          </p>
+          {totalCount > 0 && (
+            <button
+              type="button"
+              onClick={onToggleList}
+              disabled={preview}
+              aria-expanded={listOpen}
+              className="min-h-11 text-sm font-semibold text-ipn hover:underline"
+            >
+              {listOpen ? "Hide list" : "See who’s going"}
+            </button>
+          )}
+        </div>
+
+        {isGoing ? (
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#17633a]">
+              <CheckIcon className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" /> You’re going
+            </span>
+            <button
+              type="button"
+              onClick={onToggleRsvp}
+              disabled={preview || disabled}
+              className="btn btn-quiet btn-sm text-zinc-600 hover:text-red-700"
+            >
+              Cancel RSVP
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={onToggleRsvp} disabled={preview || disabled} className="btn btn-primary max-sm:w-full">
+            {rsvpLabel}
+          </button>
+        )}
+      </div>
+
+      {/* Visibility only matters once you're going, so it appears after RSVP. */}
+      {isGoing && (
+        <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-zinc-800">
+          <input
+            type="checkbox"
+            checked={isVisible}
+            onChange={(event) => onToggleVisibility(event.target.checked)}
+            disabled={preview || disabled}
+            className="h-5 w-5 shrink-0 accent-ipn"
+          />
+          {visibilityLabel}
+        </label>
+      )}
+      {listOpen && (
+        <AttendeeList
+          attendees={attendees}
+          totalCount={totalCount}
+          currentUserId={currentUserId}
+          onSelect={onSelect}
+        />
+      )}
+    </>
   )
 }
 
@@ -213,6 +316,7 @@ export default function ConferenceInteractive({
   initialMeetupAttendance,
   preview = false,
   compact = false,
+  children,
 }: Props) {
   const router = useRouter()
   const [isGoing, setIsGoing] = useState(initialIsGoing)
@@ -395,91 +499,32 @@ export default function ConferenceInteractive({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="-mt-6 rounded-b-lg border border-t-0 border-zinc-200 bg-white px-5 pb-5 shadow-sm sm:px-7 sm:pb-7">
-        <div className="border-t border-zinc-100 pt-6">
-          <h2 className="text-xl font-semibold text-zinc-900">IPN members attending this conference</h2>
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-wrap items-center gap-3">
-              <AttendeeStack attendees={conferenceAttendees} totalCount={conferenceTotal} />
-              <p className="text-[15px] text-zinc-700">
-                {conferenceTotal === 0
-                  ? "Be the first IPN member to say you’re going."
-                  : `${conferenceTotal} IPN ${conferenceTotal === 1 ? "member is" : "members are"} going`}
-              </p>
-              {conferenceTotal > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setOpenListId((current) => current === "conference" ? null : "conference")}
-                  disabled={preview}
-                  className="min-h-11 text-sm font-semibold text-ipn hover:underline"
-                >
-                  {openListId === "conference" ? "Hide list" : "See who’s going"}
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-              {isGoing ? (
-                <>
-                  <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#e9f7ef] px-3.5 text-sm font-semibold text-[#17633a]">
-                    <span aria-hidden="true">✓</span> You&apos;re going
-                  </span>
-                  <button
-                    type="button"
-                    onClick={toggleConferenceRsvp}
-                    disabled={preview || pending}
-                    className="btn btn-quiet btn-sm text-zinc-600 hover:text-red-700"
-                  >
-                    Cancel RSVP
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={toggleConferenceRsvp}
-                  disabled={preview || pending}
-                  className="btn btn-primary btn-lg"
-                >
-                  RSVP to conference
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Visibility only matters once you're going, so it appears after RSVP. */}
-          {isGoing && (
-            <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-zinc-50 p-3.5">
-              <input
-                type="checkbox"
-                checked={isVisible}
-                onChange={(event) => toggleConferenceVisibility(event.target.checked)}
-                disabled={preview || pending}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-[#6f469f]"
-              />
-              <span className="text-sm font-medium text-zinc-800">
-                Show me in the conference attendee list
-                <span className="mt-0.5 block text-sm font-normal text-zinc-600">
-                  Other members can see you’re going and say hi. Hidden members still count toward the total.
-                </span>
-              </span>
-            </label>
-          )}
-          {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-          {openListId === "conference" && (
-            <AttendeeList
-              attendees={conferenceAttendees}
-              totalCount={conferenceTotal}
-              currentUserId={currentUserId}
-              onSelect={setSelectedAttendeeId}
-            />
-          )}
-        </div>
+    <div className="flex flex-col gap-8">
+      <section aria-label="IPN members attending this conference" className="rounded-2xl border border-zinc-200 bg-white p-4 sm:px-5">
+        <AttendancePanel
+          attendees={conferenceAttendees}
+          totalCount={conferenceTotal}
+          currentUserId={currentUserId}
+          isGoing={isGoing}
+          isVisible={isVisible}
+          disabled={pending}
+          preview={preview}
+          rsvpLabel="RSVP to conference"
+          visibilityLabel="Show me in the conference attendee list"
+          listOpen={openListId === "conference"}
+          onToggleList={() => setOpenListId((current) => current === "conference" ? null : "conference")}
+          onToggleRsvp={toggleConferenceRsvp}
+          onToggleVisibility={toggleConferenceVisibility}
+          onSelect={setSelectedAttendeeId}
+        />
+        {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       </section>
 
+      {children}
+
       {meetups.length > 0 && (
-        <section id="ipn-meetups" className={`scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm ${compact ? "" : "sm:p-7"}`}>
-          <h2 className="mb-5 text-xl font-semibold text-zinc-900">IPN meetups at this conference</h2>
+        <section id="ipn-meetups" className="scroll-mt-24">
+          <h2 className="mb-3 text-lg font-semibold text-zinc-900 sm:text-xl">{meetups.length === 1 ? "IPN meetup" : "IPN meetups"}</h2>
           {meetupError && <p role="alert" className="mb-3 text-sm text-red-700">{meetupError}</p>}
           <div className="flex flex-col gap-6">
             {meetups.map((meetup, index) => {
@@ -493,7 +538,7 @@ export default function ConferenceInteractive({
               const isPending = meetupPendingId === meetup.id
 
               return (
-                <article key={meetup.id} className={index > 0 ? "border-t border-zinc-100 pt-6" : ""}>
+                <article key={meetup.id} className={index > 0 ? "border-t border-zinc-200 pt-6" : ""}>
                   <div className={`grid gap-5 ${compact ? "" : "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start"}`}>
                     <button
                       type="button"
@@ -502,130 +547,57 @@ export default function ConferenceInteractive({
                         alt: `${meetup.title} cover`,
                       })}
                       aria-label={`Enlarge ${meetup.title} image`}
-                      className="group relative aspect-video overflow-hidden rounded-lg bg-ipn-light text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
+                      className="relative aspect-video overflow-hidden rounded-xl bg-ipn-light text-left"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={meetup.imageUrl || "/events/horizons-community-meetup.png"}
                         alt={`${meetup.title} cover`}
-                        className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                        className="h-full w-full object-cover"
                       />
-                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-md bg-zinc-950/75 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-                        <MagnifyingGlassPlusIcon className="h-4 w-4" aria-hidden="true" />
-                        View larger
-                      </span>
                     </button>
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-ipn-light px-2 py-1 text-[11px] font-medium text-ipn">
-                          Community
-                        </span>
-                        <span className="text-sm font-semibold text-zinc-800">
-                          {formatMeetupDateTime(meetup.startsAt, timezone, meetup.endsAt)}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 text-lg font-semibold text-zinc-900">{meetup.title}</h3>
-                      {meetup.location && <p className="mt-1 text-[15px] text-zinc-600">{meetup.location}</p>}
+                      <h3 className="text-lg font-semibold leading-snug text-zinc-900">{meetup.title}</h3>
+                      <p className="mt-1 text-[15px] font-medium text-zinc-800">
+                        {formatMeetupDateTime(meetup.startsAt, timezone, meetup.endsAt)}
+                      </p>
+                      {meetup.location && <p className="text-[15px] leading-6 text-zinc-600">{meetup.location}</p>}
                       {meetup.description && (
-                        <p className="mt-3 max-w-2xl text-[15px] leading-6 text-zinc-600">{meetup.description}</p>
+                        <p className="mt-2 text-[15px] leading-6 text-zinc-600">{meetup.description}</p>
                       )}
+                      <div className="mt-4">
+                        {meetup.registrationUrl ? (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-sm text-zinc-600">{externalRegistrationStatus(meetup.registrationProvider)}</p>
+                            <ExternalRegistrationAction
+                              url={meetup.registrationUrl}
+                              provider={meetup.registrationProvider}
+                              analyticsId={`conference-meetup-external-registration-${meetup.id}`}
+                              preview={preview}
+                              className="btn btn-secondary"
+                            />
+                          </div>
+                        ) : (
+                          <AttendancePanel
+                            attendees={attendance.visibleAttendees}
+                            totalCount={attendance.totalCount}
+                            currentUserId={currentUserId}
+                            isGoing={attendance.isGoing}
+                            isVisible={attendance.isVisible}
+                            disabled={isPending}
+                            preview={preview}
+                            rsvpLabel="RSVP to meetup"
+                            visibilityLabel="Show me in the meetup attendee list"
+                            listOpen={openListId === listId}
+                            onToggleList={() => setOpenListId((current) => current === listId ? null : listId)}
+                            onToggleRsvp={() => toggleMeetupRsvp(meetup.id)}
+                            onToggleVisibility={(visible) => toggleMeetupVisibility(meetup.id, visible)}
+                            onSelect={setSelectedAttendeeId}
+                          />
+                        )}
+                      </div>
                     </div>
                   </div>
-
-                  {meetup.registrationUrl ? (
-                    <div className="mt-5 flex flex-col gap-4 border-t border-zinc-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <h3 className="text-sm font-semibold text-zinc-900">
-                          {externalRegistrationStatus(meetup.registrationProvider)}
-                        </h3>
-                        <p className="mt-1 text-xs leading-5 text-zinc-500">
-                          RSVPs for this meetup are managed outside the IPN member portal.
-                        </p>
-                      </div>
-                      <ExternalRegistrationAction
-                        url={meetup.registrationUrl}
-                        provider={meetup.registrationProvider}
-                        analyticsId={`conference-meetup-external-registration-${meetup.id}`}
-                        preview={preview}
-                      />
-                    </div>
-                  ) : (
-                    <div className="mt-5 border-t border-zinc-100 pt-5">
-                    <h3 className="text-base font-semibold text-zinc-900">IPN members going to this meetup</h3>
-                    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 flex-wrap items-center gap-3">
-                        <AttendeeStack attendees={attendance.visibleAttendees} totalCount={attendance.totalCount} />
-                        <p className="text-[15px] text-zinc-700">
-                          {attendance.totalCount === 0
-                            ? "No one yet. Be the first to RSVP."
-                            : `${attendance.totalCount} going`}
-                        </p>
-                        {attendance.totalCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setOpenListId((current) => current === listId ? null : listId)}
-                            disabled={preview}
-                            className="min-h-11 text-sm font-semibold text-ipn hover:underline"
-                          >
-                            {openListId === listId ? "Hide list" : "See who’s going"}
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-                        {attendance.isGoing ? (
-                          <>
-                            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#e9f7ef] px-3.5 text-sm font-semibold text-[#17633a]">
-                              <span aria-hidden="true">✓</span> You&apos;re going
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => toggleMeetupRsvp(meetup.id)}
-                              disabled={preview || isPending}
-                              className="btn btn-quiet btn-sm text-zinc-600 hover:text-red-700"
-                            >
-                              Cancel RSVP
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => toggleMeetupRsvp(meetup.id)}
-                            disabled={preview || isPending}
-                            className="btn btn-primary"
-                          >
-                            RSVP to meetup
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    {attendance.isGoing && (
-                      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-zinc-50 p-3.5">
-                        <input
-                          type="checkbox"
-                          checked={attendance.isVisible}
-                          onChange={(event) => toggleMeetupVisibility(meetup.id, event.target.checked)}
-                          disabled={preview || isPending}
-                          className="mt-0.5 h-5 w-5 shrink-0 accent-[#6f469f]"
-                        />
-                        <span className="text-sm font-medium text-zinc-800">
-                          Show me in the meetup attendee list
-                          <span className="mt-0.5 block text-sm font-normal text-zinc-600">
-                            Hidden members still count toward the total.
-                          </span>
-                        </span>
-                      </label>
-                    )}
-                    {openListId === listId && (
-                      <AttendeeList
-                        attendees={attendance.visibleAttendees}
-                        totalCount={attendance.totalCount}
-                        currentUserId={currentUserId}
-                        onSelect={setSelectedAttendeeId}
-                      />
-                    )}
-                    </div>
-                  )}
                 </article>
               )
             })}

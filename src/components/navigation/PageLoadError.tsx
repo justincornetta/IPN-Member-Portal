@@ -11,11 +11,10 @@ export default function PageLoadError({ title, reset }: { title: string; reset?:
     else router.refresh()
   })
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-2xl font-semibold text-zinc-900">{title}</h1>
-      <div role="alert" className="mt-5 rounded-xl border border-zinc-200 bg-white p-5">
-        <p className="font-medium text-zinc-900">We couldn’t load this page.</p>
-        <p className="mt-2 text-sm text-zinc-600">Please try again. You can also open another page from the navigation.</p>
+    <section className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
+      <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">{title}</h1>
+      <div role="alert" className="mt-4">
+        <p className="text-base text-zinc-700">We couldn’t load this page.</p>
         <button type="button" onClick={retry} disabled={pending} className="btn btn-primary mt-4">{pending ? "Trying again…" : "Try again"}</button>
       </div>
     </section>

@@ -23,15 +23,8 @@ export default async function ConferencesPage() {
   const pastConferences = mergeCompletedAndHistoricalConferences(completed, historicalConferences)
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:gap-8 sm:px-6 sm:py-8">
-      <div>
-        <h1 className="text-3xl font-bold text-zinc-900 sm:text-4xl">Conferences</h1>
-        <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-600">
-          Conferences IPN members are heading to, with member discounts, IPN meetups and
-          who&apos;s going. RSVP so other members can find you there.
-        </p>
-      </div>
-
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 sm:py-8">
+      <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">Conferences</h1>
       <ConferencesGrid conferences={conferences} pastConferences={pastConferences} />
     </div>
   )

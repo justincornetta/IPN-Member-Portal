@@ -11,12 +11,13 @@ test("conference attendance controls share the compact overview footer", () => {
   const page = read("src/app/dashboard/conferences/[slug]/page.tsx")
   const interactive = read("src/components/conferences/ConferenceInteractive.tsx")
 
-  assert.match(page, /<ConferenceDetailOverview conference=\{conference\} withAttendance/)
-  assert.match(overview, /withAttendance \? "rounded-t-lg border-b-0"/)
+  // Header, then the RSVP panel, then discounts, meetups and the description.
+  assert.ok(page.indexOf('section="header"') < page.indexOf("<ConferenceInteractive"))
+  assert.match(overview, /conference\.cover_image_url/)
   assert.match(interactive, /IPN members attending this conference/)
   assert.match(interactive, /Show me in the conference attendee list/)
   assert.match(interactive, /RSVP to conference/)
-  assert.match(interactive, /Hidden members still count toward the total\./)
+  assert.match(interactive, /<AttendancePanel/)
 })
 
 test("meetup attendance has independent RSVP, attendee list, and privacy", () => {
@@ -24,7 +25,7 @@ test("meetup attendance has independent RSVP, attendee list, and privacy", () =>
   const actions = read("src/lib/conferences/actions.ts")
   const queries = read("src/lib/conferences/queries.ts")
 
-  assert.match(interactive, /IPN members going to this meetup/)
+  assert.match(interactive, /listLabel=|meetup attendee list/)
   assert.match(interactive, /Show me in the meetup attendee list/)
   assert.match(interactive, /RSVP to meetup/)
   assert.match(interactive, /updateMeetupRsvpVisibility/)

@@ -20,16 +20,16 @@ test("registration step changes reset scroll and focus an announced step heading
 test("registration school guidance uses readable spacing and secondary contrast", async () => {
   const register = await source("src/app/register/RegistrationForm.tsx")
 
-  assert.match(register, /mt-1\.5 text-xs leading-5 text-zinc-500[^>]*>Showing schools/)
+  assert.match(register, /mt-1\.5 text-sm leading-5 text-zinc-600[^>]*>Showing schools/)
 })
 
 test("mobile profile owns one save action and reserves space for it", async () => {
   const profile = await source("src/app/dashboard/profile/ProfileForm.tsx")
 
-  assert.match(profile, /flex flex-col gap-10 pb-28 sm:pb-0/)
-  assert.match(profile, /hidden items-center justify-end gap-3 sm:flex/)
-  assert.match(profile, /fixed inset-x-4 z-40[^"]*sm:hidden/)
-  assert.doesNotMatch(profile, /fixed inset-x-4 z-40[^"]*sm:static/)
+  assert.match(profile, /flex flex-col gap-8 pb-28 sm:pb-0/)
+  assert.match(profile, /max-sm:fixed max-sm:inset-x-3 max-sm:bottom-\[calc\(5rem\+env\(safe-area-inset-bottom\)\)\]/)
+  assert.match(profile, /hasSaveStatus \? "" : "max-sm:hidden"/)
+  assert.equal(profile.match(/"Save changes"/g)?.length, 1)
 })
 
 test("profile crop dialog keeps visible context, square crop area, and touch-safe controls", async () => {
@@ -61,48 +61,33 @@ test("feedback tour step opens the form below a top-positioned prompt with resil
   assert.match(feedback, /<FeedbackForm onComplete=\{onClose\} autoFocus=\{!guided\} \/>/)
 })
 
-test("mobile welcome blends the map, centers feature groups, and keeps Continue in one viewport", async () => {
-  const styles = await source("src/components/onboarding/onboarding.module.css")
-  const mobileRules = styles.slice(styles.indexOf("@media (max-width: 760px)"))
+test("welcome lists what membership includes and shows Continue without waiting on an animation", async () => {
+  const [page, frame, features] = await Promise.all([
+    source("src/app/onboarding/welcome/page.tsx"),
+    source("src/components/onboarding/OnboardingFrame.tsx"),
+    source("src/components/onboarding/PortalFeatureGrid.tsx"),
+  ])
 
-  assert.match(mobileRules, /\.welcomeFrame \{[^}]*height: 100svh;[^}]*grid-template-rows: minmax\(0, 44%\) minmax\(0, 56%\);[^}]*overflow-y: hidden;/)
-  assert.match(mobileRules, /@media \(max-width: 760px\) and \(max-height: 720px\) \{[\s\S]*?\.welcomeFrame \{[^}]*grid-template-rows: minmax\(0, 49%\) minmax\(0, 51%\);/)
-  assert.match(mobileRules, /\.welcomeMap \{[^}]*inset: -4% -16% -8%;[^}]*background-size: cover;/)
-  assert.match(mobileRules, /\.featureItem \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*justify-items: center;[^}]*text-align: center;/)
-  assert.match(mobileRules, /\.featureCopy \{[^}]*justify-items: center;/)
-  assert.match(mobileRules, /@media \(max-width: 760px\) and \(max-height: 720px\) \{[\s\S]*?\.continueButton \{[^}]*min-height: 40px;[^}]*margin-top: 5px;/)
+  assert.match(page, /title="Welcome to IPN"/)
+  assert.ok(page.indexOf("<PortalFeatureGrid") < page.indexOf("<WelcomeContinue"))
+  assert.equal(features.match(/label: "/g)?.length, 5)
+  assert.match(frame, /min-h-svh/)
+  assert.doesNotMatch(frame + features, /animate|animation|overflow-y-hidden/)
 })
 
-test("WhatsApp onboarding uses responsive channel previews and concise join actions", async () => {
-  const [landing, channels, styles] = await Promise.all([
+test("WhatsApp onboarding uses one channel picker with concise join actions at every width", async () => {
+  const [landing, channels] = await Promise.all([
     source("src/components/onboarding/WhatsAppLanding.tsx"),
     source("src/components/onboarding/channels.ts"),
-    source("src/components/onboarding/onboarding.module.css"),
   ])
-  const mobileRules = styles.slice(styles.indexOf("@media (max-width: 760px)"))
 
-  assert.doesNotMatch(landing, /Join channel on this device/)
+  assert.doesNotMatch(landing, /on this device/)
   assert.doesNotMatch(landing, /Finish joining channels/)
-  assert.doesNotMatch(landing, /Continue to your member portal to complete your profile and start exploring/)
-  assert.doesNotMatch(landing, /mobileChannelHelp/)
-  assert.match(landing, /Meet the community on WhatsApp/)
-  assert.equal(landing.match(/"Join channel"/g)?.length, 2)
-  assert.match(landing, /className=\{styles\.desktopExperience\}/)
-  assert.match(landing, /className=\{styles\.mobileExperience\}/)
-  assert.match(landing, /className=\{styles\.desktopChannelSelector\} role="radiogroup"/)
-  assert.match(landing, /className=\{styles\.mobileChannelSelector\} role="radiogroup"/)
-  assert.match(landing, /<ChannelPreview channel=\{selected\} \/>/)
-  assert.match(channels, /promptLabel: "Your first message"/)
-  assert.match(channels, /promptLabel: "Join the discussion"/)
-  assert.match(channels, /promptLabel: "Plan together"/)
-  assert.match(mobileRules, /\.whatsappFrame \{[^}]*height: auto;[^}]*grid-template-rows: auto auto;/)
-  assert.match(mobileRules, /\.desktopExperience \{ display: none; \}/)
-  assert.match(mobileRules, /\.mobileExperience \{[^}]*display: block;/)
-  assert.match(mobileRules, /\.mobilePreviewPanel \.previewHeader \{ display: none; \}/)
-  assert.match(mobileRules, /\.mobileChannelSelector \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/)
-  assert.match(mobileRules, /\.mobileChannelChoice \{[^}]*min-height: 58px;/)
-  assert.match(mobileRules, /\.mobileJoinAction \{[^}]*min-height: 48px;/)
-  assert.match(mobileRules, /\.mobilePortalNextStep a \{[^}]*min-height: 46px;/)
-  assert.match(styles, /\.desktopExperience \{[\s\S]*?grid-template-columns: minmax\(220px, \.78fr\) minmax\(430px, 1\.72fr\) minmax\(285px, \.92fr\);/)
-  assert.match(styles, /\.qrStage \{[^}]*background: linear-gradient\(155deg, #1a1034, #110827\);/)
+  assert.match(await source("src/app/onboarding/whatsapp/page.tsx"), /Meet the community on WhatsApp/)
+  assert.equal(landing.match(/role="radiogroup"/g)?.length, 1)
+  assert.match(landing, /`Join \$\{selected\.name\}`/)
+  assert.match(landing, /md:grid-cols-\[minmax\(0,1fr\)_19rem\]/)
+  assert.match(landing, /"mobile_direct" : "desktop_direct"/)
+  assert.match(landing, /\{channel\.description\}/)
+  assert.equal(channels.match(/prompt:/g)?.length, 3)
 })

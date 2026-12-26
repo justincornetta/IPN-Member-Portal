@@ -1,12 +1,8 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import {
-  ArrowRightIcon,
-  CalendarDaysIcon,
-  MapPinIcon,
-} from "@heroicons/react/24/outline"
+import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import QuietSynapses from "@/components/brand/QuietSynapses"
-import InviteFriendsCard from "@/components/InviteFriendsCard"
+import InviteFriendsButton from "@/components/InviteFriendsButton"
 import { getDashboardProfile, getDashboardViewer } from "@/lib/supabase/dashboard-viewer"
 import { withTicketRegistrationState } from "@/lib/events/tickets"
 import type { EventRecord, EventWithRegistration } from "@/lib/events/types"
@@ -50,156 +46,112 @@ type MemberProfile = {
   whatsapp_url: string | null
 }
 
-function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }) {
+/** Every Home section starts the same way: what it is, and where the rest lives. */
+function SectionHeading({ id, title, href, linkLabel }: { id: string; title: string; href: string; linkLabel: string }) {
   return (
-    <section className="border-b border-zinc-200 pb-4" aria-labelledby="conferences-to-plan-for">
-      <div className="flex items-center justify-between gap-4">
-        <h2 id="conferences-to-plan-for" className="text-xl font-semibold text-zinc-900">
-          Conferences to plan for
-        </h2>
-        <Link
-          href="/dashboard/conferences"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
-        >
-          <span className="sm:hidden">View all</span>
-          <span className="hidden sm:inline">View all conferences</span>
-          <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
-        </Link>
+    <div className="flex items-center justify-between gap-4">
+      <h2 id={id} className="text-lg font-semibold text-zinc-900 sm:text-xl">
+        {title}
+      </h2>
+      <Link href={href} className="inline-flex min-h-11 flex-none items-center text-sm font-semibold text-ipn hover:underline">
+        {linkLabel}
+      </Link>
+    </div>
+  )
+}
+
+function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }) {
+  if (!conferences.length) return null
+
+  return (
+    <section aria-labelledby="upcoming-conferences">
+      <SectionHeading id="upcoming-conferences" title="Conferences" href="/dashboard/conferences" linkLabel="All conferences" />
+      <div className="mt-1 grid gap-x-8 gap-y-1 sm:grid-cols-2">
+        {conferences.slice(0, 2).map((conference) => {
+          const location = [conference.city, conference.state ?? conference.country]
+            .filter(Boolean)
+            .join(", ")
+
+          return (
+            <Link
+              key={conference.id}
+              href={`/dashboard/conferences/${conference.slug}`}
+              className="group flex items-center gap-4 rounded-xl py-2"
+            >
+              <span className="h-16 w-28 flex-none overflow-hidden rounded-xl bg-plum">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={conference.cover_image_url || "/brand/neural/quiet-synapses-full-width.webp"}
+                  alt=""
+                  className={`h-full w-full object-cover ${conference.cover_image_url ? "" : "opacity-70"}`}
+                />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-zinc-900 group-hover:text-ipn">
+                  {conference.name}
+                </span>
+                <span className="mt-0.5 block text-sm leading-5 text-zinc-600">
+                  {[
+                    formatConferenceDateRange(conference.starts_at, conference.ends_at, conference.timezone),
+                    location,
+                  ].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </Link>
+          )
+        })}
       </div>
-
-      {conferences.length ? (
-        <div className="mt-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white sm:mt-2 sm:grid sm:grid-cols-2 sm:divide-x sm:divide-zinc-200 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:border-t-0">
-          {conferences.slice(0, 2).map((conference) => {
-            const location = [conference.city, conference.state ?? conference.country]
-              .filter(Boolean)
-              .join(", ")
-
-            return (
-              <Link
-                key={conference.id}
-                href={`/dashboard/conferences/${conference.slug}`}
-                className="group flex min-h-24 items-center gap-4 border-b border-zinc-100 px-4 py-3 last:border-b-0 hover:bg-ipn-light/30 sm:border-b-0 sm:px-0 sm:first:pr-7 sm:last:pl-7"
-              >
-                <span className="relative h-16 w-24 flex-none overflow-hidden rounded-xl bg-plum sm:h-[4.5rem] sm:w-28">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={conference.cover_image_url || "/brand/neural/quiet-synapses-full-width.webp"}
-                    alt=""
-                    className={`h-full w-full object-cover ${conference.cover_image_url ? "" : "opacity-70"}`}
-                  />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold text-zinc-900 group-hover:text-ipn">
-                    {conference.name}
-                  </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 sm:text-sm">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
-                      {formatConferenceDateRange(conference.starts_at, conference.ends_at, conference.timezone)}
-                    </span>
-                    {location && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <MapPinIcon className="h-4 w-4" aria-hidden="true" />
-                        {location}
-                      </span>
-                    )}
-                  </span>
-                </span>
-                <ArrowRightIcon className="h-5 w-5 flex-none text-ipn" aria-hidden="true" />
-              </Link>
-            )
-          })}
-        </div>
-      ) : (
-        <p className="mt-3 rounded-xl border border-dashed border-zinc-200 p-5 text-sm text-zinc-500">
-          New conference listings are coming soon.
-        </p>
-      )}
     </section>
   )
 }
 
 function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
-  const published = resource?.published_at
+  if (!resource) return null
+
+  const published = resource.published_at
     ? new Intl.DateTimeFormat("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }).format(new Date(resource.published_at))
     : null
-  const href = resource?.url ?? "/dashboard/resources?tab=newsletters"
-  const externalLinkProps = resource
-    ? { target: "_blank" as const, rel: "noreferrer" }
-    : {}
+  const cover = resource.image_url || resource.thumbnail_url
 
   return (
-    <section aria-labelledby="latest-from-ipn">
-      <div className="flex items-center justify-between gap-4">
-        <h2 id="latest-from-ipn" className="text-xl font-semibold text-zinc-900">
-          Latest from IPN
-        </h2>
-        <Link
-          href="/dashboard/resources?tab=newsletters"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline sm:hidden"
-        >
-          Browse all
-          <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
+    <section aria-labelledby="latest-newsletter">
+      <SectionHeading
+        id="latest-newsletter"
+        title="Latest newsletter"
+        href="/dashboard/resources?tab=newsletters"
+        linkLabel="All newsletters"
+      />
 
-      {/* One standard cover frame: 16:9 like the Mailchimp covers and the Resources cards, always filled. */}
-      <div className="mt-2 grid grid-cols-[9.5rem_minmax(0,1fr)] gap-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
-        <a
-          href={href}
-          {...externalLinkProps}
-          className="relative aspect-video self-start overflow-hidden rounded-xl bg-plum ring-1 ring-zinc-200"
-        >
-          {resource?.image_url || resource?.thumbnail_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={resource.image_url || resource.thumbnail_url || ""}
-              alt={resource.image_alt || ""}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span className="flex h-full items-center justify-center px-3 text-center text-base font-semibold text-white">
-              IPN INSIGHTS
-            </span>
+      <a
+        href={resource.url}
+        target="_blank"
+        rel="noreferrer"
+        className="group mt-1 grid grid-cols-[9.5rem_minmax(0,1fr)] gap-4 sm:grid-cols-[13rem_minmax(0,1fr)]"
+      >
+        {/* One standard cover frame: 16:9 like the Mailchimp covers and the Resources grid, always filled. */}
+        <span className="block aspect-video self-start overflow-hidden rounded-xl border border-zinc-200 bg-plum">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={cover || "/brand/neural/quiet-synapses-full-width.webp"}
+            alt={cover ? resource.image_alt || "" : ""}
+            className="h-full w-full object-cover"
+          />
+        </span>
+        <span className="min-w-0">
+          <span className="line-clamp-3 font-display text-base font-semibold leading-snug text-zinc-900 group-hover:text-ipn">
+            {resource.title}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </span>
+          {published && <span className="mt-1 block text-sm text-zinc-600">{published}</span>}
+          {resource.description && (
+            <span className="mt-1 line-clamp-2 text-sm leading-6 text-zinc-600">{resource.description}</span>
           )}
-        </a>
-        <div className="min-w-0 py-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-            <span className="rounded-md bg-ipn-light px-2 py-1 font-semibold text-ipn">Newsletter</span>
-            {published && <span>{published}</span>}
-          </div>
-          <a href={href} {...externalLinkProps} className="group mt-3 block">
-            <h3 className="line-clamp-3 text-base font-semibold leading-snug text-zinc-950 group-hover:text-ipn sm:line-clamp-2 sm:text-lg">
-              {resource?.title ?? "Discover the latest news and insights from IPN"}
-            </h3>
-          </a>
-          <p className="mt-2 line-clamp-2 text-sm leading-6 text-zinc-500">
-            {resource?.description ?? "Research, community updates, and new opportunities for members."}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3 hidden items-center gap-8 sm:flex">
-        <a
-          href={href}
-          {...externalLinkProps}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
-        >
-          Read latest
-          <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
-        </a>
-        <Link
-          href="/dashboard/resources?tab=newsletters"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
-        >
-          Browse archive
-          <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
+        </span>
+      </a>
     </section>
   )
 }
@@ -487,9 +439,12 @@ export default async function DashboardPage() {
 
   const firstName = profile?.first_name ?? user!.email?.split("@")[0] ?? "there"
   // The greeting line carries at most one quiet text link: what's new since the
-  // last sign-in first, then WhatsApp, then the profile.
-  const nextStep: { message: string; link?: { href: string; label: string }; updates?: boolean } = whatsNew.total > 0
+  // last sign-in first, then WhatsApp, then the profile. While "Getting started"
+  // is on the page it already asks for WhatsApp and the profile, so this stays quiet.
+  const nextStep: { message: string; link?: { href: string; label: string }; updates?: boolean } | null = whatsNew.total > 0
     ? { message: `${updatesLine(whatsNew.total)}.`, updates: true }
+    : showGettingStarted
+    ? null
     : !onboardingProgress?.whatsapp_completed_at
     ? {
         message: "Members meet day to day on WhatsApp.",
@@ -500,15 +455,7 @@ export default async function DashboardPage() {
           message: `Your profile is ${profileCompletion.completedCount} of ${profileCompletion.totalCount} complete.`,
           link: { href: "/dashboard/profile", label: "Finish your profile" },
         }
-      : { message: "Here's what's happening across IPN this week." }
-  const today = new Date()
-  const briefingDate = new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "America/New_York",
-  }).format(today)
-
+      : null
   return (
     <div className="shrink-0 bg-white">
       {/* Full-bleed greeting band: the neuron artwork runs edge to edge across the top of Home. */}
@@ -520,43 +467,40 @@ export default async function DashboardPage() {
               data-tour-page="dashboard"
               className="text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem]"
             >
-              {greetingForDate(today)}, {firstName}
+              {greetingForDate(new Date())}, {firstName}
             </h1>
-            <p className="mt-1 text-sm leading-6 text-white/80">
-              <span className="font-semibold text-sun">{briefingDate}</span>
-              <span aria-hidden="true" className="px-1.5 text-white/40">·</span>
-              {nextStep.message}
-              {nextStep.updates && (
-                <>
-                  {" "}
-                  <WhatsNewButton digest={whatsNew} />
-                </>
-              )}
-              {nextStep.link && (
-                <>
-                  {" "}
-                  <Link
-                    href={nextStep.link.href}
-                    className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-sun underline-offset-4 hover:underline"
-                  >
-                    {nextStep.link.label}
-                    <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </>
-              )}
-            </p>
+            {nextStep && (
+              <p className="mt-1 text-sm leading-6 text-white/80">
+                {nextStep.message}
+                {nextStep.updates && (
+                  <>
+                    {" "}
+                    <WhatsNewButton digest={whatsNew} />
+                  </>
+                )}
+                {nextStep.link && (
+                  <>
+                    {" "}
+                    <Link
+                      href={nextStep.link.href}
+                      className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-sun underline-offset-4 hover:underline"
+                    >
+                      {nextStep.link.label}
+                      <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
           </div>
-          <InviteFriendsCard
+          <InviteFriendsButton
             id="invite-friends"
-            variant="header"
-            trackOnboardingInvite
-            className="shrink-0"
-            buttonClassName="btn btn-on-dark btn-sm [&_svg]:h-3.5 [&_svg]:w-3.5"
+            className="btn btn-on-dark btn-sm shrink-0 max-sm:min-h-11"
           />
         </div>
       </section>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-7 lg:gap-8 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-5 sm:px-7 sm:py-6 lg:px-8">
         <WhatsNewVisit since={whatsNew.since} visitOpen={whatsNewVisitOpen} />
 
         {showGettingStarted && (
@@ -577,15 +521,13 @@ export default async function DashboardPage() {
 
         <ConferencesPreview conferences={conferenceRecords} />
 
-        <div className="grid gap-7 lg:grid-cols-[0.92fr_1.08fr] lg:divide-x lg:divide-zinc-200">
+        <div className="grid gap-7 lg:grid-cols-2 lg:gap-8">
           <LatestFromIpn resource={latestResource} />
-          <div className="border-t border-zinc-200 pt-6 lg:border-t-0 lg:pl-7 lg:pt-0">
-            <FeaturedMembersPreview
-              featuredMembers={featuredMembersWithDetails}
-              currentUserId={user!.id}
-              connectionMap={featuredConnectionMap}
-            />
-          </div>
+          <FeaturedMembersPreview
+            featuredMembers={featuredMembersWithDetails}
+            currentUserId={user!.id}
+            connectionMap={featuredConnectionMap}
+          />
         </div>
       </div>
     </div>

@@ -27,7 +27,7 @@ function profile(overrides = {}) {
   }
 }
 
-test("profile form offers save controls beneath the checklist and at the end", async () => {
+test("profile form has one save bar that stays reachable while scrolling", async () => {
   const profileForm = await readFile(
     new URL("../src/app/dashboard/profile/ProfileForm.tsx", import.meta.url),
     "utf8",
@@ -35,10 +35,10 @@ test("profile form offers save controls beneath the checklist and at the end", a
 
   const mainProfileForm = profileForm.slice(profileForm.indexOf("export default function ProfileForm"))
 
-  assert.equal(mainProfileForm.match(/onClick=\{handleSave\}/g)?.length, 2)
+  assert.equal(mainProfileForm.match(/onClick=\{handleSave\}/g)?.length, 1)
   assert.match(
     mainProfileForm,
-    /<ProfileCompletionStatus[\s\S]*?<\/div>\s*<\/div>\s*\{saved &&/,
+    /max-sm:fixed[^`]*sm:sticky sm:bottom-0/,
   )
 })
 
