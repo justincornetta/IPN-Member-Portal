@@ -82,26 +82,30 @@ export default async function ConferenceDetailPage({ params }: Props) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-4 sm:px-6 sm:py-6">
       <Link href="/dashboard/conferences" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-ipn hover:underline">
         <span aria-hidden="true">←</span> All conferences
       </Link>
-      <ConferenceDetailOverview conference={conference} withAttendance section="header" />
-      <ConferenceInteractive
-        conferenceId={conference.id}
-        conferenceSlug={conference.slug}
-        currentUserId={user.id}
-        currentMemberProfile={currentMemberProfile}
-        initialIsGoing={isGoing}
-        initialIsVisible={isVisible}
-        initialAttendees={attendeesWithContact}
-        totalCount={conference.rsvp_count}
-        connectionMap={connectionMap}
-        meetups={conference.meetups}
-        timezone={conference.timezone}
-        initialMeetupAttendance={meetupAttendanceWithContact}
-      />
-      <ConferenceDetailOverview conference={conference} section="about" />
+      <div className="flex flex-col gap-8">
+        <ConferenceDetailOverview conference={conference} section="header" />
+        <ConferenceInteractive
+          conferenceId={conference.id}
+          conferenceSlug={conference.slug}
+          currentUserId={user.id}
+          currentMemberProfile={currentMemberProfile}
+          initialIsGoing={isGoing}
+          initialIsVisible={isVisible}
+          initialAttendees={attendeesWithContact}
+          totalCount={conference.rsvp_count}
+          connectionMap={connectionMap}
+          meetups={conference.meetups}
+          timezone={conference.timezone}
+          initialMeetupAttendance={meetupAttendanceWithContact}
+        >
+          <ConferenceDetailOverview conference={conference} section="discounts" />
+        </ConferenceInteractive>
+        <ConferenceDetailOverview conference={conference} section="about" />
+      </div>
     </div>
   )
 }
