@@ -248,7 +248,7 @@ function MemberPreviewRow({
               )}
             </div>
           )}
-          <p className="mt-1.5 text-xs leading-5 text-zinc-400">
+          <p className="mt-1.5 text-xs leading-5 text-zinc-600">
             {tags.length > 0 ? tags.join(" · ") : " "}
           </p>
           {bio && (
@@ -554,7 +554,7 @@ export default function MapDirectoryView({
           source: CITY_SOURCE_ID,
           filter: ["has", "point_count"],
           paint: {
-            "circle-color": "#664fa1",
+            "circle-color": "#6f469f",
             "circle-opacity": 0.9,
             "circle-stroke-color": "#ffffff",
             "circle-stroke-width": 2,
@@ -595,7 +595,7 @@ export default function MapDirectoryView({
               "case",
               ["boolean", ["feature-state", "selected"], false],
               "#16a34a",
-              "#664fa1",
+              "#6f469f",
             ],
             "circle-opacity": 0.94,
             "circle-stroke-color": "#ffffff",

@@ -15,9 +15,9 @@ export default async function DirectoryPage({ searchParams }: {
     if (error instanceof DataReadError) return null
     throw error
   })
-  if (!data) return <PageLoadError title="Member Directory" />
+  if (!data) return <PageLoadError title="Community" />
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
       <DirectoryClient {...data} />
     </div>
   )

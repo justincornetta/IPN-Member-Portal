@@ -1,6 +1,8 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState, useTransition, type ReactNode } from "react"
+import Link from "next/link"
+import EmptyState from "@/components/ui/EmptyState"
 import { acceptConnection, declineConnection, removeConnection } from "@/lib/connections/actions"
 import MemberProfileModal, { getInitials, AvatarCircle } from "@/components/directory/MemberProfileModal"
 import type { ConnectionEntry, DirectoryMember, DirectoryContact } from "@/lib/directory/types"
@@ -19,7 +21,34 @@ function memberName(member: DirectoryMember) {
   return `${member.first_name ?? ""} ${member.last_name ?? ""}`.trim()
 }
 
-function OutgoingCard({
+/** One person in a list: the photo and name open their profile, the actions sit at the end of the row. */
+function PersonRow({
+  member,
+  onView,
+  children,
+  error,
+}: {
+  member: DirectoryMember
+  onView: () => void
+  children?: ReactNode
+  error?: string | null
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+      <button type="button" onClick={onView} className="group flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-xl text-left">
+        <AvatarCircle avatarUrl={member.avatar_url} initials={getInitials(member.first_name, member.last_name)} />
+        <span className="min-w-0">
+          <span className="block text-base font-semibold text-zinc-900 group-hover:text-ipn">{memberName(member)}</span>
+          {member.persona && <span className="block text-sm leading-5 text-zinc-600">{member.persona}</span>}
+        </span>
+      </button>
+      {children && <div className="flex flex-none items-center gap-2">{children}</div>}
+      {error && <p role="alert" className="w-full text-sm text-red-700">{error}</p>}
+    </li>
+  )
+}
+
+function OutgoingRow({
   row,
   onCancelled,
   onView,
@@ -28,51 +57,33 @@ function OutgoingCard({
   onCancelled: (addresseeId: string) => void
   onView: (member: DirectoryMember, entry: ConnectionEntry) => void
 }) {
-  const addressee = row.addressee
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const initials = getInitials(addressee.first_name, addressee.last_name)
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
-      <AvatarCircle avatarUrl={addressee.avatar_url} initials={initials} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-zinc-900">{memberName(addressee)}</p>
-        {addressee.persona && (
-          <p className="truncate text-xs text-zinc-400">{addressee.persona}</p>
-        )}
-        <p className="mt-0.5 text-xs text-zinc-400">Request pending</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-shrink-0">
-        <button
-          onClick={() => onView(addressee, { status: "pending", amRequester: true })}
-          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
-        >
-          View profile
-        </button>
-        <button
-          disabled={isPending}
-          onClick={() => {
-            setError(null)
-            startTransition(async () => {
-              try {
-                const result = await removeConnection(row.addressee_id)
-                if (result.error) setError(result.error)
-                else onCancelled(row.addressee_id)
-              } catch { setError("Could not cancel the request. Please try again.") }
-            })
-          }}
-          className="min-h-11 rounded-md border border-ipn bg-transparent px-3 py-1.5 text-xs font-medium text-ipn transition hover:bg-ipn/5"
-        >
-          {isPending ? "Cancelling…" : "Cancel request"}
-        </button>
-      </div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    </div>
+    <PersonRow member={row.addressee} error={error} onView={() => onView(row.addressee, { status: "pending", amRequester: true })}>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => {
+          setError(null)
+          startTransition(async () => {
+            try {
+              const result = await removeConnection(row.addressee_id)
+              if (result.error) setError(result.error)
+              else onCancelled(row.addressee_id)
+            } catch { setError("Could not cancel the request. Please try again.") }
+          })
+        }}
+        className="btn btn-secondary btn-sm min-h-11 sm:min-h-9"
+      >
+        {isPending ? "Cancelling…" : "Cancel request"}
+      </button>
+    </PersonRow>
   )
 }
 
-function ConnectionCard({
+function ConnectionPersonRow({
   row,
   userId,
   onView,
@@ -82,35 +93,19 @@ function ConnectionCard({
   onView: (member: DirectoryMember, entry: ConnectionEntry) => void
 }) {
   const other = row.requester_id === userId ? row.addressee : row.requester
-  const initials = getInitials(other.first_name, other.last_name)
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
-      <AvatarCircle avatarUrl={other.avatar_url} initials={initials} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-zinc-900">{memberName(other)}</p>
-        {other.persona && (
-          <p className="truncate text-xs text-zinc-400">{other.persona}</p>
-        )}
-        {other.contact?.email && (
-          <a href={`mailto:${other.contact.email}`} className="mt-0.5 inline-flex min-h-11 max-w-full items-center truncate text-xs text-ipn hover:underline sm:min-h-0">
-            {other.contact.email}
-          </a>
-        )}
-      </div>
-      <div className="flex-shrink-0">
-        <button
-          onClick={() => onView(other, { status: "accepted", amRequester: row.requester_id === userId })}
-          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
-        >
-          View
-        </button>
-      </div>
-    </div>
+    <PersonRow member={other} onView={() => onView(other, { status: "accepted", amRequester: row.requester_id === userId })}>
+      {other.contact?.email && (
+        <a href={`mailto:${other.contact.email}`} className="btn btn-secondary btn-sm min-h-11 sm:min-h-9">
+          Email
+        </a>
+      )}
+    </PersonRow>
   )
 }
 
-function RequestCard({
+function IncomingRow({
   row,
   onAccepted,
   onDeclined,
@@ -125,59 +120,53 @@ function RequestCard({
   const [error, setError] = useState<string | null>(null)
   const requester = row.requester
   if (!requester) return null
-  const initials = getInitials(requester.first_name, requester.last_name)
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
-      <AvatarCircle avatarUrl={requester.avatar_url} initials={initials} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-zinc-900">{memberName(requester)}</p>
-        {requester.persona && (
-          <p className="truncate text-xs text-zinc-400">{requester.persona}</p>
-        )}
-      </div>
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-shrink-0">
-        <button
-          onClick={() => onView(requester, { status: "pending", amRequester: false })}
-          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
-        >
-          View profile
-        </button>
-        <button
-          onClick={() => {
-            setError(null)
-            startTransition(async () => {
-              try {
-                const result = await acceptConnection(row.requester_id)
-                if (result.error) setError(result.error)
-                else onAccepted(row.requester_id, result.contact)
-              } catch { setError("Could not accept the request. Please try again.") }
-            })
-          }}
-          disabled={isPending}
-          className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
-        >
-          {isPending ? "Accepting…" : "Accept"}
-        </button>
-        <button
-          onClick={() => {
-            setError(null)
-            startTransition(async () => {
-              try {
-                const result = await declineConnection(row.requester_id)
-                if (result.error) setError(result.error)
-                else onDeclined(row.id)
-              } catch { setError("Could not decline the request. Please try again.") }
-            })
-          }}
-          disabled={isPending}
-          className="min-h-11 rounded-md border border-ipn bg-transparent px-3 py-1.5 text-xs font-medium text-ipn transition hover:bg-ipn/5"
-        >
-          Decline
-        </button>
-      </div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    </div>
+    <PersonRow member={requester} error={error} onView={() => onView(requester, { status: "pending", amRequester: false })}>
+      <button
+        type="button"
+        onClick={() => {
+          setError(null)
+          startTransition(async () => {
+            try {
+              const result = await declineConnection(row.requester_id)
+              if (result.error) setError(result.error)
+              else onDeclined(row.id)
+            } catch { setError("Could not decline the request. Please try again.") }
+          })
+        }}
+        disabled={isPending}
+        className="btn btn-secondary btn-sm min-h-11 sm:min-h-9"
+      >
+        Decline
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setError(null)
+          startTransition(async () => {
+            try {
+              const result = await acceptConnection(row.requester_id)
+              if (result.error) setError(result.error)
+              else onAccepted(row.requester_id, result.contact)
+            } catch { setError("Could not accept the request. Please try again.") }
+          })
+        }}
+        disabled={isPending}
+        className="btn btn-primary btn-sm min-h-11 sm:min-h-9"
+      >
+        {isPending ? "Saving…" : "Accept"}
+      </button>
+    </PersonRow>
+  )
+}
+
+function PeopleSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-lg font-semibold text-zinc-900">{title}</h2>
+      <ul className="mt-1 divide-y divide-zinc-200 border-y border-zinc-200">{children}</ul>
+    </section>
   )
 }
 
@@ -234,55 +223,39 @@ export default function RequestsPanel({ userId, accepted: initialAccepted, incom
     setSelectedEntry(nextEntry)
   }
 
-  const hasRequests = incoming.length > 0 || outgoing.length > 0
+  if (!accepted.length && !incoming.length && !outgoing.length && !selectedMember) {
+    return (
+      <EmptyState title="No connections yet.">
+        <Link href="/dashboard/directory" className="btn btn-secondary btn-sm">
+          Find members
+        </Link>
+      </EmptyState>
+    )
+  }
 
+  // Requests waiting on this member come first; they are the only rows that need a decision.
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        {hasRequests && (
-          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Connections</p>
-        )}
-        {accepted.length === 0 ? (
-          <p className="text-sm text-zinc-400">
-            No connections yet. Send requests from the All Members tab above.
-          </p>
-        ) : (
-          accepted.map((row) => (
-            <ConnectionCard key={row.id} row={row} userId={userId} onView={openMember} />
-          ))
-        )}
-      </div>
-
-      {hasRequests && (
-        <div className="flex flex-col gap-6">
-          {incoming.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Requests received</p>
-              {incoming.map((row) => (
-                <RequestCard
-                  key={row.id}
-                  row={row}
-                  onAccepted={handleAccepted}
-                  onDeclined={handleDeclined}
-                  onView={openMember}
-                />
-              ))}
-            </div>
-          )}
-          {outgoing.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Requests sent</p>
-              {outgoing.map((row) => (
-                <OutgoingCard
-                  key={row.id}
-                  row={row}
-                  onCancelled={handleCancelledOutgoing}
-                  onView={openMember}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+    <div className="flex max-w-4xl flex-col gap-7">
+      {incoming.length > 0 && (
+        <PeopleSection title="Requests for you">
+          {incoming.map((row) => (
+            <IncomingRow key={row.id} row={row} onAccepted={handleAccepted} onDeclined={handleDeclined} onView={openMember} />
+          ))}
+        </PeopleSection>
+      )}
+      {accepted.length > 0 && (
+        <PeopleSection title="Connected">
+          {accepted.map((row) => (
+            <ConnectionPersonRow key={row.id} row={row} userId={userId} onView={openMember} />
+          ))}
+        </PeopleSection>
+      )}
+      {outgoing.length > 0 && (
+        <PeopleSection title="Requests you sent">
+          {outgoing.map((row) => (
+            <OutgoingRow key={row.id} row={row} onCancelled={handleCancelledOutgoing} onView={openMember} />
+          ))}
+        </PeopleSection>
       )}
 
       {selectedMember && (
