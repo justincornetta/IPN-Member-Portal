@@ -35,6 +35,7 @@ export type AdminContentType =
 
 export type AdminContentPayload = {
   contentType: AdminContentType
+  draftId?: string
   title: string
   slug?: string
   summary?: string
@@ -395,6 +396,20 @@ export async function assignAdminAccess(
 export async function publishAdminContent(
   payload: AdminContentPayload,
 ): Promise<{ error?: string; slug?: string }> {
+  return saveAdminContent(payload, false)
+}
+
+export async function saveEventDraft(
+  payload: AdminContentPayload,
+): Promise<{ error?: string; slug?: string }> {
+  if (payload.contentType !== "upcoming_event") return { error: "Only events can be saved as drafts here" }
+  return saveAdminContent(payload, true)
+}
+
+async function saveAdminContent(
+  payload: AdminContentPayload,
+  asDraft: boolean,
+): Promise<{ error?: string; slug?: string }> {
   const auth = await verifyAdmin()
   if ("error" in auth) return auth
 
@@ -405,7 +420,10 @@ export async function publishAdminContent(
   if (!allowed) return { error: "You do not have access to publish this content type" }
 
   const admin = createAdminClient()
-  const slug = clean(payload.slug) ?? slugify(title)
+  let slug = clean(payload.slug) ?? slugify(title)
+  if (!slug && payload.contentType === "upcoming_event" && (asDraft || payload.draftId)) {
+    slug = `event-${crypto.randomUUID()}`
+  }
   const now = new Date().toISOString()
   const imageUrl = clean(payload.imageUrl)
   const description = clean(payload.description) ?? clean(payload.summary)
@@ -428,11 +446,39 @@ export async function publishAdminContent(
     if (!startsAt) return { error: "Start date is required" }
     if (payload.endsAt && !endsAt) return { error: "End date is invalid" }
 
-    const { data: existingEvent } = await admin
-      .from("events")
-      .select("id, status")
-      .eq("slug", slug)
-      .maybeSingle()
+    let existingEvent: { id: string; status: string; slug?: string } | null = null
+    if (payload.draftId && !isRecording) {
+      const { data, error: draftError } = await admin
+        .from("events")
+        .select("id, status, slug")
+        .eq("id", payload.draftId)
+        .eq("is_recording", false)
+        .maybeSingle()
+      if (draftError) return { error: draftError.message }
+      if (!data || data.status !== "draft") {
+        return { error: "This draft is no longer available or has already been published. Return to the list and refresh." }
+      }
+      existingEvent = data
+      if (!clean(payload.slug)) slug = data.slug
+    } else {
+      const { data, error: lookupError } = await admin
+        .from("events")
+        .select("id, status")
+        .eq("slug", slug)
+        .maybeSingle()
+      if (!isRecording && lookupError) return { error: lookupError.message }
+      existingEvent = data
+      if (asDraft && existingEvent) {
+        return { error: "An event with this URL already exists. Open that event from the list or change the slug under Details." }
+      }
+      if (!isRecording && existingEvent?.status === "draft") {
+        return { error: "A draft event already uses this URL. Open it under Draft events to review and publish it, or change the slug under Details." }
+      }
+    }
+
+    if (payload.draftId && !isRecording && !asDraft && endsAt && Date.parse(endsAt) < Date.parse(startsAt)) {
+      return { error: "End date must be after the start date" }
+    }
 
     const eventPayload = {
       slug,
@@ -449,7 +495,7 @@ export async function publishAdminContent(
       join_url: isRecording ? null : clean(payload.joinUrl),
       chat_platform: chatExternalUrl ? "whatsapp" : null,
       chat_external_url: chatExternalUrl,
-      chat_status: chatExternalUrl ? "active" : "draft",
+      chat_status: chatExternalUrl ? (asDraft ? "draft" : "active") : "draft",
       thumbnail_url: imageUrl ?? (isRecording ? youtubeThumbnailUrl(sourceId) : null),
       registration_url: isRecording ? null : clean(payload.registrationUrl),
       registration_provider: isRecording ? null : clean(payload.registrationProvider),
@@ -468,15 +514,39 @@ export async function publishAdminContent(
       speaker_resources: !isRecording && payload.speakerResources
         ? payload.speakerResources
         : null,
-      status: "published",
+      status: asDraft ? "draft" : "published",
     }
 
-    const { data: savedEvent, error } = await admin
-      .from("events")
-      .upsert(eventPayload, { onConflict: "slug" })
-      .select("id")
-      .single()
-    if (error) return { error: error.message }
+    const eventsTable = admin.from("events")
+    const draftWrite = !isRecording && (asDraft || Boolean(payload.draftId))
+    const { data: savedEvent, error } = draftWrite
+      ? payload.draftId
+        ? await eventsTable
+            .update({ ...eventPayload, updated_at: now })
+            .eq("id", payload.draftId)
+            .eq("status", "draft")
+            .eq("is_recording", false)
+            .select("id")
+            .maybeSingle()
+        : await eventsTable.insert(eventPayload).select("id").single()
+      : await eventsTable
+          .upsert(eventPayload, { onConflict: "slug" })
+          .select("id")
+          .single()
+    if (error) {
+      if (draftWrite && error.code === "23505") {
+        return { error: "Another event already uses this URL or external event ID. Change the slug or registration details and try again." }
+      }
+      return { error: error.message }
+    }
+    if (draftWrite && !savedEvent) {
+      return { error: "This draft is no longer available or has already been published. Return to the list and refresh." }
+    }
+
+    if (asDraft) {
+      revalidatePath("/dashboard/admin")
+      return { slug }
+    }
 
     if (
       !isRecording &&
@@ -500,8 +570,14 @@ export async function publishAdminContent(
     }
 
     revalidatePath("/dashboard")
+    revalidatePath("/dashboard/admin")
     revalidatePath("/dashboard/events")
     revalidatePath(`/dashboard/events/${slug}`)
+    revalidatePath(`/events/${slug}`)
+    if (existingEvent?.slug && existingEvent.slug !== slug) {
+      revalidatePath(`/dashboard/events/${existingEvent.slug}`)
+      revalidatePath(`/events/${existingEvent.slug}`)
+    }
     return { slug }
   }
 
@@ -609,12 +685,28 @@ export async function listAdminEvents(): Promise<AdminEventSummary[]> {
   const auth = await verifyAdmin()
   if ("error" in auth) return []
   const admin = createAdminClient()
-  const { data } = await admin
-    .from("events")
-    .select("id, slug, title, event_type, starts_at, ends_at, timezone, summary, description, speakers, location_label, location_details, join_url, chat_platform, chat_external_url, chat_status, thumbnail_url, registration_url, registration_provider, external_event_id, requires_verified_ticket, guest_rsvp_enabled, registration_reminder_enabled, is_recording, recording_url, recording_provider, recording_category, recording_published_at, speaker_resources, status")
-    .order("starts_at", { ascending: true })
-    .limit(200)
-  return (data ?? []) as AdminEventSummary[]
+  const columns = "id, slug, title, event_type, starts_at, ends_at, timezone, summary, description, speakers, location_label, location_details, join_url, chat_platform, chat_external_url, chat_status, thumbnail_url, registration_url, registration_provider, external_event_id, requires_verified_ticket, guest_rsvp_enabled, registration_reminder_enabled, is_recording, recording_url, recording_provider, recording_category, recording_published_at, speaker_resources, status"
+  const [{ data }, drafts] = await Promise.all([
+    admin
+      .from("events")
+      .select(columns)
+      .order("starts_at", { ascending: true })
+      .limit(200),
+    admin
+      .from("events")
+      .select(columns)
+      .eq("status", "draft")
+      .eq("is_recording", false)
+      .order("created_at", { ascending: false }),
+  ])
+  if (drafts.error) throw new Error("Could not load draft events. Please try again.")
+  const draftRows = (drafts.data ?? []) as unknown as AdminEventSummary[]
+  return [
+    ...draftRows,
+    ...((data ?? []) as unknown as AdminEventSummary[]).filter(
+      (event) => event.is_recording || event.status !== "draft",
+    ),
+  ]
 }
 
 export async function listAdminResources(): Promise<AdminResourceSummary[]> {

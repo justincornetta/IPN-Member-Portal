@@ -6,6 +6,7 @@ import { eventArtworkUploadError } from "@/lib/events/artwork"
 import type { Area } from "react-easy-crop"
 import {
   publishAdminContent,
+  saveEventDraft,
   listAdminEvents,
   listAdminResources,
   deleteAdminContent,
@@ -120,27 +121,57 @@ function StepBar({ step, total, title, sub }: { step: number; total: number; tit
 
 function NavRow({
   step, total, onBack, onNext, onSubmit, pending, submitLabel,
+  onSaveDraft, onPublishDraft, savingDraft = false,
 }: {
   step: number; total: number
   onBack: () => void; onNext: () => void; onSubmit: () => void
   pending: boolean; submitLabel: string
+  onSaveDraft?: () => void; onPublishDraft?: () => void; savingDraft?: boolean
 }) {
+  const primary = step < total ? (
+    <button type="button" onClick={onNext} disabled={Boolean(onSaveDraft) && pending} className="min-h-11 w-full cursor-pointer rounded-lg bg-ipn px-5 py-2 text-sm font-medium text-white transition hover:bg-ipn/90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+      Next →
+    </button>
+  ) : (
+    <button type="button" onClick={onSubmit} disabled={pending} className="min-h-11 w-full cursor-pointer rounded-lg bg-ipn px-5 py-2 text-sm font-medium text-white transition hover:bg-ipn/90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+      {pending && !savingDraft ? "Publishing…" : submitLabel}
+    </button>
+  )
   return (
     <div className="mt-7 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
       {step > 1 ? (
-        <button type="button" onClick={onBack} className="min-h-11 w-full cursor-pointer rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-800 sm:w-auto sm:border-transparent">
+        <button type="button" onClick={onBack} disabled={Boolean(onSaveDraft) && pending} className="min-h-11 w-full cursor-pointer rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:border-transparent">
           ← Back
         </button>
       ) : <span className="hidden sm:block" />}
-      {step < total ? (
-        <button type="button" onClick={onNext} className="min-h-11 w-full cursor-pointer rounded-lg bg-ipn px-5 py-2 text-sm font-medium text-white transition hover:bg-ipn/90 sm:w-auto">
-          Next →
-        </button>
-      ) : (
-        <button type="button" onClick={onSubmit} disabled={pending} className="min-h-11 w-full cursor-pointer rounded-lg bg-ipn px-5 py-2 text-sm font-medium text-white transition hover:bg-ipn/90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
-          {pending ? "Publishing…" : submitLabel}
-        </button>
-      )}
+      {onSaveDraft ? (
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={onSaveDraft}
+            disabled={pending}
+            className="min-h-11 w-full cursor-pointer rounded-lg border border-ipn/30 bg-white px-5 py-2 text-sm font-medium text-ipn transition hover:bg-ipn/5 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            {pending && savingDraft ? (
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+                      Save draft
+                    </span>
+                  ) : "Save draft"}
+          </button>
+          {step < total && onPublishDraft && (
+            <button
+              type="button"
+              onClick={onPublishDraft}
+              disabled={pending}
+              className="min-h-11 w-full cursor-pointer rounded-lg border border-ipn/30 bg-white px-5 py-2 text-sm font-medium text-ipn transition hover:bg-ipn/5 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            >
+              {pending && !savingDraft ? "Publishing…" : "Publish event"}
+            </button>
+          )}
+          {primary}
+        </div>
+      ) : primary}
     </div>
   )
 }
@@ -334,8 +365,9 @@ const EVENT_TIMEZONES = [
   "Australia/Sydney",
 ]
 
-function EventForm({ initial, onSubmit, pending }: {
-  initial?: Partial<EventFields>; onSubmit: (p: AdminContentPayload) => void; pending: boolean
+function EventForm({ initial, onSubmit, onSaveDraft, pending, savingDraft = false, isDraft = false }: {
+  initial?: Partial<EventFields>; onSubmit: (p: AdminContentPayload) => void
+  onSaveDraft?: (p: AdminContentPayload) => void; pending: boolean; savingDraft?: boolean; isDraft?: boolean
 }) {
   const [step, setStep] = useState(1)
   const [f, setF] = useState<EventFields>({ ...EVENT_DEFAULTS, ...initial })
@@ -354,13 +386,26 @@ function EventForm({ initial, onSubmit, pending }: {
     return Object.keys(e).length === 0
   }
 
-  function handleSubmit() {
-    const links = f.speakerLinks.filter((l) => l.label.trim())
-    const papers = f.papers.filter((p) => p.title.trim())
-    const materials = f.eventMaterials.filter((r) => r.title.trim())
+  function handleSubmit(asDraft = false) {
+    if (pending) return
+    if (onSaveDraft && !validate1()) {
+      setStep(1)
+      const field = !f.title.trim() ? "title" : "startsAt"
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          document.querySelector<HTMLInputElement>(`input[name="${field}"]`)?.focus()
+        })
+      })
+      return
+    }
+    const keepPartial = asDraft || isDraft
+    const links = f.speakerLinks.filter((l) => l.label.trim() || (keepPartial && l.url.trim()))
+    const papers = f.papers.filter((p) => p.title.trim() || (keepPartial && (p.url.trim() || p.citation.trim() || p.note.trim())))
+    const materials = f.eventMaterials.filter((r) => r.title.trim() || (keepPartial && (r.url.trim() || r.source.trim() || r.note.trim())))
     const hasSpeakerData = links.length > 0 || papers.length > 0 || materials.length > 0
 
-    onSubmit({
+    const submit = asDraft && onSaveDraft ? onSaveDraft : onSubmit
+    submit({
       contentType: "upcoming_event", title: f.title,
       slug: f.slug || undefined, eventType: f.eventType,
       startsAt: f.startsAt, endsAt: f.endsAt || undefined,
@@ -385,6 +430,12 @@ function EventForm({ initial, onSubmit, pending }: {
     })
   }
 
+  const draftNav = onSaveDraft ? {
+    onSaveDraft: () => handleSubmit(true),
+    onPublishDraft: isDraft ? () => handleSubmit() : undefined,
+    savingDraft,
+  } : {}
+
   return (
     <>
       {step === 1 && (
@@ -392,8 +443,8 @@ function EventForm({ initial, onSubmit, pending }: {
           <StepBar step={1} total={3} title="Basics" sub="Title, type, and when it happens" />
           <div className="flex flex-col gap-4">
             <Field label="Title" required hint="Keep it short. Shown on event cards and emails (e.g. 'IPN Labs: Psilocybin-Assisted Therapy Update').">
-              <input value={f.title} onChange={(e) => set("title", e.target.value)} className={inputCls()} placeholder="IPN Labs: …" />
-              {errors.title && <p className="text-xs text-red-600">{errors.title}</p>}
+              <input name="title" autoComplete="off" aria-invalid={Boolean(errors.title)} value={f.title} onChange={(e) => set("title", e.target.value)} className={inputCls()} placeholder="IPN Labs: …" />
+              {errors.title && <p role="alert" className="text-xs text-red-600">{errors.title}</p>}
             </Field>
             <Field label="Event type" hint="Shown as a badge on the event card">
               <select value={f.eventType} onChange={(e) => set("eventType", e.target.value)} className={`cursor-pointer ${inputCls()}`}>
@@ -402,8 +453,8 @@ function EventForm({ initial, onSubmit, pending }: {
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Start date & time" required hint="Your local time; pick the timezone below.">
-                <input type="datetime-local" value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} className={inputCls()} />
-                {errors.startsAt && <p className="text-xs text-red-600">{errors.startsAt}</p>}
+                <input type="datetime-local" name="startsAt" aria-invalid={Boolean(errors.startsAt)} value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} className={inputCls()} />
+                {errors.startsAt && <p role="alert" className="text-xs text-red-600">{errors.startsAt}</p>}
               </Field>
               <Field label="End date & time" hint="Optional. Shows duration on the event page.">
                 <input type="datetime-local" value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} className={inputCls()} />
@@ -424,7 +475,12 @@ function EventForm({ initial, onSubmit, pending }: {
               </datalist>
             </Field>
           </div>
-          <NavRow step={1} total={3} onBack={() => {}} onNext={() => { if (validate1()) setStep(2) }} onSubmit={() => {}} pending={pending} submitLabel="" />
+          {onSaveDraft && !isDraft && (
+            <p className="mt-4 text-sm text-zinc-600">
+              Save a draft with just a title and start date. Drafts are hidden from members and send no announcements.
+            </p>
+          )}
+          <NavRow step={1} total={3} onBack={() => {}} onNext={() => { if (validate1()) setStep(2) }} onSubmit={() => {}} pending={pending} submitLabel="" {...draftNav} />
         </>
       )}
 
@@ -483,7 +539,7 @@ function EventForm({ initial, onSubmit, pending }: {
               </div>
             )}
           </div>
-          <NavRow step={2} total={3} onBack={() => setStep(1)} onNext={() => setStep(3)} onSubmit={() => {}} pending={pending} submitLabel="" />
+          <NavRow step={2} total={3} onBack={() => setStep(1)} onNext={() => setStep(3)} onSubmit={() => {}} pending={pending} submitLabel="" {...draftNav} />
         </>
       )}
 
@@ -507,7 +563,7 @@ function EventForm({ initial, onSubmit, pending }: {
               <input value={f.slug} onChange={(e) => set("slug", e.target.value)} className={inputCls()} placeholder="auto-generated" />
             </Field>
           </div>
-          <NavRow step={3} total={4} onBack={() => setStep(2)} onNext={() => setStep(4)} onSubmit={() => {}} pending={pending} submitLabel="" />
+          <NavRow step={3} total={4} onBack={() => setStep(2)} onNext={() => setStep(4)} onSubmit={() => {}} pending={pending} submitLabel="" {...draftNav} />
         </>
       )}
 
@@ -589,7 +645,7 @@ function EventForm({ initial, onSubmit, pending }: {
               </button>
             </div>
           </div>
-          <NavRow step={4} total={4} onBack={() => setStep(3)} onNext={() => {}} onSubmit={handleSubmit} pending={pending} submitLabel="Publish event" />
+          <NavRow step={4} total={4} onBack={() => setStep(3)} onNext={() => {}} onSubmit={() => handleSubmit()} pending={pending} submitLabel="Publish event" {...draftNav} />
         </>
       )}
     </>
@@ -1834,7 +1890,7 @@ function eventToFields(e: AdminEventSummary): EventFields {
     joinUrl: e.join_url ?? "", locationLabel: e.location_label ?? "Online",
     whatsappChatUrl: e.chat_platform === "whatsapp" ? e.chat_external_url ?? "" : "",
     locationDetails: e.location_details ?? "",
-    hasRegistration: !!(e.registration_url),
+    hasRegistration: !!(e.registration_url || (e.status === "draft" && e.registration_provider)),
     registrationUrl: e.registration_url ?? "",
     registrationProvider: e.registration_provider ?? "Eventbrite",
     externalEventId: e.external_event_id ?? "",
@@ -1974,7 +2030,7 @@ function PromoteRow({
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className="min-h-11 cursor-pointer rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-400 transition hover:border-ipn/30 hover:bg-ipn/5 hover:text-ipn"
+            className="min-h-11 cursor-pointer rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-400 transition hover:border-ipn/30 hover:bg-ipn/5 hover:text-ipn"
             >
               Delete
             </button>
@@ -2007,17 +2063,17 @@ function PromoteRow({
 // ─── List row ─────────────────────────────────────────────────────────────────
 
 type EditTarget =
-  | { type: "event"; fields: EventFields }
+  | { type: "event"; fields: EventFields; draftId?: string }
   | { type: "recording"; fields: RecordingFields }
   | { type: "resource"; fields: ResourceFields }
   | { type: "conference"; id: string; fields: ConferenceFields }
   | { type: "pastConference"; id: string; fields: PastConferenceFields }
 
 function ContentRow({
-  title, meta, showPublicLink, slug, publicPath, onEdit, onDelete,
+  title, meta, showPublicLink, slug, publicPath, onEdit, onDelete, isDraft = false,
 }: {
   title: string; meta: string; showPublicLink?: boolean; slug?: string; publicPath?: string
-  onEdit: () => void; onDelete: () => void
+  onEdit: () => void; onDelete: () => void; isDraft?: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -2033,8 +2089,13 @@ function ContentRow({
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-zinc-900">{title}</p>
-        <p className="truncate text-xs text-zinc-400">{meta}</p>
+        {isDraft ? (
+          <p className="min-w-0 break-words text-sm font-medium text-zinc-900">
+            <span className="mr-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 align-middle text-xs font-medium text-amber-800">Draft</span>
+            {title}
+          </p>
+        ) : <p className="truncate text-sm font-medium text-zinc-900">{title}</p>}
+        <p className={isDraft ? "mt-1 text-xs text-zinc-600" : "truncate text-xs text-zinc-400"}>{meta}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0 sm:justify-end">
         {showPublicLink && slug && (
@@ -2050,9 +2111,12 @@ function ContentRow({
         <button
           type="button"
           onClick={onEdit}
-          className="min-h-11 cursor-pointer rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-600 transition hover:border-zinc-300 hover:text-zinc-900"
+          aria-label={isDraft ? `Review draft: ${title}` : undefined}
+          className={isDraft
+            ? "min-h-11 cursor-pointer rounded-md border border-ipn/30 px-3 py-2 text-xs font-medium text-ipn transition hover:bg-ipn/5"
+            : "min-h-11 cursor-pointer rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-600 transition hover:border-zinc-300 hover:text-zinc-900"}
         >
-          Edit
+          {isDraft ? "Review draft" : "Edit"}
         </button>
         {confirming ? (
           <>
@@ -2075,7 +2139,7 @@ function ContentRow({
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="min-h-11 cursor-pointer rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-400 transition hover:border-ipn/30 hover:bg-ipn/5 hover:text-ipn"
+              className={`min-h-11 cursor-pointer rounded-md border border-zinc-200 px-3 py-2 text-xs ${isDraft ? "text-zinc-600" : "text-zinc-400"} transition hover:border-ipn/30 hover:bg-ipn/5 hover:text-ipn`}
           >
             Delete
           </button>
@@ -2196,6 +2260,7 @@ export default function ContentIntakeForm() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const [savingDraft, setSavingDraft] = useState(false)
 
   // Pagination
   const [perPage, setPerPage] = useState(10)
@@ -2206,17 +2271,22 @@ export default function ContentIntakeForm() {
 
   const loadData = useCallback(async () => {
     setLoadingList(true)
-    const [evts, res, confs, pastConfs] = await Promise.all([
-      listAdminEvents(),
-      listAdminResources(),
-      listAdminConferences(),
-      listAdminPastConferences(),
-    ])
-    setEvents(evts)
-    setResources(res)
-    setConferences(confs)
-    setPastConferences(pastConfs)
-    setLoadingList(false)
+    try {
+      const [evts, res, confs, pastConfs] = await Promise.all([
+        listAdminEvents(),
+        listAdminResources(),
+        listAdminConferences(),
+        listAdminPastConferences(),
+      ])
+      setEvents(evts)
+      setResources(res)
+      setConferences(confs)
+      setPastConferences(pastConfs)
+    } catch {
+      setErrorMsg("Could not load content. Refresh the page to try again.")
+    } finally {
+      setLoadingList(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -2224,6 +2294,7 @@ export default function ContentIntakeForm() {
     return () => window.clearTimeout(timer)
   }, [loadData])
 
+  const draftEvents = events.filter((e) => !e.is_recording && e.status === "draft")
   const upcomingEvents = events.filter((e) => !e.is_recording && e.status === "published")
   const endedEvents = events.filter((e) => !e.is_recording && e.status === "ended")
   const recordings = events
@@ -2266,17 +2337,27 @@ export default function ContentIntakeForm() {
     setEditTarget(null)
   }
 
-  function handleSubmit(payload: AdminContentPayload) {
+  function handleSubmit(payload: AdminContentPayload, asDraft = false) {
     setSuccessMsg(null)
     setErrorMsg(null)
+    setSavingDraft(asDraft)
+    const draftId = editTarget?.type === "event" ? editTarget.draftId : undefined
     startTransition(async () => {
-      const result = await publishAdminContent(payload)
-      if (result.error) {
-        setErrorMsg(result.error)
-      } else {
-        setSuccessMsg(`Published: ${result.slug}`)
-        await loadData()
-        setView("list")
+      try {
+        const data = draftId ? { ...payload, draftId } : payload
+        const result = asDraft ? await saveEventDraft(data) : await publishAdminContent(data)
+        if (result.error) {
+          setErrorMsg(result.error)
+        } else {
+          setSuccessMsg(asDraft
+            ? `Draft saved: ${payload.title.trim()}. Members can't see it until you publish.`
+            : `Published: ${result.slug}`)
+          setView("list")
+          setEditTarget(null)
+          await loadData()
+        }
+      } catch {
+        setErrorMsg("Could not save this content. Your changes are still in the form. Try again.")
       }
     })
   }
@@ -2346,7 +2427,7 @@ export default function ContentIntakeForm() {
   }
 
   const tabCounts: Record<SubTab, number> = {
-    events: upcomingEvents.length,
+    events: upcomingEvents.length + draftEvents.length,
     recordings: recordings.length,
     awaiting: endedEvents.length,
     resources: resources.length,
@@ -2419,8 +2500,8 @@ export default function ContentIntakeForm() {
       )}
 
       {/* Feedback */}
-      {successMsg && <p className="border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-700">{successMsg}</p>}
-      {errorMsg && <p className="border-b border-red-100 bg-red-50 px-5 py-2.5 text-sm text-red-600">{errorMsg}</p>}
+      {successMsg && <p role="status" className="border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-700">{successMsg}</p>}
+      {errorMsg && <p role="alert" className="border-b border-red-100 bg-red-50 px-5 py-2.5 text-sm text-red-600">{errorMsg}</p>}
 
       {/* List view */}
       {view === "list" && (
@@ -2429,6 +2510,27 @@ export default function ContentIntakeForm() {
             <p className="text-sm text-zinc-400">Loading…</p>
           ) : (
             <>
+              {subTab === "events" && draftEvents.length > 0 && (
+                <section aria-labelledby="draft-events-heading" className="mb-6">
+                  <h3 id="draft-events-heading" className="text-sm font-semibold text-zinc-900">
+                    Draft events <span className="font-normal text-zinc-500">({draftEvents.length})</span>
+                  </h3>
+                  <p className="mb-3 mt-1 text-sm text-zinc-600">Only admins can see these. Review a draft to edit or publish it.</p>
+                  <div className="flex flex-col gap-2">
+                    {draftEvents.map((event) => (
+                      <ContentRow
+                        key={event.id}
+                        title={event.title}
+                        meta={`${event.event_type} · ${formatDate(event.starts_at)}`}
+                        isDraft
+                        onEdit={() => openEdit({ type: "event", fields: eventToFields(event), draftId: event.id })}
+                        onDelete={() => handleDelete(event.id, "events")}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {subTab === "events" && (
                 upcomingEvents.length === 0
                   ? <p className="text-sm text-zinc-400">No upcoming events. Select New event to add one.</p>
@@ -2565,11 +2667,25 @@ export default function ContentIntakeForm() {
       {view === "form" && subTab !== "awaiting" && (
         <div className="p-4 sm:p-5">
           {subTab === "events" && (
-            <EventForm
-              initial={editTarget?.type === "event" ? editTarget.fields : undefined}
-              onSubmit={handleSubmit}
-              pending={pending}
-            />
+            <>
+              {editTarget?.type === "event" && editTarget.draftId && (
+                <div className="mb-5 rounded-lg bg-amber-50 px-4 py-3">
+                  <p className="text-sm text-amber-900">
+                    <span className="font-semibold">Draft.</span> Hidden from members. Publishing makes this event visible and queues the member announcement.
+                  </p>
+                </div>
+              )}
+              <EventForm
+                initial={editTarget?.type === "event" ? editTarget.fields : undefined}
+                onSubmit={handleSubmit}
+                onSaveDraft={editTarget === null || (editTarget.type === "event" && editTarget.draftId)
+                  ? (payload) => handleSubmit(payload, true)
+                  : undefined}
+                pending={pending}
+                savingDraft={savingDraft}
+                isDraft={editTarget?.type === "event" && Boolean(editTarget.draftId)}
+              />
+            </>
           )}
           {subTab === "recordings" && (
             <RecordingForm
