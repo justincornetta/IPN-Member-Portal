@@ -19,12 +19,13 @@ Output files (in ../data/):
     - mailchimp_last_pull.json  — timestamp of last successful pull
 """
 
-import requests
 import json
 import os
 import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
+
+from http_retry import get_with_retry
 
 # ── Config ──────────────────────────────────────────────────────────
 SCRIPT_DIR = Path(__file__).parent
@@ -63,7 +64,7 @@ def get_client(api_key):
 
 def api_get(base_url, auth, endpoint, params=None):
     """Make a GET request to the Mailchimp API."""
-    r = requests.get(f"{base_url}{endpoint}", auth=auth, params=params, timeout=30)
+    r = get_with_retry(f"{base_url}{endpoint}", auth=auth, params=params, timeout=30)
     r.raise_for_status()
     return r.json()
 

@@ -136,6 +136,11 @@ The external source pullers require these GitHub repository secrets:
 | Eventbrite | `EVENTBRITE_API_TOKEN` |
 | Supabase private detail upload | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 
+Slow or briefly unavailable Mailchimp, GA4, Zoom and Eventbrite requests are
+tried up to three times before the source is marked as failed. If GA4 sessions
+fall below a tenth of a typical month, GA4 is marked `warning` with a prompt to
+check the tag on the public website; the refresh itself still succeeds.
+
 When a source credential is missing, an API pull fails, or validation detects a
 zero-data collapse, stale timestamp, history/detail regression, or ended Zoom
 event still marked pending, the workflow keeps the last good dashboard data for

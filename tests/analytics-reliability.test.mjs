@@ -832,6 +832,31 @@ test("invalid GA4 candidates retain last-known-good data and remove donations", 
   assert.equal(snapshot.dataSources.some((source) => source.id === "donations"), false)
 })
 
+function websiteCollapseReport(sessions) {
+  const candidate = snapshotFixture({ sessions })
+  candidate.website.trend = [
+    ["2026-08", 583], ["2026-09", 522], ["2026-10", 573], ["2026-11", 1], ["2026-12", 1],
+  ].map(([month, value]) => ({ month, sessions: value }))
+  return validateAndMergeAnalyticsSnapshot({
+    previous: structuredClone(candidate),
+    candidate,
+    pullStatus: {
+      generatedAt: "2026-07-10T12:00:00Z",
+      sources: [{ id: "website", label: "GA4", status: "success", lastRefreshedAt: "2026-07-10T12:00:00Z", note: "pulled" }],
+    },
+    now: new Date("2026-07-10T12:00:00Z"),
+  })
+}
+
+test("website sessions far below a typical month raise a tracking warning without failing the refresh", () => {
+  const { snapshot, report } = websiteCollapseReport(1)
+  assert.equal(report.status, "success")
+  assert.equal(report.sources[0].status, "warning")
+  assert.match(report.sources[0].note, /tracking looks broken: 1 sessions in 30 days, compared with about 573/)
+  assert.equal(snapshot.dataSources.find((source) => source.id === "website").status, "warning")
+  assert.equal(websiteCollapseReport(400).report.sources[0].status, "success")
+})
+
 test("July 7 Portal and Zoom event rows merge to 22 registrants and 8 attendees", () => {
   const snapshot = snapshotFixture()
   const zoomRegistrants = Array.from({ length: 10 }, (_, index) => ({

@@ -20,10 +20,12 @@ Output files (in ../data/):
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 try:
+    from google.api_core import exceptions as google_exceptions
     from google.analytics.data_v1beta import BetaAnalyticsDataClient
     from google.analytics.data_v1beta.types import (
         DateRange,
@@ -44,6 +46,13 @@ SCRIPT_DIR = Path(__file__).parent
 PROJECT_DIR = SCRIPT_DIR.parent
 DATA_DIR = PROJECT_DIR / "data"
 EXPECTED_GA4_PROPERTY_ID = "529296668"
+REPORT_TIMEOUT_SECONDS = 45
+REPORT_MAX_ATTEMPTS = 3
+TEMPORARY_ERRORS = (
+    google_exceptions.DeadlineExceeded,
+    google_exceptions.ServiceUnavailable,
+    google_exceptions.InternalServerError,
+)
 DATA_DIR.mkdir(exist_ok=True)
 ENV_PATHS = [
     PROJECT_DIR / ".env",
@@ -97,6 +106,18 @@ def get_client():
     return BetaAnalyticsDataClient()
 
 
+def send_report_request(client, request):
+    """Send one report request, retrying when GA4 is slow or briefly unavailable."""
+    for attempt in range(1, REPORT_MAX_ATTEMPTS + 1):
+        try:
+            return client.run_report(request, timeout=REPORT_TIMEOUT_SECONDS)
+        except TEMPORARY_ERRORS as exc:
+            if attempt == REPORT_MAX_ATTEMPTS:
+                raise
+            print(f"  GA4 temporary problem ({type(exc).__name__}); retrying ({attempt}/{REPORT_MAX_ATTEMPTS - 1})...")
+            time.sleep(2 ** attempt)
+
+
 def run_report(client, property_id, dimensions=None, metrics=None,
                date_ranges=None, dimension_filter=None, order_bys=None,
                limit=None):
@@ -110,7 +131,7 @@ def run_report(client, property_id, dimensions=None, metrics=None,
         order_bys=order_bys or [],
         limit=limit or 0,
     )
-    response = client.run_report(request)
+    response = send_report_request(client, request)
 
     # Parse dimension and metric headers
     dim_headers = [h.name for h in response.dimension_headers]
