@@ -37,6 +37,7 @@ import {
   type WorkflowRequest
 } from "@/lib/leadership-workflows/domain"
 
+import { matchInstagramPost, type PostMatch } from "@/lib/leadership-workflows/post-match"
 import MediaCalendar from "./MediaCalendar"
 import MediaDrafts from "./MediaDrafts"
 import MediaIntakeForm from "./MediaIntakeForm"
@@ -1679,6 +1680,7 @@ function RequestDetail({
           <Production
             record={r}
             people={data.people}
+            match={matchInstagramPost(r, data.instagramPosts, data.requests)}
             busy={busy}
             save={apply}
           />
@@ -1797,14 +1799,43 @@ function PersonSelect({
     </Field>
   )
 }
+function InstagramMatch({
+  match: { post, by },
+  onUse
+}: {
+  match: PostMatch
+  onUse?: () => void
+}) {
+  const day = new Date(`${post.date}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC"
+  })
+  return (
+    <div role="group" aria-label="Instagram post" className="rounded-lg border border-zinc-200 bg-white p-3 text-sm">
+      <p className="font-medium text-zinc-900">
+        {by === "title"
+          ? `Instagram post found, ${day}`
+          : `Possible Instagram post, ${day}. The date matches but the wording doesn't.`}
+      </p>
+      <p className="mt-1 line-clamp-2 text-zinc-600">{post.caption}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-4">
+        <a href={post.url} target="_blank" rel="noreferrer" className="text-ipn underline">View post</a>
+        {onUse && <button type="button" onClick={onUse} className="text-ipn underline">Use this link and date</button>}
+      </div>
+    </div>
+  )
+}
 function Production({
   record: r,
   people,
+  match,
   busy,
   save
 }: {
   record: WorkflowRequest
   people: Person[]
+  match: PostMatch | null
   busy: boolean
   save: Save
 }) {
@@ -1825,6 +1856,30 @@ function Production({
     message: string
     fields: PublicationField[]
   } | null>(null)
+  // Choosing Published fills in what we already know; moving away clears it.
+  const [filled, setFilled] = useState<Partial<typeof details>>({})
+  const changeStatus = (next: typeof status) => {
+    setStatus(next)
+    if (assetOnly || legacyMultiple) return
+    if (next === "posted") {
+      const today = new Date().toLocaleDateString("en-CA")
+      const post = match?.by === "title" ? match.post : null
+      const scheduled = details.scheduledDate
+      const known: Partial<typeof details> = {}
+      if (!details.publishedUrl && post) known.publishedUrl = post.url
+      if (!details.postedDate)
+        known.postedDate =
+          post?.date || (scheduled && scheduled <= today ? scheduled : today)
+      setFilled(known)
+      update(known)
+    } else {
+      const undo: Partial<typeof details> = {}
+      for (const key of ["publishedUrl", "postedDate"] as const)
+        if (filled[key] && details[key] === filled[key]) undo[key] = ""
+      setFilled({})
+      update(undo)
+    }
+  }
   const update = (patch: Partial<typeof details>) => {
     setDetails({ ...details, ...patch })
     if (problem)
@@ -1854,8 +1909,7 @@ function Production({
             : missingPublicationFields(r.status, status, assetOnly, details) ||
               (!owner &&
               !assetOnly &&
-              (status === "posted" ||
-                (details.publishedUrl.trim() && details.postedDate))
+              (status === "posted" || details.postedDate)
                 ? {
                     message: "Select a media owner before recording publication.",
                     fields: []
@@ -1907,7 +1961,7 @@ function Production({
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Move request to" hint={assetOnly ? "Choose the stage that reflects the work. Delivered means the asset is ready for partners; IPN does not post it." : "Choose the stage that reflects the work. Approved: Ready to Publish confirms final review of the asset."}>
-                <select className={input} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+                <select className={input} value={status} onChange={(e) => changeStatus(e.target.value as typeof status)}>
                   {mediaStages(assetOnly).map((stage) => (
                     <option key={stage} value={stage}>{STATUS_LABELS[stage]}</option>
                   ))}
@@ -1943,13 +1997,23 @@ function Production({
                   </Field>
                 </div>
                 {!assetOnly && <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Published link" hint="Add the live post, video or sent campaign link after publication.">
-                    <input type="url" data-field="publishedUrl" aria-invalid={invalid("publishedUrl")} className={fieldClass("publishedUrl")} value={details.publishedUrl} onChange={(e) => update({ publishedUrl: e.target.value })} />
+                  <Field label="Published link (optional)" hint="Instagram links are added for you once the daily refresh finds the post. Paste a LinkedIn, newsletter or other link if you want it on record.">
+                    <input type="url" className={input} value={details.publishedUrl} onChange={(e) => update({ publishedUrl: e.target.value })} />
                   </Field>
-                  <Field label="Actual posting date" hint="Add with the published link after posting. Saving both marks the request Published.">
+                  <Field label="Actual posting date" hint="Filled in when you choose Published. Change it if the post went out on another day.">
                     <input type="date" data-field="postedDate" aria-invalid={invalid("postedDate")} className={fieldClass("postedDate")} value={details.postedDate} onChange={(e) => update({ postedDate: e.target.value })} />
                   </Field>
                 </div>}
+                {match && (!details.publishedUrl || details.publishedUrl === match.post.url) && (
+                  <InstagramMatch
+                    match={match}
+                    onUse={
+                      locked || details.publishedUrl
+                        ? undefined
+                        : () => update({ publishedUrl: match.post.url, postedDate: match.post.date })
+                    }
+                  />
+                )}
               </>
             )}
           </MediaSection>

@@ -1,3 +1,5 @@
+import type { InstagramPost } from "./post-match"
+
 export type Kind = "media" | "expense"
 export const MEDIA_STATUSES = [
   "submitted",
@@ -285,6 +287,7 @@ export type Bootstrap = {
   people: Person[]
   events: EventOption[]
   requests: WorkflowRequest[]
+  instagramPosts: InstagramPost[] // Recent posts, for filling in published links.
   drafts: WorkflowRequest[] // The signed-in user's own unsent media drafts.
   activity: Activity[]
   bankEntries: BankEntry[]
@@ -744,10 +747,9 @@ export function mediaStages(assetOnly?: boolean): Status[] {
     assetOnly ? stage !== "posted" : stage !== "delivered"
   )
 }
-export type PublicationField = "assetUrl" | "publishedUrl" | "postedDate"
+export type PublicationField = "assetUrl" | "postedDate"
 export const PUBLICATION_FIELD_LABELS: Record<PublicationField, string> = {
   assetUrl: "Final asset link",
-  publishedUrl: "Published link",
   postedDate: "Actual posting date"
 }
 function listLabels(labels: string[]) {
@@ -761,22 +763,21 @@ export function missingPublicationFields(
   current: Status,
   desired: Status,
   assetOnly: boolean | undefined,
-  details: Partial<Record<PublicationField, unknown>>
+  details: Partial<Record<PublicationField | "publishedUrl", unknown>>
 ): { fields: PublicationField[]; message: string } | null {
   const has = (key: PublicationField) =>
     typeof details[key] === "string" && Boolean((details[key] as string).trim())
+  const publishedUrl =
+    typeof details.publishedUrl === "string" && details.publishedUrl.trim()
   const needed = new Set<PublicationField>()
   if (desired === "ready_to_post" || desired === "delivered")
     needed.add("assetUrl")
-  // Any stage can move to Published once the live link and date are recorded.
-  if (
-    !assetOnly &&
-    (desired === "posted" || has("publishedUrl") || has("postedDate"))
-  ) {
-    needed.add("publishedUrl")
+  // Any stage can move to Published once the posting date is recorded.
+  // The link is optional: Instagram's is found from the analytics refresh.
+  if (!assetOnly && (desired === "posted" || Boolean(publishedUrl))) {
     needed.add("postedDate")
   }
-  const fields = (["assetUrl", "publishedUrl", "postedDate"] as const).filter(
+  const fields = (["assetUrl", "postedDate"] as const).filter(
     (key) => needed.has(key) && !has(key)
   )
   if (fields.length) {
@@ -870,8 +871,7 @@ export function applyChange(
       if (
         !v.ownerId &&
         !m.assetOnly &&
-        (desiredStatus === "posted" ||
-          (publication.publishedUrl && publication.postedDate))
+        (desiredStatus === "posted" || publication.postedDate)
       )
         throw new WorkflowError("Select a media owner before recording publication.")
       // Validate the whole form in memory, then persist one revision and audit event.
@@ -955,11 +955,11 @@ export function applyChange(
           )
         const publishedUrl = url(publication.publishedUrl, "Published link")
         const postedDate = date(publication.postedDate, "Posted date", false)
-        if (Boolean(publishedUrl) !== Boolean(postedDate))
+        if (publishedUrl && !postedDate)
           throw new WorkflowError(
-            "Add both the published link and actual posting date."
+            "Add the actual posting date with the published link."
           )
-        publicationPosted = Boolean(publishedUrl && postedDate)
+        publicationPosted = Boolean(postedDate)
         if (publicationPosted && m.assetOnly)
           throw new WorkflowError(
             "IPN does not post asset-only requests. Mark them Delivered instead."
@@ -1027,13 +1027,8 @@ export function applyChange(
           throw new WorkflowError(
             "Add a final asset link before marking a deliverable ready."
           )
-        if (
-          status === "posted" &&
-          (!result.publishedUrl || !result.postedDate || !result.publisherId)
-        )
-          throw new WorkflowError(
-            "Record the publisher, posted date, and published link."
-          )
+        if (status === "posted" && (!result.postedDate || !result.publisherId))
+          throw new WorkflowError("Record the publisher and posted date.")
         return result
       })
       if (
