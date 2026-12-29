@@ -184,7 +184,7 @@ test("general media request, shared assignment, review and request publication",
   await page
     .getByLabel("Post by", { exact: true })
     .fill("2026-10-20")
-  await page.getByLabel("This is urgent", { exact: false }).check()
+  await page.getByLabel("Urgent", { exact: false }).check()
   const formats = page.getByRole("group", { name: "What format?", exact: true })
   await formats.getByLabel("Carousel", { exact: true }).check()
   await formats.getByLabel("Email Campaign", { exact: true }).check()
@@ -220,10 +220,10 @@ test("general media request, shared assignment, review and request publication",
   await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(1)
   await expect(page.getByRole("button", { name: "Save production", exact: true })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Update status", exact: true })).toHaveCount(0)
-  expect(await page.getByLabel("Move request to").evaluate((element) => Boolean(element.compareDocumentPosition(document.querySelector('[aria-label="Final asset link (Drive / Canva)"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy()
+  expect(await page.getByLabel("Move request to").evaluate((element) => Boolean(element.compareDocumentPosition(document.querySelector('[aria-label="Final asset link"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy()
   await page.getByLabel("Media owner", { exact: true }).selectOption({ label: "Alex Morgan" })
   await page.getByLabel("Move request to").selectOption("accepted")
-  await page.getByLabel("Review notes / missing information").fill("Complete brief, assigned to Alex.")
+  await page.getByLabel("Review notes").fill("Complete brief, assigned to Alex.")
   const acceptanceSaved = page.waitForResponse((response) => response.request().method() === "PATCH" && response.url().includes("/api/admin/workflows/"))
   await page.getByRole("button", { name: "Save", exact: true }).click()
   expect((await acceptanceSaved).ok()).toBeTruthy()
@@ -236,7 +236,7 @@ test("general media request, shared assignment, review and request publication",
   expect(history).toHaveLength(2)
   expect(history.find((activity: { event: string }) => activity.event === "saved").note).toBe("Complete brief, assigned to Alex.")
   const invalid = await request.patch(`/api/admin/workflows/${accepted.id}`, {
-    data: { revision: 2, action: "media_save", ownerId: saved.user.id, status: "assigned", publication: { assetUrl: "https://example.com/asset" } }
+    data: { revision: 2, action: "media_save", ownerId: saved.user.id, status: "assigned", publication: { assetUrl: "http://example.com/asset" } }
   })
   expect(invalid.status()).toBe(400)
   const unchanged = (await (await request.get("/api/admin/workflows")).json()).data.requests.find((record: { id: string }) => record.id === accepted.id)
@@ -259,7 +259,7 @@ test("general media request, shared assignment, review and request publication",
   await expect(page.getByLabel("Content status")).toHaveCount(0)
   await expect(page.getByLabel("Content owner (optional)")).toHaveCount(0)
   await page
-    .getByLabel("Final asset link (Drive / Canva)")
+    .getByLabel("Final asset link")
     .fill("https://www.canva.com/design/example/edit")
   await page.getByLabel("Scheduled posting date").fill("2026-10-19")
   await page
@@ -283,7 +283,7 @@ test("general media request, shared assignment, review and request publication",
   await page.getByLabel("Calendar month").fill("2026-10")
   const calendar = page.getByRole("region", { name: "Media calendar" })
   await expect(
-    calendar.getByRole("button", { name: /Deadline.*Leadership announcement/ })
+    calendar.getByRole("button", { name: /Post by.*Leadership announcement/ })
   ).toBeVisible()
   const scheduled = calendar.getByRole("button", {
     name: /Scheduled.*Leadership announcement/
@@ -323,12 +323,12 @@ test("event prefill, mobile layout and Admin dropdown", async ({ page }) => {
   await page
     .getByRole("button", { name: "New media request", exact: true })
     .click()
-  await page.getByRole("radio", { name: /Event Promote/ }).check()
+  await page.getByRole("radio", { name: /^Event/ }).check()
   await page.getByLabel("Existing event").selectOption("demo-event")
   await expect(page.getByLabel("Give it a name", { exact: true })).toHaveValue(
     "IPN Labs research seminar"
   )
-  await expect(page.getByLabel("Event details")).toHaveValue(/October 20, 2026/)
+  await expect(page.getByLabel("Date and time")).toHaveValue(/Oct 20/)
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
@@ -364,10 +364,10 @@ test("guided intake validates each step, preserves edits, and sends only after r
   await expect(channels.getByLabel("Media to advise", { exact: true })).toBeChecked()
   await form.getByRole("button", { name: "Continue", exact: true }).click()
   await form.getByRole("radio", { name: /Help me write it/ }).check()
-  await form.getByLabel("Files in Drive or Canva (optional)", { exact: true }).fill("https://example.com/file")
+  await form.getByLabel("Drive or Canva files to use (optional)", { exact: true }).fill("https://example.com/file")
   await form.getByRole("button", { name: "Continue", exact: true }).click()
   await expect(form.getByRole("alert")).toContainText("Google Drive or Canva")
-  await form.getByLabel("Files in Drive or Canva (optional)", { exact: true }).fill("https://drive.google.com/file/d/brief/view")
+  await form.getByLabel("Drive or Canva files to use (optional)", { exact: true }).fill("https://drive.google.com/file/d/brief/view")
   await form.getByRole("button", { name: "+ Add a link for readers", exact: true }).click()
   await form.getByLabel("Destination URL").fill("https://example.com/meetup")
   await form.getByRole("button", { name: "Continue", exact: true }).click()
@@ -381,7 +381,7 @@ test("guided intake validates each step, preserves edits, and sends only after r
   await form.getByLabel("Give it a name", { exact: true }).fill("Updated guided request")
   await form.getByRole("button", { name: "Step 4: Review", exact: true }).click()
   await expect(form.getByLabel("Notes for the Media team (optional)")).toHaveValue("Coordinate with Community.")
-  await expect(form.getByText("Updated guided request · Announcement", { exact: true })).toBeVisible()
+  await expect(form.getByText("Updated guided request", { exact: true })).toBeVisible()
   expect(submissions).toBe(0)
   await form.getByRole("button", { name: "Send request", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Updated guided request", exact: true })).toBeVisible()
@@ -460,12 +460,11 @@ test("media copy choice and supplied draft validation", async ({
   await page.getByRole("radio", { name: /I'll write it/ }).check()
   await expect(page.getByLabel("Body", { exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "Continue", exact: true }).click()
-  await expect(page.getByRole("form", { name: "New media request" }).getByRole("alert")).toContainText("Add a headline or post caption")
-  await expect(page.getByLabel("Headline", { exact: true })).toBeFocused()
+  await expect(page.getByRole("form", { name: "New media request" }).getByRole("alert")).toContainText("Add a post caption, or choose copywriting help.")
+  await expect(page.getByLabel("Post caption", { exact: true })).toBeFocused()
   await page
     .getByLabel("Post caption", { exact: true })
     .fill("Join our research seminar")
-  await expect(page.getByLabel("Headline", { exact: true })).not.toHaveAttribute("required")
   await page.getByRole("button", { name: "Continue", exact: true }).click()
   const extraNotes = "Please coordinate with the Education team.\nUse the IPN brand colors."
   await page
@@ -482,13 +481,13 @@ test("media copy choice and supplied draft validation", async ({
     page.getByText("Join our research seminar", { exact: true })
   ).toBeVisible()
   await expect(page.getByText("Post caption", { exact: true })).toBeVisible()
-  await expect(page.getByRole("heading", { name: "Additional details for the media team", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Notes for the Media team", exact: true })).toBeVisible()
   await expect(page.getByText(extraNotes, { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Edit request", exact: true }).click()
   await expect(page.getByLabel("Post caption", { exact: true })).toHaveValue("Join our research seminar")
   await expect(page.getByLabel("Body", { exact: true })).toHaveCount(0)
-  await expect(page.getByLabel("Additional details for the media team (optional)", { exact: true })).toHaveValue(extraNotes)
-  await page.getByLabel("Additional details for the media team (optional)", { exact: true }).fill(extraNotes + "\nCheck the event invite before posting.")
+  await expect(page.getByLabel("Notes for the Media team (optional)", { exact: true })).toHaveValue(extraNotes)
+  await page.getByLabel("Notes for the Media team (optional)", { exact: true }).fill(extraNotes + "\nCheck the event invite before posting.")
   await page.getByRole("button", { name: "Save changes", exact: true }).click()
   await expect(page.getByText(extraNotes + "\nCheck the event invite before posting.", { exact: true })).toBeVisible()
   const bad = await request.post("/api/admin/workflows", {
@@ -515,7 +514,7 @@ test("media copy choice and supplied draft validation", async ({
   await expect(
     page
       .getByRole("region", { name: "Media calendar" })
-      .getByRole("button", { name: /Deadline.*Educational email/ })
+      .getByRole("button", { name: /Post by.*Educational email/ })
   ).toBeVisible()
   expect(
     await page.evaluate(
@@ -725,10 +724,10 @@ test("media list default deadline ordering, column sorting, search and row openi
   await page.goto("/workflow-preview/media")
   const table = page.getByRole("table")
   const titles = table.getByRole("button", { name: /^Open media request:/ })
+  const sortBy = (label: string) => table.getByRole("button", { name: `Sort by ${label}`, exact: true }).click()
   await expect(table.getByRole("columnheader")).toHaveCount(7)
-  await expect(page.getByLabel("Sort media by")).toHaveValue("deadline")
   await expect(
-    table.getByRole("columnheader", { name: /Post or needed by/ })
+    table.getByRole("columnheader", { name: /Post by/ })
   ).toHaveAttribute("aria-sort", "ascending")
   await expect(titles).toHaveText([
     "Zeta Campaign",
@@ -742,7 +741,7 @@ test("media list default deadline ordering, column sorting, search and row openi
     "Urgent"
   )
   await table
-    .getByRole("button", { name: "Sort by Post or needed by", exact: true })
+    .getByRole("button", { name: "Sort by Post by", exact: true })
     .click()
   await expect(titles).toHaveText([
     "Alpha Seminar",
@@ -750,35 +749,33 @@ test("media list default deadline ordering, column sorting, search and row openi
     "Zeta Campaign"
   ])
   await expect(
-    table.getByRole("columnheader", { name: /Post or needed by/ })
+    table.getByRole("columnheader", { name: /Post by/ })
   ).toHaveAttribute("aria-sort", "descending")
-  await page.getByLabel("Sort media by").selectOption("title")
+  await sortBy("Idea")
   await expect(titles).toHaveText([
     "Alpha Seminar",
     "Beta Education",
     "Zeta Campaign"
   ])
-  await page
-    .getByRole("button", { name: "Toggle media sort direction", exact: true })
-    .click()
+  await sortBy("Idea")
   await expect(titles).toHaveText([
     "Zeta Campaign",
     "Beta Education",
     "Alpha Seminar"
   ])
-  await page.getByLabel("Sort media by").selectOption("type")
+  await sortBy("Type")
   await expect(titles).toHaveText([
     "Zeta Campaign",
     "Beta Education",
     "Alpha Seminar"
   ])
-  await page.getByLabel("Sort media by").selectOption("submitter")
+  await sortBy("Submitter")
   await expect(titles.first()).toHaveText("Beta Education")
-  await page.getByLabel("Sort media by").selectOption("submitted")
+  await sortBy("Submitted")
   await expect(titles.first()).toHaveText("Zeta Campaign")
-  await page.getByLabel("Sort media by").selectOption("status")
+  await sortBy("Status")
   await expect(titles.first()).toHaveText("Beta Education")
-  await page.getByLabel("Sort media by").selectOption("owner")
+  await sortBy("Media owner")
   await expect(titles).toHaveText([
     "Alpha Seminar",
     "Beta Education",
@@ -791,8 +788,20 @@ test("media list default deadline ordering, column sorting, search and row openi
   await page.getByLabel("Search requests").fill("2026-10-09")
   await expect(titles).toHaveText(["Beta Education"])
   await page.getByLabel("Search requests").fill("")
-  await page.getByLabel("Filter by status").selectOption("accepted")
+  const statusFilter = page.getByRole("button", { name: /^Filter by status/ })
+  const statuses = page.getByRole("group", { name: "Statuses", exact: true })
+  await statusFilter.click()
+  await statuses.getByLabel("Accepted", { exact: true }).check()
   await expect(titles).toHaveText(["Beta Education"])
+  await statuses.getByLabel("Submitted", { exact: true }).check()
+  await expect(statusFilter).toHaveText("2 statuses")
+  await expect(titles).toContainText(["Beta Education"])
+  expect(await titles.count()).toBeGreaterThan(1)
+  await statuses.getByLabel("Submitted", { exact: true }).uncheck()
+  await expect(titles).toHaveText(["Beta Education"])
+  await page.keyboard.press("Escape")
+  await expect(statuses).toBeHidden()
+  await expect(statusFilter).toBeFocused()
   await table
     .getByRole("cell", { name: "Educational content", exact: true })
     .click()
@@ -800,9 +809,13 @@ test("media list default deadline ordering, column sorting, search and row openi
     page.getByRole("heading", { name: "Beta Education", exact: true })
   ).toBeVisible()
   await page.getByRole("button", { name: "Back to queue", exact: true }).click()
-  await expect(page.getByLabel("Sort media by")).toHaveValue("owner")
-  await page.getByLabel("Filter by status").selectOption("")
-  await page.getByLabel("Sort media by").selectOption("deadline")
+  await expect(table.getByRole("columnheader", { name: /Media owner/ })).toHaveAttribute("aria-sort", "ascending")
+  await statusFilter.click()
+  await statuses.getByLabel("All statuses", { exact: true }).check()
+  await expect(statusFilter).toHaveText("All statuses")
+  await page.getByLabel("Search requests").click()
+  await expect(statuses).toBeHidden()
+  await sortBy("Post by")
   await page.screenshot({
     path: "/tmp/ipn-workflow-media-list.png",
     fullPage: true
@@ -824,7 +837,7 @@ test("media list default deadline ordering, column sorting, search and row openi
     exact: true
   })
   expect(
-    await list.evaluate((element) => element.scrollWidth > element.clientWidth)
+    await list.evaluate((element) => element.scrollWidth <= element.clientWidth)
   ).toBeTruthy()
   await page.screenshot({
     path: "/tmp/ipn-workflow-media-list-mobile.png",
@@ -862,27 +875,27 @@ test("submitted media sections retain content and omit duplicated event text", a
   expect(response.ok()).toBeTruthy()
   await page.goto("/workflow-preview/media")
   await page.getByRole("button", { name: "Open media request: Research seminar media brief", exact: true }).click()
-  for (const title of ["Request overview", "Brief and event details", "Draft copy", "Links and assets", "Additional details for the media team", "Production and publication", "Review and status"]) {
+  for (const title of ["Brief and event details", "Draft copy", "Links and assets", "Notes for the Media team", "Production and publication"]) {
     await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(1)
   }
   await expect(page.getByText(eventDetails, { exact: true })).toHaveCount(1)
   await expect(page.getByRole("region", { name: "Draft copy", exact: true })).toContainText("Join our seminar and bring your questions.")
   await expect(page.getByRole("region", { name: "Links and assets", exact: true }).getByRole("link", { name: "Source artwork 1", exact: true })).toHaveAttribute("href", "https://www.canva.com/design/example/edit")
-  await expect(page.getByRole("region", { name: "Additional details for the media team", exact: true })).toContainText(notes)
+  await expect(page.getByRole("region", { name: "Notes for the Media team", exact: true })).toContainText(notes)
   await page.setViewportSize({ width: 1440, height: 1800 })
   await page.getByRole("heading", { name: "Research seminar media brief", exact: true }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: "/tmp/ipn-workflow-media-sections.png", fullPage: true })
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.getByRole("button", { name: "Edit request", exact: true }).click()
-  await expect(page.getByLabel("Idea / brief", { exact: true })).toHaveValue(eventDetails)
+  await expect(page.getByLabel("Event description", { exact: true })).toHaveValue(eventDetails)
   await expect(page.getByLabel("Event details", { exact: true })).toHaveValue(eventDetails)
-  await page.getByLabel("Idea / brief", { exact: true }).fill("Invite new members to learn about IPN research.")
+  await page.getByLabel("Event description", { exact: true }).fill("Invite new members to learn about IPN research.")
   await page.getByRole("button", { name: "Save changes", exact: true }).click()
   const brief = page.getByRole("region", { name: "Brief and event details", exact: true })
   await expect(brief).toContainText("Invite new members to learn about IPN research.")
   await expect(brief).toContainText("Meet the IPN research team.")
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole("heading", { name: "Request overview", exact: true }).scrollIntoViewIfNeeded()
+  await page.getByRole("region", { name: "Request overview", exact: true }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: "/tmp/ipn-workflow-media-sections-mobile.png", fullPage: true })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
 })
@@ -922,7 +935,7 @@ test("long media details scroll within the content pane and keep the sidebar ful
   await expect(
     page.getByRole("button", { name: "Add content item", exact: true })
   ).toHaveCount(0)
-  await expect(page.getByLabel("Final asset link (Drive / Canva)")).toHaveValue(
+  await expect(page.getByLabel("Final asset link")).toHaveValue(
     ""
   )
   const content = page.getByRole("region", {
@@ -982,7 +995,7 @@ test("six media stages, visible publication fields and confirmed deletion distin
   await expect(stage.locator("option")).toHaveText([
     "Submitted", "Accepted", "Assigned: In Progress", "Draft Complete: Pending Review", "Approved: Ready to Publish", "Published", "Needs information", "Cancelled"
   ])
-  const review = page.getByRole("region", { name: "Review and status", exact: true })
+  const review = page.getByRole("region", { name: "Production and publication", exact: true })
   await expect(review.getByLabel("Published link")).toBeVisible()
   await expect(review.getByLabel("Actual posting date")).toBeVisible()
   await expect(page.getByText("Posting checklist", { exact: true })).toHaveCount(0)

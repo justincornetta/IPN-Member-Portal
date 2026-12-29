@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Locator } from "@playwright/test"
 
 for (const width of [1440, 1280, 390]) {
   test(`guided media intake at ${width}px, cancellation retains the queue`, async ({ page }) => {
@@ -33,6 +33,8 @@ for (const width of [1440, 1280, 390]) {
     await form.getByRole("button", { name: "Continue", exact: true }).click()
     await form.getByRole("radio", { name: /Help me write it/ }).check()
     await form.getByRole("button", { name: "+ Add a link for readers", exact: true }).click()
+    await form.getByLabel("Past posts or designs to use (optional)").fill("https://www.instagram.com/p/example/ same layout")
+    await form.getByLabel("Partners to tag or credit (optional)").fill("Tag @example")
     await form.getByLabel("Destination URL").fill("https://www.intercollegiatepsychedelics.net/mentorship/")
     await form.getByLabel("Where to include the link", { exact: true }).fill("Instagram bio and caption")
     await form.getByRole("heading", { name: "Copy and files", exact: true }).scrollIntoViewIfNeeded()
@@ -44,8 +46,10 @@ for (const width of [1440, 1280, 390]) {
     await form.getByRole("button", { name: "Remove reader link", exact: true }).click()
     await form.getByRole("button", { name: "Continue", exact: true }).click()
     await form.getByLabel("Notes for the Media team (optional)").fill("Please coordinate with the Community team before posting.")
-    await form.getByRole("heading", { name: "Anything else?", exact: true }).scrollIntoViewIfNeeded()
+    await form.getByRole("heading", { name: "Review", exact: true }).scrollIntoViewIfNeeded()
     await page.screenshot({ path: `docs/media-guided-intake/screenshots/review-${width}.png` })
+    await expect(form.getByRole("button", { name: "Edit past posts or designs to use", exact: true })).toBeVisible()
+    await expect(form.getByText("Tag @example", { exact: true })).toBeVisible()
     await expect(form.getByRole("button", { name: "Send request", exact: true })).toBeEnabled()
     await form.getByRole("button", { name: "Send request", exact: true }).scrollIntoViewIfNeeded()
     await expect(page.getByText("Integration status", { exact: true })).toHaveCount(0)
@@ -105,9 +109,57 @@ test("a failed submission keeps the brief and reuses its id on retry", async ({ 
   await expect(form.getByRole("button", { name: "Back", exact: true })).toBeDisabled()
   release()
   await expect(form.getByRole("alert")).toHaveText("Unable to save. Please retry.")
-  await expect(form.getByText("Retry this brief · Announcement", { exact: true })).toBeVisible()
+  await expect(form.getByText("Retry this brief", { exact: true })).toBeVisible()
   await form.getByRole("button", { name: "Send request", exact: true }).click()
   await expect(form.getByRole("alert")).toHaveText("Unable to save. Please retry.")
   expect(ids).toHaveLength(2)
   expect(ids[0]).toBe(ids[1])
 })
+
+// A box that is too small cuts its example off without any scrollbar.
+const exampleFits = (box: Locator) => box.evaluate((el: HTMLInputElement | HTMLTextAreaElement) => {
+  const style = getComputedStyle(el)
+  const probe = document.createElement("div")
+  const width = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const oneLine = el.tagName === "INPUT"
+  probe.style.cssText = `position:absolute;visibility:hidden;font:${style.font};letter-spacing:${style.letterSpacing};${oneLine ? "white-space:nowrap" : `width:${width}px`}`
+  probe.textContent = el.placeholder
+  document.body.append(probe)
+  const height = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+  const fits = oneLine ? probe.offsetWidth <= width : probe.offsetHeight <= height + 1
+  probe.remove()
+  return fits
+})
+
+for (const width of [1440, 390])
+  test(`empty boxes show what to write, and examples do not count as answers, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.goto("/workflow-preview/media")
+    await page.getByRole("button", { name: "New media request", exact: true }).click()
+    const form = page.getByRole("form", { name: "New media request" })
+    await form.getByRole("radio", { name: "Event" }).check()
+    await expect(form.getByLabel("Existing event")).toHaveAccessibleDescription(/fill in the details/)
+    for (const label of ["Give it a name", "Event name", "Kind of event", "Date and time", "Speaker or host", "How to join", "Event description"]) {
+      const box = form.getByLabel(label, { exact: true })
+      await expect(box).toHaveAttribute("placeholder", /\S/)
+      expect(await exampleFits(box), label).toBeTruthy()
+    }
+    await form.screenshot({ path: `/tmp/examples-idea-${width}.png` })
+    await form.getByRole("button", { name: "Continue", exact: true }).click()
+    await expect(form.getByRole("alert")).toBeVisible()
+    await form.getByLabel("Give it a name", { exact: true }).fill("Research seminar")
+    await form.getByLabel("Team or project").fill("IPN Labs")
+    await form.getByLabel("Event name", { exact: true }).fill("Research seminar")
+    await form.getByLabel("Event description").fill("Meet the researchers.")
+    await form.getByRole("button", { name: "Continue", exact: true }).click()
+    await expect(form.getByLabel("Post by", { exact: true })).toHaveAccessibleDescription(/not the event date/)
+    await form.screenshot({ path: `/tmp/examples-timing-${width}.png` })
+    await form.getByLabel("Post by", { exact: true }).fill("2026-11-15")
+    await form.getByRole("button", { name: "Continue", exact: true }).click()
+    await form.getByRole("radio", { name: "I'll write it" }).check()
+    await expect(form.getByLabel("Post caption")).toHaveAttribute("placeholder", /what people should do next/)
+    await form.getByRole("button", { name: "+ Add a link for readers", exact: true }).click()
+    for (const box of await form.locator("input[placeholder], textarea[placeholder]").all())
+      expect(await exampleFits(box), (await box.getAttribute("placeholder"))!).toBeTruthy()
+    await form.screenshot({ path: `/tmp/examples-copy-${width}.png` })
+  })

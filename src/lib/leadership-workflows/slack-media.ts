@@ -1,5 +1,6 @@
 import {
   EVENT_FIELD_LABELS,
+  MEDIA_QUESTIONS,
   STATUS_LABELS,
   mediaFormats,
   mediaPostCaption,
@@ -63,6 +64,10 @@ export function mediaOwnerId(r?: WorkflowRequest | null) {
 export function mediaPublishedUrl(r?: WorkflowRequest | null) {
   const items = r?.media?.deliverables || []
   return items.find((d) => d.publishedUrl)?.publishedUrl || ""
+}
+
+export function mediaLinkedinUrl(r?: WorkflowRequest | null) {
+  return r?.media?.deliverables?.find((d) => d.linkedinUrl)?.linkedinUrl || ""
 }
 
 export function displayField(value?: string | null) {
@@ -163,6 +168,8 @@ export function detectMediaEdits(
   short("Link to include", a.destinationUrl || "", b.destinationUrl || "")
   short("Where to include it", a.linkPlacement || "", b.linkPlacement || "")
   long("Files", linkList(previous), linkList(next))
+  for (const { key, label } of MEDIA_QUESTIONS)
+    long(label, a[key] || "", b[key] || "")
   long("Additional details", a.additionalDetails || "", b.additionalDetails || "")
   return edits
 }
@@ -176,7 +183,25 @@ export function detectMediaSlackChange(
 ): MediaSlackChange {
   const edits =
     event === "edit" && previous ? detectMediaEdits(previous, next) : []
+  const asset = next.media?.deliverables?.[0]?.assetUrl || ""
+  const inReview = next.status === "director_review"
+  const newDraft =
+    !!asset && asset !== previous?.media?.deliverables?.[0]?.assetUrl
+  // A replaced draft needs a fresh look even if the status did not move.
+  const reviewRequested =
+    inReview && (previous?.status !== "director_review" || newDraft)
+  const assetUrl = reviewRequested ? asset : ""
+  const reviewNote =
+    (event === "comment" && inReview) ||
+    (event === "saved" &&
+      (inReview || previous?.status === "director_review") &&
+      !["needs_information", "cancelled"].includes(next.status))
+      ? note.trim()
+      : ""
   return {
+    ...(assetUrl ? { assetUrl } : {}),
+    ...(reviewRequested ? { reviewRequested } : {}),
+    ...(reviewNote ? { reviewNote, editedBy: actorName } : {}),
     ...(edits.length ? { edits, editedBy: actorName } : {}),
     event,
     statusChanged: !!previous && previous.status !== next.status,
@@ -191,6 +216,7 @@ export function detectMediaSlackChange(
     scheduledDate: mediaScheduledDate(next),
     note,
     publishedUrl: mediaPublishedUrl(next),
+    ...(mediaLinkedinUrl(next) ? { linkedinUrl: mediaLinkedinUrl(next) } : {}),
     ...(next.media?.assetOnly ? { assetOnly: true } : {})
   }
 }
@@ -199,7 +225,6 @@ export function shouldNotifyMediaSlack(
   event: string,
   change?: MediaSlackChange | null
 ) {
-  if (event === "comment") return false
   if (event === "submitted") return true
   return shouldUpdateMediaParent(change)
 }
@@ -214,6 +239,8 @@ export function shouldUpdateMediaParent(change?: MediaSlackChange | null) {
     (change.statusChanged ||
       change.ownerChanged ||
       change.scheduledDateChanged ||
+      change.reviewRequested ||
+      change.reviewNote ||
       change.edits?.length)
   )
 }
@@ -227,7 +254,6 @@ export function mediaJobsFor(
   if (r.kind !== "media" || r.deletedAt) return []
   // Drafts never reach Slack. Sending one is a normal "submitted" event.
   if (r.status === "draft" || event === "draft_saved") return []
-  if (event === "comment") return []
   const change =
     event === "submitted"
       ? null
@@ -362,9 +388,9 @@ export function renderMediaThreadReply(
   options: { submitter?: SlackPersonRef; owner?: SlackPersonRef } = {}
 ) {
   const mentions = [mentionOrName(options.submitter, "Submitter")]
-  // Edits matter most to whoever is producing the content.
+  // Edits and suggestions matter most to whoever is producing the content.
   if (
-    change.edits?.length &&
+    (change.edits?.length || change.reviewNote) &&
     !change.ownerChanged &&
     options.owner &&
     (options.owner.slackId || options.owner.name) &&
@@ -416,6 +442,30 @@ export function renderMediaThreadReply(
       `${mediaStatusEmoji(change.status)} Status: ${from} → ${mediaStatusLabel(change.status)}`.trim()
     )
   }
+  if (change.reviewNote) {
+    const note =
+      change.reviewNote.length > 1800
+        ? `${change.reviewNote.slice(0, 1799)}…`
+        : change.reviewNote
+    lines.push(
+      `:speech_balloon: *Review note${change.editedBy ? ` from ${escapeSlack(change.editedBy)}` : ""}*`,
+      ...escapeSlack(note)
+        .split("\n")
+        .map((line) => `>${line ? ` ${line}` : ""}`)
+    )
+  }
+  if (change.reviewRequested) {
+    const submitter = mentionOrName(options.submitter, "Submitter")
+    const director = `<@${DIRECTOR_SLACK_ID}>`
+    if (change.assetUrl)
+      lines.push(`:art: Draft: ${escapeSlack(change.assetUrl)}`)
+    lines.push(
+      submitter === director
+        ? `${director}, please check the draft against your request and the brand guidelines.`
+        : `${submitter}, please check the draft against your request. ${director}, please check it against the brand guidelines.`,
+      "Reply in this thread with any suggestions or changes."
+    )
+  }
   if (change.scheduledDateChanged) {
     const planned = change.assetOnly
       ? "Planned delivery date"
@@ -433,6 +483,8 @@ export function renderMediaThreadReply(
   }
   if (change.status === "posted" && change.publishedUrl)
     lines.push(`:tada: Published: ${escapeSlack(change.publishedUrl)}`)
+  if (change.status === "posted" && change.linkedinUrl)
+    lines.push(`:tada: LinkedIn: ${escapeSlack(change.linkedinUrl)}`)
   if (
     (change.status === "needs_information" || change.status === "cancelled") &&
     change.note
@@ -449,7 +501,8 @@ export function mediaThreadReplyMessage(
   return {
     text,
     parse: "none" as const,
-    unfurl_links: false,
-    unfurl_media: false
+    // Let Slack preview a draft whose link it can open.
+    unfurl_links: Boolean(change.assetUrl),
+    unfurl_media: Boolean(change.assetUrl)
   }
 }

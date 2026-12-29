@@ -5,6 +5,7 @@ import { createRequire } from "node:module"
 import ts from "typescript"
 import { PGlite } from "@electric-sql/pglite"
 import * as domain from "../src/lib/leadership-workflows/domain.ts"
+import * as postMatch from "../src/lib/leadership-workflows/post-match.ts"
 import * as calendar from "../src/lib/events/calendar.ts"
 import * as exclusions from "../src/lib/leadership-workflows/request-exclusions.ts"
 
@@ -63,6 +64,9 @@ test("signed-in workflow bootstrap loads an empty queue and existing event/confe
       if (path === "@/lib/admin/leadership") return { LEADERSHIP_TEAMS: ["Media"] }
       if (path === "@/lib/events/calendar") return calendar
       if (path === "./domain") return domain
+      if (path === "./post-match") return postMatch
+      if (path === "@/lib/admin/analytics/legacy-snapshot.json")
+        return { default: { social: { instagramPosts: [{ date: "2026-12-22T03:00:00+0000", caption: "Hello", permalink: "https://www.instagram.com/p/a/" }] } } }
       if (path === "./request-exclusions") return exclusions
       if (path === "./integrations") return { readCash: async () => null, integrationReady: () => ({ slack: false, sheets: false }) }
       if (path === "./worker") return { drainJobs: async () => {} }
@@ -77,6 +81,7 @@ test("signed-in workflow bootstrap loads an empty queue and existing event/confe
     assert.equal(result.ok, true)
     assert.equal(result.data.demo, false)
     assert.deepEqual(result.data.requests, [])
+    assert.deepEqual(result.data.instagramPosts, [{ url: "https://www.instagram.com/p/a/", date: "2026-12-21", caption: "Hello" }])
     assert.deepEqual(result.data.events.map(({ id, title }) => ({ id, title })), [
       { id: "event", title: "Research seminar" },
       { id: "conference:conference:meetup", title: "IPN meetup" }

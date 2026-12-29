@@ -10,6 +10,7 @@ import {
   mediaJobsFor,
   mediaParentMessage,
   mediaStatusLabel,
+  mediaThreadReplyMessage,
   renderMediaParentText,
   renderMediaThreadReply,
   shouldBroadcastMediaReply,
@@ -395,7 +396,8 @@ test("thread replies mention the submitter, tag a new owner only on assignment, 
       previousScheduledDate: "2026-11-16",
       scheduledDate: "2026-11-16",
       note: "",
-      publishedUrl: "https://www.instagram.com/p/example/"
+      publishedUrl: "https://www.instagram.com/p/example/",
+      linkedinUrl: "https://www.linkedin.com/feed/update/urn:li:share:1/"
     },
     { submitter, owner }
   )
@@ -404,6 +406,7 @@ test("thread replies mention the submitter, tag a new owner only on assignment, 
     /:tada: Status: :large_green_circle: Approved: Ready to Publish → :tada: Published/
   )
   assert.match(published, /:tada: Published: https:\/\/www\.instagram\.com\/p\/example\//)
+  assert.match(published, /:tada: LinkedIn: https:\/\/www\.linkedin\.com\//)
   const missing = renderMediaThreadReply(
     {
       event: "saved",
@@ -526,7 +529,9 @@ test("edits to an existing request post a clear thread reply and refresh the par
       "• *Copywriting*: ~Media team drafts~ → Requester writes",
       "• *Caption* updated:",
       "> Join IPN this fall!\n>\n> Apply by Dec 1: link in bio.",
-      `${MEDIA_STATUS_EMOJI.director_review} Status: ${mediaStatusLabel("assigned")} → ${mediaStatusLabel("director_review")}`
+      `${MEDIA_STATUS_EMOJI.director_review} Status: ${mediaStatusLabel("assigned")} → ${mediaStatusLabel("director_review")}`,
+      `<@UJUSTIN>, please check the draft against your request. <@${DIRECTOR_SLACK_ID}>, please check it against the brand guidelines.`,
+      "Reply in this thread with any suggestions or changes."
     ].join("\n")
   )
 })
@@ -552,4 +557,65 @@ test("long edited text is trimmed and cleared fields say removed", () => {
   assert.match(reply, /• \*Brief\* updated:\n> x{1499}…/)
   assert.match(reply, /• \*Additional details\*: _removed_/)
   assert.doesNotMatch(reply, /Luke/)
+})
+
+test("a draft sent for review shares its link and asks both reviewers to check it", () => {
+  const r = submitted({ reference: "https://www.instagram.com/p/example/ same layout" })
+  const reviewed = applyChange(r, {
+    action: "media_save", revision: r.revision, ownerId: luke.id, status: "director_review",
+    publication: { scheduledDate: "", assetUrl: "https://canva.link/example", publishedUrl: "", postedDate: "" }
+  }, luke, justin.id, people, now).record
+  const change = detectMediaSlackChange(r, reviewed, "saved")
+  const message = mediaThreadReplyMessage(change, { submitter: { name: justin.name, slackId: "U061Z7YC3DX" } })
+  assert.match(message.text, /Draft: https:\/\/canva\.link\/example/)
+  assert.match(message.text, /<@U061Z7YC3DX>, please check the draft against your request/)
+  assert.ok(message.text.includes(`<@${DIRECTOR_SLACK_ID}>, please check it against the brand guidelines`))
+  assert.equal(message.unfurl_links, true)
+  // The link is posted once, not on every later save.
+  assert.equal(detectMediaSlackChange(reviewed, reviewed, "saved").assetUrl, undefined)
+  assert.match(message.text, /Reply in this thread with any suggestions or changes\./)
+  const plain = { ...change, assetUrl: undefined }
+  assert.equal(mediaThreadReplyMessage(plain).unfurl_links, false)
+})
+
+test("a replaced draft asks both reviewers again without a status change", () => {
+  const start = submitted()
+  const review = (r, assetUrl) => save(r, luke, {
+    ownerId: luke.id, status: "director_review", publication: publication({ assetUrl })
+  })
+  const first = review(start, "https://canva.link/one")
+  const second = review(first, "https://canva.link/two")
+  const change = withMediaSlackChange(second, "saved", first).slackChange
+  assert.equal(change.statusChanged, false)
+  const text = renderMediaThreadReply(change, { submitter: { name: justin.name, slackId: "U_JUSTIN" } })
+  assert.match(text, /Draft: https:\/\/canva\.link\/two/)
+  assert.ok(text.includes("<@U_JUSTIN>, please check") && text.includes(`<@${DIRECTOR_SLACK_ID}>, please check`))
+})
+
+test("portal suggestions made during review reach the Slack thread and tag the owner", () => {
+  const start = submitted()
+  const r = save(start, luke, { ownerId: luke.id, status: "director_review", publication: publication() })
+  const people = { submitter: { name: justin.name, slackId: "U_JUSTIN" }, owner: { name: luke.name, slackId: "U_LUKE" } }
+  const comment = withMediaSlackChange(r, "comment", r, "Use the 2027 logo <please>\nBigger date", justin.name)
+  assert.deepEqual(mediaJobsFor(comment, "comment", r), [{ target: "slack_media" }])
+  const text = renderMediaThreadReply(comment.slackChange, people)
+  assert.equal(text, "<@U_JUSTIN> <@U_LUKE>\n:speech_balloon: *Review note from Justin Cornetta*\n> Use the 2027 logo &lt;please&gt;\n> Bigger date")
+  const back = save(r, justin, { ownerId: luke.id, status: "assigned", publication: publication() })
+  const returned = withMediaSlackChange(back, "saved", r, "Swap the photo", justin.name).slackChange
+  assert.match(renderMediaThreadReply(returned, people), /> Swap the photo/)
+  assert.doesNotMatch(renderMediaThreadReply(returned, people), /please check/)
+  // Outside review, comments stay in the portal.
+  assert.deepEqual(mediaJobsFor(withMediaSlackChange(start, "comment", start, "Hi", justin.name), "comment", start), [])
+})
+
+test("optional questions are stored only when answered and can be cleared", () => {
+  assert.equal("reference" in submitted().media, false)
+  const r = submitted({ partners: " Tag @example ", featured: "Sam: asked" })
+  assert.equal(r.media.partners, "Tag @example")
+  const next = applyChange(r, {
+    action: "edit", revision: r.revision, title: r.title, media: { ...r.media, partners: "" }
+  }, justin, justin.id, people, now).record
+  assert.equal(next.media.partners, undefined)
+  assert.equal(next.media.featured, "Sam: asked")
+  assert.match(renderMediaThreadReply(detectMediaSlackChange(r, next, "edit")), /Partners to tag or credit\*: _removed_/)
 })

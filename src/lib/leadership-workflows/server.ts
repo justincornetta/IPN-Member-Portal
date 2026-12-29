@@ -30,7 +30,9 @@ import {
 } from "./domain"
 import { readCash, integrationReady } from "./integrations"
 
+import { instagramPosts } from "./post-match"
 import { drainJobs } from "./worker"
+import snapshot from "@/lib/admin/analytics/legacy-snapshot.json"
 import { isExcludedRequest } from "./request-exclusions"
 import { mediaJobsFor, withMediaSlackChange } from "./slack-media"
 type DB = ReturnType<typeof createAdminClient>
@@ -42,6 +44,19 @@ export type Context = {
 }
 export const JUSTIN_ID = "a8be2531-9c64-4cd6-b1cd-1a12f8465609"
 const MEMBER_ID = "11111111-1111-4111-8111-111111111111"
+const DEMO_POSTS = [
+  {
+    date: "2026-10-19T16:00:00Z",
+    caption:
+      "PsychedelX talk coach applications are now live! As a Talk Coach, you will mentor participants in their talks.",
+    permalink: "https://www.instagram.com/p/demo-talk-coach/"
+  },
+  {
+    date: "2026-10-14T16:00:00Z",
+    caption: "Leadership applications are open! Getting started isn't easy.",
+    permalink: "https://www.instagram.com/p/demo-leadership/"
+  }
+]
 const DEMO_PEOPLE: Person[] = [
   {
     id: JUSTIN_ID,
@@ -459,6 +474,7 @@ export async function bootstrap(c: Context): Promise<Bootstrap> {
     people: roster,
     events,
     requests,
+    instagramPosts: instagramPosts(c.demo ? DEMO_POSTS : snapshot.social.instagramPosts),
     drafts,
     activity,
     bankEntries,

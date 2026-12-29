@@ -12,6 +12,10 @@ import {
 } from "react"
 import {
   MEDIA_FORMATS,
+  EXISTING_EVENT_HINT,
+  MEDIA_EXAMPLES,
+  MEDIA_QUESTIONS,
+  mediaDateHint,
   mediaDateLabel,
   mediaDeadline,
   mediaFormats,
@@ -37,6 +41,7 @@ import {
   type WorkflowRequest
 } from "@/lib/leadership-workflows/domain"
 
+import { matchInstagramPost, type PostMatch } from "@/lib/leadership-workflows/post-match"
 import MediaCalendar from "./MediaCalendar"
 import MediaDrafts from "./MediaDrafts"
 import MediaIntakeForm from "./MediaIntakeForm"
@@ -47,6 +52,7 @@ import MediaList, {
   type MediaSortKey,
   type SortDirection
 } from "./MediaList"
+import StatusFilter from "./StatusFilter"
 
 const input =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/15"
@@ -74,13 +80,6 @@ const emptyMedia: MediaBrief = {
   productionOwnerId: "",
   publisherId: ""
 }
-const eventFieldHints: Record<keyof EventFields, string> = {
-  name: "The event's public title.",
-  kind: "For example: IPN Labs, Webinar, Workshop or Meetup.",
-  time: "Date, start and end time, and time zone.",
-  leader: "Who is leading it, speaking or hosting.",
-  howTo: "Where it happens, or how people join online."
-}
 function EventFieldInputs({
   fields,
   onChange
@@ -95,8 +94,9 @@ function EventFieldInputs({
           key={key}
           className={key === "kind" || key === "time" ? undefined : "sm:col-span-2"}
         >
-          <Field label={label} hint={eventFieldHints[key]}>
+          <Field label={label}>
             <input
+              placeholder={MEDIA_EXAMPLES.event[key]}
               className={input}
               value={fields[key]}
               onChange={(e) => onChange({ [key]: e.target.value })}
@@ -107,6 +107,9 @@ function EventFieldInputs({
     </>
   )
 }
+const REVIEW_SLACK_HINT =
+  "During review, this also posts to the request’s Slack thread."
+
 function Field({
   label,
   children,
@@ -171,7 +174,7 @@ export default function WorkflowWorkspace({
     [selected, setSelected] = useState(""),
     [creating, setCreating] = useState(false),
     [editingDraft, setEditingDraft] = useState<WorkflowRequest | null>(null),
-    [filter, setFilter] = useState(""),
+    [filter, setFilter] = useState<string[]>([]),
     [search, setSearch] = useState(""),
     [demoUser, setDemoUser] = useState("approver"),
     [expenseTab, setExpenseTab] = useState("requests"),
@@ -320,7 +323,7 @@ export default function WorkflowWorkspace({
           "reimbursed"
         ].includes(r.status) ===
           (expenseTab === "approved")) &&
-      (!filter || (r.status === "in_production" ? "assigned" : r.status) === filter) &&
+      (!filter.length || filter.includes(r.status === "in_production" ? "assigned" : r.status)) &&
       (!search ||
         [
           r.title,
@@ -385,22 +388,25 @@ export default function WorkflowWorkspace({
       )}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-ipn">
-            IPN leadership
-          </p>
+          {kind === "expense" && (
+            <p className="text-xs font-semibold uppercase tracking-wider text-ipn">
+              IPN leadership
+            </p>
+          )}
           <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">
             {kind === "media" ? "Media Requests" : "Expense Submissions"}
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-zinc-500">
-            {kind === "media"
-              ? "Share a brief, coordinate production, and track each request through posting."
-              : isApprover
+          {kind === "expense" && (
+            <p className="mt-2 max-w-xl text-sm text-zinc-500">
+              {isApprover
                 ? "Review requests, record purchases, and keep receipts."
                 : "Get approval before spending, then keep the receipt with your request."}
-          </p>
+            </p>
+          )}
         </div>
         <button
-          className={primary}
+          // An open request has its own primary button, Save.
+          className={kind === "media" && current ? secondary : primary}
           disabled={!data || busy || (kind === "media" && creating)}
           onClick={() => {
             setCreating(true)
@@ -492,7 +498,7 @@ export default function WorkflowWorkspace({
                 setExpenseTab(tab.id)
                 setSelected("")
                 setCreating(false)
-                setFilter("")
+                setFilter([])
               }}
             >
               {tab.label}
@@ -507,7 +513,7 @@ export default function WorkflowWorkspace({
       {data && kind === "media" && (
         <nav
           aria-label="Media views"
-          className="flex gap-2 border-b border-zinc-200 pb-3"
+          className="flex flex-wrap gap-1"
         >
           {[
             { id: "queue", label: "Request queue" },
@@ -521,7 +527,7 @@ export default function WorkflowWorkspace({
               key={view.id}
               disabled={busy}
               aria-pressed={mediaView === view.id}
-              className={mediaView === view.id ? primary : secondary}
+              className={`min-h-11 rounded-lg px-2 text-sm sm:px-4 font-medium ${mediaView === view.id ? "bg-ipn-soft text-ipn-dark" : "text-zinc-600 hover:bg-zinc-100"}`}
               onClick={() => {
                 setMediaView(view.id)
                 setSelected("")
@@ -551,8 +557,11 @@ export default function WorkflowWorkspace({
         <section className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <Badge record={current} />
-              <h2 className="mt-3 text-xl font-semibold">{current.title}</h2>
+              {current.kind === "expense" && <Badge record={current} />}
+              <h2 className={`text-xl font-semibold ${current.kind === "expense" ? "mt-3" : ""}`}>{current.title}</h2>
+              {current.kind === "media" && (
+                <p className="mt-1 text-sm text-zinc-600">{STATUS_LABELS[current.status]}</p>
+              )}
               {current.kind === "expense" && (
                 <p className="mt-1 text-sm text-zinc-500">
                   {current.requesterName} · Submitted{" "}
@@ -600,60 +609,28 @@ export default function WorkflowWorkspace({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <select
-              aria-label="Filter by status"
-              className={`${input} max-w-xs`}
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="">All statuses</option>
-              {(kind === "media" ? MEDIA_STATUSES : EXPENSE_STATUSES).map(
-                (s) => (
+            {kind === "media" ? (
+              <StatusFilter statuses={MEDIA_STATUSES} selected={filter} onChange={setFilter} />
+            ) : (
+              <select
+                aria-label="Filter by status"
+                className={`${input} max-w-xs`}
+                value={filter[0] ?? ""}
+                onChange={(e) => setFilter(e.target.value ? [e.target.value] : [])}
+              >
+                <option value="">All statuses</option>
+                {EXPENSE_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {STATUS_LABELS[s]}
                   </option>
-                )
-              )}
-            </select>
-            {kind === "media" && mediaView === "queue" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="text-sm text-zinc-600" htmlFor="media-sort">
-                  Sort by
-                </label>
-                <select
-                  id="media-sort"
-                  aria-label="Sort media by"
-                  className={`${input} w-auto`}
-                  style={{ width: "auto" }}
-                  value={mediaSort}
-                  onChange={(e) => {
-                    const key = e.target.value as MediaSortKey
-                    setMediaSort(key)
-                    setMediaDirection(key === "submitted" ? "desc" : "asc")
-                  }}
-                >
-                  {MEDIA_COLUMNS.map((column) => (
-                    <option key={column.key} value={column.key}>
-                      {column.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  aria-label="Toggle media sort direction"
-                  className={secondary}
-                  onClick={() =>
-                    setMediaDirection((current) =>
-                      current === "asc" ? "desc" : "asc"
-                    )
-                  }
-                >
-                  {mediaDirection === "asc" ? "↑ Ascending" : "↓ Descending"}
-                </button>
-              </div>
+                ))}
+              </select>
             )}
-            <button className={secondary} onClick={() => void load()}>
-              Refresh
-            </button>
+            {kind === "expense" && (
+              <button className={secondary} onClick={() => void load()}>
+                Refresh
+              </button>
+            )}
           </div>
           {kind === "media" && mediaView === "calendar" ? (
             <MediaCalendar
@@ -687,7 +664,7 @@ export default function WorkflowWorkspace({
                 />
               )}
               {data && visible.length === 0 && (
-                <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center">
+                <div className={`rounded-xl bg-white p-10 text-center ${kind === "expense" ? "border border-dashed border-zinc-300" : ""}`}>
                   <p className="font-medium">
                     {records.length
                       ? "No matching requests"
@@ -928,7 +905,7 @@ function RequestForm({
   return (
     <form
       onSubmit={submit}
-      className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6"
+      className={kind === "media" ? "" : "rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6"}
     >
       <h2 className="mb-5 text-lg font-semibold">
         {record
@@ -938,21 +915,23 @@ function RequestForm({
             : "Request approval before spending"}
       </h2>
       <div className="grid gap-5 sm:grid-cols-2">
+        {kind === "expense" && (
+          <Field
+            label="Submitter"
+            hint="Filled in automatically from your portal profile."
+          >
+            <input
+              className={`${input} bg-zinc-50`}
+              value={record?.requesterName || data.user.name}
+              readOnly
+            />
+          </Field>
+        )}
         <Field
-          label="Submitter"
-          hint="Filled in automatically from your portal profile."
-        >
-          <input
-            className={`${input} bg-zinc-50`}
-            value={record?.requesterName || data.user.name}
-            readOnly
-          />
-        </Field>
-        <Field
-          label={kind === "media" ? "Idea name" : "Expense"}
+          label={kind === "media" ? "Name" : "Expense"}
           hint={
             kind === "media"
-              ? "A short title that will identify this request in the queue and calendar."
+              ? undefined
               : "Name the item or service you want to purchase."
           }
         >
@@ -1011,8 +990,7 @@ function RequestForm({
         ) : (
           <>
             <Field
-              label="Request type"
-              hint="Choose what this content supports: an event, announcement, campaign or educational piece."
+              label="Type"
             >
               <select
                 className={input}
@@ -1033,11 +1011,11 @@ function RequestForm({
               </select>
             </Field>
             <Field
-              label="Team / project"
-              hint="The IPN team or project requesting this content."
+              label="Team or project"
             >
               <input
                 className={input}
+                placeholder={MEDIA_EXAMPLES.team}
                 value={media.team}
                 onChange={(e) => m({ team: e.target.value })}
                 required
@@ -1048,7 +1026,7 @@ function RequestForm({
                 <div className="sm:col-span-2">
                   <Field
                     label="Existing event"
-                    hint="Select an event to prefill the fields below, then check and update them. Its registration link fills Link to include further down."
+                    hint={EXISTING_EVENT_HINT}
                   >
                     <select
                       className={input}
@@ -1110,16 +1088,12 @@ function RequestForm({
             )}
             <div className="sm:col-span-2">
               <Field
-                label={media.type === "event" ? "Event description" : "Idea / brief"}
-                hint={
-                  media.type === "event"
-                    ? "What the event is about, who it's for, and what people should do."
-                    : "Who is this for, what should they know, and what should they do?"
-                }
+                label={media.type === "event" ? "Event description" : "What's it about?"}
               >
                 <textarea
                   className={`${input} resize-y`}
                   rows={media.type === "event" ? 6 : 4}
+                  placeholder={media.type === "event" ? MEDIA_EXAMPLES.eventBrief : MEDIA_EXAMPLES.brief}
                   value={media.brief}
                   onChange={(e) => m({ brief: e.target.value })}
                   required
@@ -1142,20 +1116,12 @@ function RequestForm({
                 <span className="font-medium">
                   Asset for partner/internal use, not posted
                 </span>
-                <span className="block text-xs text-zinc-500">
-                  For example, a media kit partners will post. IPN won&apos;t
-                  publish it.
-                </span>
               </span>
             </label>
             <div>
               <Field
                 label={mediaDateLabel(media)}
-                hint={
-                  media.assetOnly
-                    ? "The day the asset should be ready, not a posting date."
-                    : "The latest date this content should be published, rather than the event date. This appears as a deadline in the calendar."
-                }
+                hint={mediaDateHint(media)}
               >
                 <input
                   type="date"
@@ -1179,7 +1145,7 @@ function RequestForm({
             </div>
             <div>
               <p className="mb-1.5 text-sm font-medium text-zinc-700">
-                Media format
+                Formats
               </p>
               <details className="relative rounded-lg border border-zinc-300 bg-white">
                 <summary
@@ -1224,15 +1190,10 @@ function RequestForm({
                   ))}
                 </div>
               </details>
-              <p className="mt-1.5 text-xs text-zinc-500">
-                Select formats for this content, or choose Media to advise.
-                Submit separate requests for outputs needing their own status or
-                posting date.
-              </p>
             </div>
             <div className="sm:col-span-2">
               <p className="mb-2 text-sm font-medium text-zinc-700">
-                {media.assetOnly ? "Where will it be used?" : "Requested platforms"}
+                {media.assetOnly ? "Where will it be used?" : "Where should it go?"}
               </p>
               <div className="flex flex-wrap gap-4">
                 {mediaPlatformChoices(media.assetOnly).map((platform) => (
@@ -1257,24 +1218,15 @@ function RequestForm({
                   </label>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-zinc-500">
-                {media.assetOnly
-                  ? "Choose N/A, or where partners will post it. IPN won't publish it."
-                  : "Where should this content appear? Select all that apply. Email covers direct email campaigns; Newsletter is the regular IPN newsletter."}
-              </p>
             </div>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-medium sm:col-span-2">
               <input
                 type="checkbox"
                 checked={media.urgent}
                 onChange={(e) => m({ urgent: e.target.checked })}
               />
-              Urgent — alert the media review lead
+              Urgent
             </label>
-            <p className="text-xs text-zinc-500">
-              Use Urgent for time-sensitive requests. The media review lead
-              still needs to review and accept the brief.
-            </p>
             <label className="flex min-h-11 items-start gap-2 py-1 text-sm sm:col-span-2">
               <input
                 type="checkbox"
@@ -1286,43 +1238,33 @@ function RequestForm({
                 <span className="font-medium">
                   Placeholder, not ready for production
                 </span>
-                <span className="block text-xs text-zinc-500">
-                  Holds a spot. The Media team won&apos;t start until you
-                  confirm the details.
-                </span>
               </span>
             </label>
             <section
-              aria-label="Link to include"
-              className="rounded-xl border border-ipn/20 bg-ipn-light/40 p-4 sm:col-span-2"
+              aria-label="Link for readers"
+              className="sm:col-span-2"
             >
-              <h3 className="text-sm font-semibold">
-                Link to include (optional)
+              <h3 className="text-base font-semibold">
+                Link for readers (optional)
               </h3>
-              <p className="mt-1 text-xs text-zinc-500">
-                The destination readers should visit, such as an event invite,
-                member portal page or portfolio. This is separate from source
-                asset links.
-              </p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Destination URL"
-                  hint="Paste the full HTTPS link the audience should open."
                 >
                   <input
                     type="url"
                     className={input}
-                    placeholder="https://…"
+                    placeholder={MEDIA_EXAMPLES.destinationUrl}
                     value={media.destinationUrl || ""}
                     onChange={(e) => m({ destinationUrl: e.target.value })}
                   />
                 </Field>
                 <Field
                   label="Where to include the link"
-                  hint="For example: Instagram bio, story sticker, caption or email button. Required when you supply a link."
                 >
                   <input
                     className={input}
+                    placeholder={MEDIA_EXAMPLES.linkPlacement}
                     value={media.linkPlacement || ""}
                     required={Boolean(media.destinationUrl?.trim())}
                     maxLength={1000}
@@ -1332,20 +1274,10 @@ function RequestForm({
               </div>
             </section>
             <div className="sm:col-span-2">
-              <details className="rounded-xl border border-zinc-200 p-4" open>
-                <summary className="cursor-pointer text-sm font-medium">
-                  {media.assetOnly
-                    ? "Partner captions, usage notes and supporting materials"
-                    : "Draft copy and supporting materials"}
-                </summary>
-                <div className="mt-4 flex flex-col gap-4">
+              <h3 className="text-base font-semibold">Copy and files</h3>
+              <div className="mt-3 flex flex-col gap-4">
                   <Field
-                    label={media.assetOnly ? "Partner captions (optional)" : "Draft copy"}
-                    hint={
-                      media.assetOnly
-                        ? "Optional. Choose copywriting help, or add captions partners can post."
-                        : "Choose copywriting help, or write the post caption yourself."
-                    }
+                    label={media.assetOnly ? "Who's writing partner captions? (optional)" : "Who's writing the copy?"}
                   >
                     <select
                       className={input}
@@ -1359,39 +1291,33 @@ function RequestForm({
                       <option value="">
                         {media.assetOnly
                           ? "No partner captions needed"
-                          : "Choose how the copy will be written"}
+                          : "Choose one"}
                       </option>
-                      <option value="help">Need copywriting help</option>
-                      <option value="self">I will provide the copy</option>
+                      <option value="help">Help me write it</option>
+                      <option value="self">I&apos;ll write it</option>
                     </select>
                   </Field>
-                  {copyChoice === "help" && (
-                    <p className="text-sm text-zinc-500">
-                      The Media team will draft the copy using your brief. Add
-                      any suggested wording or reference material below.
-                    </p>
-                  )}
                   {media.assetOnly ? (
                     <>
                       <Field
                         label="Partner captions"
-                        hint="Text partners can post with the asset."
                       >
                         <textarea
                           className={`${input} resize-y`}
                           rows={14}
+                          placeholder={MEDIA_EXAMPLES.partnerCaption}
                           value={media.caption}
                           onChange={(e) => m({ caption: e.target.value })}
                         />
                       </Field>
                       <Field
                         label="Usage notes (optional)"
-                        hint="Who may use it, where, and any rules, such as tagging IPN."
                       >
                         <textarea
                           className={input}
                           rows={3}
                           maxLength={10000}
+                          placeholder={MEDIA_EXAMPLES.usageNotes}
                           value={media.usageNotes || ""}
                           onChange={(e) => m({ usageNotes: e.target.value })}
                         />
@@ -1401,11 +1327,11 @@ function RequestForm({
                     <>
                       <Field
                         label="Post caption"
-                        hint="The full text for the post: headline or opening line, main message, key details, call to action and any useful links."
                       >
                         <textarea
                           className={`${input} resize-y`}
                           rows={14}
+                          placeholder={MEDIA_EXAMPLES.caption}
                           value={media.caption}
                           onChange={(e) => m({ caption: e.target.value })}
                         />
@@ -1413,28 +1339,39 @@ function RequestForm({
                     </>
                   )}
                   <Field
-                    label="Google Drive / Canva links"
-                    hint="One link per line. Keep source files in Drive or Canva and give the Media team access."
+                    label="Drive or Canva files to use (optional)"
                   >
                     <textarea
                       className={input}
                       rows={3}
+                      placeholder={MEDIA_EXAMPLES.links}
                       value={links}
                       onChange={(e) => setLinks(e.target.value)}
                     />
                   </Field>
-                </div>
-              </details>
+                  {MEDIA_QUESTIONS.map(({ key, label, placeholder }) => (
+                    <Field key={key} label={`${label} (optional)`}>
+                      <textarea
+                        className={input}
+                        rows={2}
+                        maxLength={2000}
+                        placeholder={placeholder}
+                        value={media[key] || ""}
+                        onChange={(e) => m({ [key]: e.target.value })}
+                      />
+                    </Field>
+                  ))}
+              </div>
             </div>
             <div className="col-span-full">
               <Field
-                label="Additional details for the media team (optional)"
-                hint="Add any extra context, preferences or instructions the Media team should know. These notes are for the team and are not part of the published copy."
+                label="Notes for the Media team (optional)"
               >
                 <textarea
                   className={input}
                   rows={4}
                   maxLength={10000}
+                  placeholder={MEDIA_EXAMPLES.additionalDetails}
                   value={media.additionalDetails || ""}
                   onChange={(e) => m({ additionalDetails: e.target.value })}
                 />
@@ -1462,13 +1399,32 @@ function MediaSection({
   children: ReactNode
 }) {
   return (
-    <section aria-label={title} className="border-t border-zinc-200 py-5">
+    <section aria-label={title}>
       <h3 className="text-base font-bold text-zinc-900">{title}</h3>
-      <div className="mt-4 space-y-4">{children}</div>
+      <div className="mt-2 space-y-4">{children}</div>
     </section>
   )
 }
 
+function displayDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC"
+      })
+    : value
+}
+function LinkedText({ value }: { value: string }) {
+  return value.split(/(https:\/\/[^\s<>"]*[^\s<>".,;:!?)])/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all text-ipn underline">{part}</a>
+    ) : (
+      part
+    )
+  )
+}
 function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
   const media = r.media!
   const caption = mediaPostCaption(media)
@@ -1482,21 +1438,21 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
     educational: "Educational content"
   }[media.type]
   const overview = [
-    ["Submitter", r.requesterName],
-    ["Submitted date", r.submittedAt.slice(0, 10)],
-    [media.assetOnly ? "Needed by" : "Publish by date", mediaDeadline(media) || "Not set"],
+    [mediaDateLabel(media), displayDate(mediaDeadline(media)) || "Not set"],
     ...(media.assetOnly
       ? [["Use", "Asset for partner/internal use, not posted by IPN"]]
       : []),
-    ["Request type", requestType],
-    ["Team / project", media.team],
-    ["Requested platforms", media.platforms.join(", ")],
-    ["Media formats", mediaFormats(media).join(", ")]
+    ["Platforms", media.platforms.join(", ")],
+    ["Formats", mediaFormats(media).join(", ")],
+    ["Type", requestType],
+    ["Team or project", media.team],
+    ["Submitter", r.requesterName],
+    ["Submitted", displayDate(r.submittedAt.slice(0, 10))]
   ]
   return (
-    <div>
-      <MediaSection title="Request overview">
-        <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+    <div className="flex flex-col gap-8">
+      <section aria-label="Request overview">
+        <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
           {overview.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="font-semibold text-zinc-600">{label}</dt>
@@ -1518,7 +1474,7 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
             </div>
           )}
         </dl>
-      </MediaSection>
+      </section>
       {eventFields && (
         <MediaSection title="Event details">
           <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
@@ -1547,9 +1503,9 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
         {brief !== eventDetails && (
           <div>
             {eventDetails && !eventFields && (
-              <h4 className="mb-2 text-sm font-semibold">Idea / brief</h4>
+              <h4 className="mb-2 text-sm font-semibold">Brief</h4>
             )}
-            <p className="whitespace-pre-wrap break-words text-sm leading-7">
+            <p className="whitespace-pre-wrap break-words text-sm leading-6">
               {brief}
             </p>
           </div>
@@ -1557,7 +1513,7 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
         {eventDetails && !eventFields && (
           <div>
             <h4 className="mb-2 text-sm font-semibold">Event details</h4>
-            <p className="whitespace-pre-wrap break-words text-sm leading-7">
+            <p className="whitespace-pre-wrap break-words text-sm leading-6">
               {eventDetails}
             </p>
           </div>
@@ -1566,9 +1522,7 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
       {(media.needsCopyHelp || caption || media.usageNotes) && (
         <MediaSection title={media.assetOnly ? "Partner captions and usage notes" : "Draft copy"}>
           {media.needsCopyHelp && (
-            <p className="rounded-lg bg-ipn-light/50 px-3 py-2 text-sm text-ipn-dark">
-              Copywriting requested from the Media team.
-            </p>
+            <p className="text-sm">The Media team writes the copy.</p>
           )}
           {[
             [media.assetOnly ? "Partner captions" : "Post caption", caption],
@@ -1576,7 +1530,7 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
           ].map(([label, value]) => value ? (
               <div key={label}>
                 <h4 className="text-sm font-semibold text-zinc-700">{label}</h4>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-7">
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
                   {value}
                 </p>
               </div>
@@ -1589,9 +1543,8 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
           {media.destinationUrl && (
             <section
               aria-label="Requested publishing link"
-              className="rounded-xl border border-ipn/25 bg-ipn-light/40 p-4"
             >
-              <h4 className="text-sm font-bold">Link to include when posting</h4>
+              <h4 className="text-sm font-semibold text-zinc-700">Link for readers</h4>
               <a
                 href={media.destinationUrl}
                 target="_blank"
@@ -1600,7 +1553,7 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
               >
                 {media.destinationUrl}
               </a>
-              <p className="mt-3 whitespace-pre-wrap break-words text-sm">
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm">
                 <span className="font-semibold">Where to include it:</span>{" "}
                 {media.linkPlacement}
               </p>
@@ -1622,9 +1575,6 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
                     >
                       {link.label} {i + 1}
                     </a>
-                    <p className="mt-1 break-all text-xs text-zinc-500">
-                      {link.url}
-                    </p>
                   </li>
                 ))}
               </ul>
@@ -1632,9 +1582,16 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
           )}
         </MediaSection>
       )}
+      {MEDIA_QUESTIONS.map(({ key, label }) => media[key] ? (
+        <MediaSection key={key} title={label}>
+          <p className="whitespace-pre-wrap break-words text-sm leading-6">
+            <LinkedText value={media[key]} />
+          </p>
+        </MediaSection>
+      ) : null)}
       {media.additionalDetails && (
-        <MediaSection title="Additional details for the media team">
-          <p className="whitespace-pre-wrap break-words text-sm leading-7">
+        <MediaSection title="Notes for the Media team">
+          <p className="whitespace-pre-wrap break-words text-sm leading-6">
             {media.additionalDetails}
           </p>
         </MediaSection>
@@ -1672,49 +1629,54 @@ function RequestDetail({
       />
     )
   return (
-    <div className="flex flex-col gap-4">
+    <div className={r.kind === "media" ? "grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]" : "flex flex-col gap-4"}>
       {r.kind === "media" ? (
         <>
           <MediaRequestSummary record={r} />
-          <Production
-            record={r}
-            people={data.people}
-            busy={busy}
-            save={apply}
-          />
+          <div className="lg:row-span-3">
+            <Production
+              record={r}
+              people={data.people}
+              match={matchInstagramPost(r, data.instagramPosts, data.requests)}
+              busy={busy}
+              save={apply}
+            />
+          </div>
         </>
       ) : (
         <ExpenseDetail record={r} data={data} busy={busy} save={apply} />
       )}
-      {![
-        "posted",
-        "purchased",
-        "reimbursed",
-        "awaiting_reimbursement",
-        "cancelled"
-      ].includes(r.status) && (
-        <button
-          className={`${secondary} self-start`}
-          onClick={() => setEditing(true)}
-        >
-          Edit request
-        </button>
-      )}
-      {r.kind === "media" && (
-        <button
-          className={`${secondary} self-start text-red-700`}
-          disabled={busy}
-          onClick={() => {
-            if (window.confirm(`Delete “${r.title}”? It will be removed from the queue and calendar. Cancel keeps the request visible instead.`))
-              run({ action: "delete" })
-          }}
-        >
-          Delete request
-        </button>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {![
+          "posted",
+          "purchased",
+          "reimbursed",
+          "awaiting_reimbursement",
+          "cancelled"
+        ].includes(r.status) && (
+          <button
+            className={`${secondary} self-start`}
+            onClick={() => setEditing(true)}
+          >
+            Edit request
+          </button>
+        )}
+        {r.kind === "media" && (
+          <button
+            className={`${secondary} self-start text-red-700`}
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm(`Delete “${r.title}”? It will be removed from the queue and calendar. Cancel keeps the request visible instead.`))
+                run({ action: "delete" })
+            }}
+          >
+            Delete request
+          </button>
+        )}
+      </div>
       <details
         open={r.kind === "expense"}
-        className="border-t border-zinc-200 pt-4"
+        className={r.kind === "expense" ? "border-t border-zinc-200 pt-4" : ""}
       >
         <summary className="cursor-pointer text-sm">
           <h3 className={r.kind === "media" ? "inline text-base font-bold" : "inline font-semibold"}>
@@ -1728,10 +1690,11 @@ function RequestDetail({
           {data.activity
             .filter((a) => a.requestId === r.id)
             .map((a) => (
-              <li key={a.id} className="border-l-2 border-ipn-light pl-3">
-                <p className="text-xs text-zinc-500">
-                  {a.actorName} · {a.event.replace(/_/g, " ")} ·{" "}
-                  {new Date(a.createdAt).toLocaleString()}
+              <li key={a.id}>
+                <p className="flex flex-wrap gap-x-3 text-xs text-zinc-500">
+                  <span>{a.actorName}</span>
+                  <span>{a.event.replace(/_/g, " ")}</span>
+                  <span>{new Date(a.createdAt).toLocaleString()}</span>
                 </p>
                 {a.note && (
                   <p className="mt-1 whitespace-pre-wrap text-sm">{a.note}</p>
@@ -1747,7 +1710,10 @@ function RequestDetail({
               run({ action: "comment", note })
             }}
           >
-            <Field label="Add a comment">
+            <Field
+              label="Add a comment"
+              hint={r.status === "director_review" ? REVIEW_SLACK_HINT : undefined}
+            >
               <textarea
                 className={input}
                 value={note}
@@ -1797,14 +1763,43 @@ function PersonSelect({
     </Field>
   )
 }
+function InstagramMatch({
+  match: { post, by },
+  onUse
+}: {
+  match: PostMatch
+  onUse?: () => void
+}) {
+  const day = new Date(`${post.date}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC"
+  })
+  return (
+    <div role="group" aria-label="Instagram post" className="text-sm">
+      <p className="font-medium text-zinc-900">
+        {by === "title"
+          ? `Instagram post found, ${day}`
+          : `Possible Instagram post, ${day}. The date matches but the wording doesn't.`}
+      </p>
+      <p className="mt-1 line-clamp-2 text-zinc-600">{post.caption}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-4">
+        <a href={post.url} target="_blank" rel="noreferrer" className="text-ipn underline">View post</a>
+        {onUse && <button type="button" onClick={onUse} className="text-ipn underline">Use this link and date</button>}
+      </div>
+    </div>
+  )
+}
 function Production({
   record: r,
   people,
+  match,
   busy,
   save
 }: {
   record: WorkflowRequest
   people: Person[]
+  match: PostMatch | null
   busy: boolean
   save: Save
 }) {
@@ -1816,15 +1811,46 @@ function Production({
     scheduledDate: publication?.scheduledDate || "",
     assetUrl: publication?.assetUrl || "",
     publishedUrl: publication?.publishedUrl || "",
+    linkedinUrl: publication?.linkedinUrl || "",
     postedDate: publication?.postedDate || ""
   })
   const locked = r.status === "posted"
   const assetOnly = Boolean(r.media!.assetOnly)
   const legacyMultiple = r.media!.deliverables.length > 1
+  // A LinkedIn-only request needs just the one Published link.
+  const { platforms } = r.media!
+  const asksLinkedin =
+    Boolean(publication?.linkedinUrl) ||
+    platforms.includes("Media to advise") ||
+    (platforms.includes("LinkedIn") && platforms.length > 1)
   const [problem, setProblem] = useState<{
     message: string
     fields: PublicationField[]
   } | null>(null)
+  // Choosing Published fills in what we already know; moving away clears it.
+  const [filled, setFilled] = useState<Partial<typeof details>>({})
+  const changeStatus = (next: typeof status) => {
+    setStatus(next)
+    if (assetOnly || legacyMultiple) return
+    if (next === "posted") {
+      const today = new Date().toLocaleDateString("en-CA")
+      const post = match?.by === "title" ? match.post : null
+      const scheduled = details.scheduledDate
+      const known: Partial<typeof details> = {}
+      if (!details.publishedUrl && post) known.publishedUrl = post.url
+      if (!details.postedDate)
+        known.postedDate =
+          post?.date || (scheduled && scheduled <= today ? scheduled : today)
+      setFilled(known)
+      update(known)
+    } else {
+      const undo: Partial<typeof details> = {}
+      for (const key of ["publishedUrl", "postedDate"] as const)
+        if (filled[key] && details[key] === filled[key]) undo[key] = ""
+      setFilled({})
+      update(undo)
+    }
+  }
   const update = (patch: Partial<typeof details>) => {
     setDetails({ ...details, ...patch })
     if (problem)
@@ -1840,11 +1866,8 @@ function Production({
   const name = (id?: string) =>
     people.find((person) => person.id === id)?.name || "Unassigned"
   return (
-    <section aria-label="Production and publication" className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+    <section aria-label="Production and publication" >
       <h3 className="text-base font-bold">Production and publication</h3>
-      <p className="mt-1 text-xs leading-5 text-zinc-500">
-        Assign the Media owner, review the request, then add assets and publication details as work progresses. Save all changes together below.
-      </p>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -1854,8 +1877,7 @@ function Production({
             : missingPublicationFields(r.status, status, assetOnly, details) ||
               (!owner &&
               !assetOnly &&
-              (status === "posted" ||
-                (details.publishedUrl.trim() && details.postedDate))
+              (status === "posted" || details.postedDate)
                 ? {
                     message: "Select a media owner before recording publication.",
                     fields: []
@@ -1885,46 +1907,44 @@ function Production({
         }}
       >
         <fieldset disabled={busy || locked} className="mt-4 flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
             <PersonSelect label="Media owner" people={people} value={owner} onChange={setOwner} />
-          </div>
-          <MediaSection title="Review and status">
             {(r.media!.acceptedAt || r.media!.reviewedAt) && (
-              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
                 {r.media!.acceptedAt && (
                   <div>
                     <dt className="font-semibold text-zinc-600">Accepted by</dt>
-                    <dd className="mt-1">{name(r.media!.acceptedBy)} · {r.media!.acceptedAt.slice(0, 10)}</dd>
+                    <dd className="mt-1">{name(r.media!.acceptedBy)}, {displayDate(r.media!.acceptedAt.slice(0, 10))}</dd>
                   </div>
                 )}
                 {r.media!.reviewedAt && (
                   <div>
-                    <dt className="font-semibold text-zinc-600">Final review</dt>
-                    <dd className="mt-1">{name(r.media!.reviewedBy)} · {r.media!.reviewedAt.slice(0, 10)}</dd>
+                    <dt className="font-semibold text-zinc-600">Approved by</dt>
+                    <dd className="mt-1">{name(r.media!.reviewedBy)}, {displayDate(r.media!.reviewedAt.slice(0, 10))}</dd>
                   </div>
                 )}
               </dl>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Move request to" hint={assetOnly ? "Choose the stage that reflects the work. Delivered means the asset is ready for partners; IPN does not post it." : "Choose the stage that reflects the work. Approved: Ready to Publish confirms final review of the asset."}>
-                <select className={input} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+              <Field label="Move request to">
+                <select className={input} value={status} onChange={(e) => changeStatus(e.target.value as typeof status)}>
                   {mediaStages(assetOnly).map((stage) => (
                     <option key={stage} value={stage}>{STATUS_LABELS[stage]}</option>
                   ))}
                 </select>
               </Field>
               {!locked && (
-                <Field label="Review notes / missing information">
+                <Field
+                  label={status === "needs_information" ? "What information is missing?" : "Review notes"}
+                  hint={r.status === "director_review" && status !== "needs_information" ? REVIEW_SLACK_HINT : undefined}
+                >
                   <textarea className={input} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} rows={3} maxLength={8000} required={status === "needs_information" && status !== r.status} />
                 </Field>
               )}
-            </div>
             {legacyMultiple ? (
               <div className="space-y-3 text-sm">
                 <p>This older request contains several outputs. Their saved records are retained below; use separate requests for future work.</p>
                 {r.media!.deliverables.map((item) => (
-                  <div key={item.id} className="rounded-lg border bg-white p-3">
-                    <p className="font-medium">{item.name} · {item.platform}</p>
+                  <div key={item.id}>
+                    <p className="font-medium">{item.name} ({item.platform})</p>
                     <p className="text-xs text-zinc-500">{item.status.replace(/_/g, " ")}</p>
                     {item.assetUrl && <a href={item.assetUrl} target="_blank" rel="noreferrer" className="mr-3 text-ipn underline">Final asset</a>}
                     {item.publishedUrl && <a href={item.publishedUrl} target="_blank" rel="noreferrer" className="text-ipn underline">Published content</a>}
@@ -1934,25 +1954,37 @@ function Production({
               </div>
             ) : (
               <>
-                <div className="grid gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-2">
-                  <Field label="Final asset link (Drive / Canva)" hint="Link to the finished content or a folder containing its assets. Required before Approved: Ready to Publish.">
+                  <Field label="Final asset link">
                     <input type="url" data-field="assetUrl" aria-invalid={invalid("assetUrl")} className={fieldClass("assetUrl")} value={details.assetUrl} onChange={(e) => update({ assetUrl: e.target.value })} />
                   </Field>
-                  <Field label={assetOnly ? "Planned delivery date" : "Scheduled posting date"} hint={assetOnly ? "When the Media team plans to have the asset ready." : "The planned posting date, shown in the media calendar. Leave blank until scheduled."}>
+                  <Field label={assetOnly ? "Planned delivery date" : "Scheduled posting date"}>
                     <input type="date" className={input} value={details.scheduledDate} onChange={(e) => update({ scheduledDate: e.target.value })} />
                   </Field>
-                </div>
-                {!assetOnly && <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Published link" hint="Add the live post, video or sent campaign link after publication.">
-                    <input type="url" data-field="publishedUrl" aria-invalid={invalid("publishedUrl")} className={fieldClass("publishedUrl")} value={details.publishedUrl} onChange={(e) => update({ publishedUrl: e.target.value })} />
+                {!assetOnly && <>
+                  <Field label="Published link (optional)">
+                    <input type="url" className={input} value={details.publishedUrl} onChange={(e) => update({ publishedUrl: e.target.value })} />
                   </Field>
-                  <Field label="Actual posting date" hint="Add with the published link after posting. Saving both marks the request Published.">
+                  {asksLinkedin && (
+                    <Field label="LinkedIn post link (optional)">
+                      <input type="url" className={input} value={details.linkedinUrl} onChange={(e) => update({ linkedinUrl: e.target.value })} />
+                    </Field>
+                  )}
+                  <Field label="Actual posting date">
                     <input type="date" data-field="postedDate" aria-invalid={invalid("postedDate")} className={fieldClass("postedDate")} value={details.postedDate} onChange={(e) => update({ postedDate: e.target.value })} />
                   </Field>
-                </div>}
+                </>}
+                {match && (!details.publishedUrl || details.publishedUrl === match.post.url) && (
+                  <InstagramMatch
+                    match={match}
+                    onUse={
+                      locked || details.publishedUrl
+                        ? undefined
+                        : () => update({ publishedUrl: match.post.url, postedDate: match.post.date })
+                    }
+                  />
+                )}
               </>
             )}
-          </MediaSection>
           {problem && (
             <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
               {problem.message}

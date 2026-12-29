@@ -6,15 +6,17 @@ import {
 } from "@/lib/leadership-workflows/domain"
 
 export const MEDIA_COLUMNS = [
-  { key: "title", label: "Idea Name" },
-  { key: "type", label: "Request Type" },
+  { key: "title", label: "Idea" },
+  { key: "type", label: "Type" },
   { key: "submitter", label: "Submitter" },
-  { key: "submitted", label: "Submitted date" },
+  { key: "submitted", label: "Submitted" },
   { key: "status", label: "Status" },
-  { key: "owner", label: "Media Owner" },
-  { key: "deadline", label: "Post or needed by" }
+  { key: "owner", label: "Media owner" },
+  { key: "deadline", label: "Post by" }
 ] as const
 export type MediaSortKey = (typeof MEDIA_COLUMNS)[number]["key"]
+// Narrow screens keep the idea, status and date; the rest is in the request.
+const DETAIL_COLUMNS = new Set<MediaSortKey>(["type", "submitter", "submitted", "owner"])
 export type SortDirection = "asc" | "desc"
 const TYPES = {
   event: "Event",
@@ -104,12 +106,12 @@ export default function MediaList({
         tabIndex={0}
         className="overflow-x-auto rounded-xl border border-zinc-200 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-ipn"
       >
-        <table className="w-full min-w-[980px] text-left text-sm">
+        <table className="w-full text-left text-sm">
           <caption className="sr-only">
             Media requests. Select an idea to open its details. Column headers
             change the sort order.
           </caption>
-          <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          <thead className="border-b border-zinc-200 text-xs font-semibold text-zinc-500">
             <tr>
               {MEDIA_COLUMNS.map((column) => (
                 <th
@@ -122,7 +124,7 @@ export default function MediaList({
                         : "descending"
                       : "none"
                   }
-                  className="px-4 py-3"
+                  className={`px-4 py-3 ${DETAIL_COLUMNS.has(column.key) ? "hidden lg:table-cell" : ""}`}
                 >
                   <button
                     onClick={() => sort(column.key)}
@@ -151,7 +153,7 @@ export default function MediaList({
               >
                 <th
                   scope="row"
-                  className="min-w-48 max-w-72 px-4 py-4 font-medium"
+                  className="max-w-72 px-4 py-4 font-medium"
                 >
                   <button
                     aria-label={`Open media request: ${r.title}`}
@@ -170,7 +172,7 @@ export default function MediaList({
                   )}
                   {r.media!.assetOnly && (
                     <span className="mt-1 block text-xs font-medium text-zinc-500">
-                      Asset only, not posted by IPN
+                      Asset only
                     </span>
                   )}
                   {r.media!.placeholder && (
@@ -179,11 +181,11 @@ export default function MediaList({
                     </span>
                   )}
                 </th>
-                <td className="px-4 py-4 text-zinc-600">
+                <td className="hidden px-4 py-4 text-zinc-600 lg:table-cell">
                   {mediaListValue(r, "type", people)}
                 </td>
-                <td className="px-4 py-4 text-zinc-600">{r.requesterName}</td>
-                <td className="whitespace-nowrap px-4 py-4 text-zinc-600">
+                <td className="hidden px-4 py-4 text-zinc-600 lg:table-cell">{r.requesterName}</td>
+                <td className="hidden whitespace-nowrap px-4 py-4 text-zinc-600 lg:table-cell">
                   <time dateTime={r.submittedAt}>
                     {new Date(r.submittedAt).toLocaleDateString("en-US", {
                       month: "short",
@@ -192,14 +194,10 @@ export default function MediaList({
                     })}
                   </time>
                 </td>
-                <td className="whitespace-nowrap px-4 py-4">
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${r.status === "posted" || r.status === "delivered" ? "bg-emerald-50 text-emerald-800" : r.status === "cancelled" ? "bg-zinc-100 text-zinc-600" : "bg-ipn-light text-ipn"}`}
-                  >
-                    {STATUS_LABELS[r.status]}
-                  </span>
+                <td className="px-4 py-4 text-zinc-900">
+                  {STATUS_LABELS[r.status]}
                 </td>
-                <td className="px-4 py-4 text-zinc-600">
+                <td className="hidden px-4 py-4 text-zinc-600 lg:table-cell">
                   {mediaListValue(r, "owner", people)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-4 font-medium">
@@ -223,11 +221,6 @@ export default function MediaList({
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-zinc-500">
-        Select a row to open its request. Post or needed by is the requested
-        posting deadline, or the day an asset-only request should be ready.
-        Scroll sideways on smaller screens to see all columns.
-      </p>
     </div>
   )
 }

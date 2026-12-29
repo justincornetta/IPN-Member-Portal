@@ -1,3 +1,5 @@
+import type { InstagramPost } from "./post-match"
+
 export type Kind = "media" | "expense"
 export const MEDIA_STATUSES = [
   "submitted",
@@ -53,6 +55,40 @@ export type Person = {
   team: string | null
 }
 export type AssetLink = { label: string; url: string }
+// Optional questions that save the Media team a round of follow-up.
+export const MEDIA_QUESTIONS = [
+  { key: "reference", label: "Past posts or designs to use", placeholder: "Paste a link to each one, and say whether to reuse the content or only match the look" },
+  { key: "featured", label: "Who will be shown or named?", placeholder: "List each person and whether they've agreed to be in the post" },
+  { key: "partners", label: "Partners to tag or credit", placeholder: "List each partner's handle or website, and any wording or logo rules they gave you" }
+] as const
+// Example text shown inside empty boxes on the new and edit request forms.
+export const MEDIA_EXAMPLES = {
+  title: "Such as Mentorship launch post",
+  team: "IPN team asking, such as Community",
+  brief: "What do you want to share? Who is it for, and what should they do after seeing it?",
+  eventBrief: "What is the event about? Who is it for, and what should they do, such as register?",
+  caption: "Write the full post: an opening line, the main message, key details, and what people should do next, with any links",
+  partnerCaption: "Write the text partners can post with the asset",
+  usageNotes: "Say who can use it, where, and any rules, such as tagging IPN",
+  links: "Paste a link to each photo, logo or draft, one per line. Share the files with the Media team first.",
+  destinationUrl: "The link people should open",
+  linkPlacement: "Such as the caption or bio",
+  additionalDetails: "Anything else the Media team should know. This won't be published.",
+  event: {
+    name: "The title people will see",
+    kind: "Such as webinar or meetup",
+    time: "Such as Jan 20, 6 to 7 PM ET",
+    leader: "Names of the speakers or hosts",
+    howTo: "Sign-up link, Zoom link or address"
+  }
+} as const
+// Date and list boxes can't hold example text, so theirs sits below.
+export const mediaDateHint = (media: { assetOnly?: boolean }) =>
+  media.assetOnly
+    ? "The day the asset should be ready, not a posting date."
+    : "The last day it can go live, not the event date."
+export const EXISTING_EVENT_HINT =
+  "If it's already in the portal, choose it to fill in the details below."
 export const MEDIA_FORMATS = [
   "Media to advise",
   "Image",
@@ -122,6 +158,7 @@ export type Deliverable = {
   status: "planned" | "in_production" | "review" | "ready" | "posted"
   assetUrl: string
   publishedUrl: string
+  linkedinUrl?: string // Pasted by hand; the portal has no LinkedIn connection.
   postedDate: string
 }
 export type MediaBrief = {
@@ -142,6 +179,9 @@ export type MediaBrief = {
   caption: string
   usageNotes?: string // Asset-only: how partners may use the asset.
   additionalDetails?: string
+  reference?: string
+  featured?: string
+  partners?: string
   links: AssetLink[]
   destinationUrl?: string
   linkPlacement?: string
@@ -187,6 +227,10 @@ export type MediaSlackChange = {
   scheduledDate: string
   note: string
   publishedUrl: string
+  linkedinUrl?: string
+  assetUrl?: string // Set when a draft is ready for review.
+  reviewRequested?: boolean // Tag the submitter and media lead.
+  reviewNote?: string // Suggestions left in the portal during review.
   assetOnly?: boolean
   editedBy?: string
   edits?: MediaEdit[]
@@ -285,6 +329,7 @@ export type Bootstrap = {
   people: Person[]
   events: EventOption[]
   requests: WorkflowRequest[]
+  instagramPosts: InstagramPost[] // Recent posts, for filling in published links.
   drafts: WorkflowRequest[] // The signed-in user's own unsent media drafts.
   activity: Activity[]
   bankEntries: BankEntry[]
@@ -412,6 +457,15 @@ function parseEventFields(
     ? { eventDetails: eventFieldsText(fields), eventFields: fields }
     : { eventDetails: "" }
 }
+// Unanswered questions stay off the record, so older requests do not change.
+function parseQuestions(v: Record<string, unknown>) {
+  const answers: Partial<Record<(typeof MEDIA_QUESTIONS)[number]["key"], string>> = {}
+  for (const { key, label } of MEDIA_QUESTIONS) {
+    const answer = text(v[key], label, false, 2000)
+    if (answer) answers[key] = answer
+  }
+  return answers
+}
 export function parseMedia(value: unknown): MediaBrief {
   const v = object(value)
   const type = text(v.type, "Request type", true)
@@ -513,6 +567,7 @@ export function parseMedia(value: unknown): MediaBrief {
     caption,
     usageNotes: text(v.usageNotes, "Usage notes", false, 10000),
     additionalDetails: text(v.additionalDetails, "Additional details", false, 10000),
+    ...parseQuestions(v),
     links: links
       .map((l) => {
         const x = object(l)
@@ -650,6 +705,7 @@ export function parseMediaDraft(value: unknown): MediaBrief {
     caption: text(v.caption, "Post caption", false, 21004),
     usageNotes: text(v.usageNotes, "Usage notes", false, 10000),
     additionalDetails: text(v.additionalDetails, "Additional details", false, 10000),
+    ...parseQuestions(v),
     links: links.map((l) => {
       const x = object(l)
       return {
@@ -744,10 +800,9 @@ export function mediaStages(assetOnly?: boolean): Status[] {
     assetOnly ? stage !== "posted" : stage !== "delivered"
   )
 }
-export type PublicationField = "assetUrl" | "publishedUrl" | "postedDate"
+export type PublicationField = "assetUrl" | "postedDate"
 export const PUBLICATION_FIELD_LABELS: Record<PublicationField, string> = {
   assetUrl: "Final asset link",
-  publishedUrl: "Published link",
   postedDate: "Actual posting date"
 }
 function listLabels(labels: string[]) {
@@ -761,22 +816,22 @@ export function missingPublicationFields(
   current: Status,
   desired: Status,
   assetOnly: boolean | undefined,
-  details: Partial<Record<PublicationField, unknown>>
+  details: Partial<Record<PublicationField | "publishedUrl" | "linkedinUrl", unknown>>
 ): { fields: PublicationField[]; message: string } | null {
   const has = (key: PublicationField) =>
     typeof details[key] === "string" && Boolean((details[key] as string).trim())
+  const hasLink = [details.publishedUrl, details.linkedinUrl].some(
+    (link) => typeof link === "string" && link.trim()
+  )
   const needed = new Set<PublicationField>()
   if (desired === "ready_to_post" || desired === "delivered")
     needed.add("assetUrl")
-  // Any stage can move to Published once the live link and date are recorded.
-  if (
-    !assetOnly &&
-    (desired === "posted" || has("publishedUrl") || has("postedDate"))
-  ) {
-    needed.add("publishedUrl")
+  // Any stage can move to Published once the posting date is recorded.
+  // The link is optional: Instagram's is found from the analytics refresh.
+  if (!assetOnly && (desired === "posted" || hasLink)) {
     needed.add("postedDate")
   }
-  const fields = (["assetUrl", "publishedUrl", "postedDate"] as const).filter(
+  const fields = (["assetUrl", "postedDate"] as const).filter(
     (key) => needed.has(key) && !has(key)
   )
   if (fields.length) {
@@ -796,6 +851,12 @@ export function mediaNextStatuses(status: Status, assetOnly?: boolean): Status[]
   return status === "posted"
     ? []
     : mediaStages(assetOnly).filter((stage) => stage !== status)
+}
+function linkedinLink(value: unknown) {
+  const link = url(value, "LinkedIn post link")
+  if (link && !/(^|\.)linkedin\.com$/.test(new URL(link).hostname))
+    throw new WorkflowError("The LinkedIn post link must be a linkedin.com address.")
+  return link
 }
 export function applyChange(
   current: WorkflowRequest,
@@ -870,8 +931,7 @@ export function applyChange(
       if (
         !v.ownerId &&
         !m.assetOnly &&
-        (desiredStatus === "posted" ||
-          (publication.publishedUrl && publication.postedDate))
+        (desiredStatus === "posted" || publication.postedDate)
       )
         throw new WorkflowError("Select a media owner before recording publication.")
       // Validate the whole form in memory, then persist one revision and audit event.
@@ -919,6 +979,7 @@ export function applyChange(
       record.title = text(v.title, "Idea name", true, 180)
       record.media = {
         ...m,
+        ...Object.fromEntries(MEDIA_QUESTIONS.map(({ key }) => [key, undefined])),
         ...edited,
         productionOwnerId: m.productionOwnerId,
         publisherId: m.publisherId,
@@ -955,11 +1016,12 @@ export function applyChange(
           )
         const publishedUrl = url(publication.publishedUrl, "Published link")
         const postedDate = date(publication.postedDate, "Posted date", false)
-        if (Boolean(publishedUrl) !== Boolean(postedDate))
+        const linkedinUrl = linkedinLink(publication.linkedinUrl)
+        if ((publishedUrl || linkedinUrl) && !postedDate)
           throw new WorkflowError(
-            "Add both the published link and actual posting date."
+            "Add the actual posting date with the published link."
           )
-        publicationPosted = Boolean(publishedUrl && postedDate)
+        publicationPosted = Boolean(postedDate)
         if (publicationPosted && m.assetOnly)
           throw new WorkflowError(
             "IPN does not post asset-only requests. Mark them Delivered instead."
@@ -1003,6 +1065,7 @@ export function applyChange(
           text(d.assigneeId, "Deliverable owner", false, 36)
         )
         const ownerId = assigneeId || m.productionOwnerId
+        const linkedinUrl = linkedinLink(d.linkedinUrl)
         const result: Deliverable = {
           id: deliverableId,
           name: text(d.name, "Deliverable name", true, 150),
@@ -1012,8 +1075,9 @@ export function applyChange(
           publisherId: old?.status === "posted" ? old.publisherId : ownerId,
           scheduledDate: date(d.scheduledDate, "Scheduled date", false),
           status: status as Deliverable["status"],
-          assetUrl: url(d.assetUrl, "Final asset", true),
+          assetUrl: url(d.assetUrl, "Final asset link"),
           publishedUrl: url(d.publishedUrl, "Published link"),
+          ...(linkedinUrl ? { linkedinUrl } : {}),
           postedDate: date(d.postedDate, "Posted date", false)
         }
         if (
@@ -1027,13 +1091,8 @@ export function applyChange(
           throw new WorkflowError(
             "Add a final asset link before marking a deliverable ready."
           )
-        if (
-          status === "posted" &&
-          (!result.publishedUrl || !result.postedDate || !result.publisherId)
-        )
-          throw new WorkflowError(
-            "Record the publisher, posted date, and published link."
-          )
+        if (status === "posted" && (!result.postedDate || !result.publisherId))
+          throw new WorkflowError("Record the publisher and posted date.")
         return result
       })
       if (
@@ -1091,8 +1150,8 @@ export function applyChange(
       )
         throw new WorkflowError(
           status === "delivered"
-            ? "Add a final Drive or Canva link before marking the asset delivered."
-            : "Add a final Drive or Canva link before the request is ready to publish."
+            ? "Add a final asset link before marking the asset delivered."
+            : "Add a final asset link before the request is ready to publish."
         )
       if (
         status === "posted" &&

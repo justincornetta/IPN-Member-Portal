@@ -545,7 +545,22 @@ test("request publication keeps one record and records Published atomically from
           publishedUrl: "https://www.instagram.com/p/example/"
         }
       }),
-    /both/
+    /actual posting date/
+  )
+  const linkedinUrl = "https://www.linkedin.com/feed/update/urn:li:share:1/"
+  const withLinkedin = (url, postedDate = "") =>
+    change(r, "publication", member, {
+      ownerId: member.id,
+      publication: { ...publication, linkedinUrl: url, postedDate }
+    })
+  assert.equal(
+    withLinkedin(linkedinUrl, "2026-10-05").media.deliverables[0].linkedinUrl,
+    linkedinUrl
+  )
+  assert.throws(() => withLinkedin(linkedinUrl), /actual posting date/)
+  assert.throws(
+    () => withLinkedin("https://notlinkedin.com/post", "2026-10-05"),
+    /linkedin\.com address/
   )
   for (const status of [
     "accepted",
@@ -627,6 +642,12 @@ test("one media save validates owner, status and publication before advancing on
   assert.throws(() => change(r, "media_save", member, { ownerId: other.id, status: "cancelled", publication: complete }), /Clear the publication record/)
   assert.equal(change(reviewed, "media_save", member, { ownerId: other.id, status: "posted", publication: { ...publication, publishedUrl: complete.publishedUrl, postedDate: complete.postedDate } }).status, "posted")
   assert.throws(() => change(reviewed, "media_save", member, { ownerId: "", status: "posted", publication: complete }), /media owner before recording publication/)
+  // The link is optional: a posting date is enough, a link alone is not.
+  const dateOnly = change(r, "media_save", member, { ownerId: other.id, status: "posted", publication: { ...final, postedDate: "2026-10-20" } })
+  assert.equal(dateOnly.status, "posted")
+  assert.equal(dateOnly.media.deliverables[0].publishedUrl, "")
+  assert.throws(() => change(r, "media_save", member, { ownerId: other.id, status: "posted", publication: final }), /To move this to Published, add the Actual posting date\./)
+  assert.throws(() => change(r, "media_save", member, { ownerId: other.id, status: r.status, publication: { ...final, publishedUrl: complete.publishedUrl } }), /Actual posting date/)
   const pendingReview = change(r, "media_save", member, { ownerId: other.id, status: r.status, publication: { ...final, assetUrl: "https://www.canva.com/design/revised/edit" } })
   assert.equal(pendingReview.status, "director_review")
   assert.equal(pendingReview.media.reviewedBy, undefined)
@@ -802,8 +823,8 @@ test("media saves name the publication fields that are still missing", () => {
   const empty = { assetUrl: "", publishedUrl: "", postedDate: "" }
   const asset = "https://www.canva.com/design/example/edit"
   assert.deepEqual(missingPublicationFields("assigned", "posted", false, empty), {
-    fields: ["publishedUrl", "postedDate"],
-    message: "To move this to Published, add the Published link and Actual posting date."
+    fields: ["postedDate"],
+    message: "To move this to Published, add the Actual posting date."
   })
   assert.deepEqual(missingPublicationFields("assigned", "ready_to_post", false, empty), {
     fields: ["assetUrl"],
@@ -813,7 +834,7 @@ test("media saves name the publication fields that are still missing", () => {
     fields: ["postedDate"],
     message: "Add the Actual posting date to record publication."
   })
-  assert.equal(missingPublicationFields("assigned", "posted", false, { ...empty, publishedUrl: "https://example.com/p", postedDate: "2026-11-20" }), null)
+  assert.equal(missingPublicationFields("assigned", "posted", false, { ...empty, postedDate: "2026-11-20" }), null)
   assert.equal(missingPublicationFields("assigned", "director_review", false, empty), null)
   assert.deepEqual(missingPublicationFields("assigned", "delivered", true, empty).fields, ["assetUrl"])
 })
