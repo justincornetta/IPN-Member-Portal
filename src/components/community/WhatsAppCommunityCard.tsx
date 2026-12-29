@@ -30,7 +30,7 @@ export default function WhatsAppCommunityCard({
   onJoin,
 }: WhatsAppCommunityCardProps) {
   return (
-    <div className={`rounded-xl border border-zinc-200 bg-white ${compact ? "p-4" : "p-5"} shadow-sm ${className}`}>
+    <div className={`rounded-xl border border-zinc-200 bg-white ${compact ? "p-4" : "p-5"} ${className}`}>
       <div className="flex items-start gap-3">
         <span className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-ipn-light text-ipn">
           <WhatsAppIcon />

@@ -19,6 +19,7 @@ const dependencies = {
   "@/components/events/EventArtwork": ({ src }) => React.createElement("img", { src, alt: "" }),
   "@/components/events/AddToCalendarButton": ({ className }) => React.createElement("button", { className, type: "button" }, "Add to Calendar"),
   "@/components/events/EventDateTime": () => React.createElement("span", null, "Example event date"),
+  "@/components/events/EventFact": ({ label, children }) => React.createElement("div", null, React.createElement("dt", null, label), React.createElement("dd", null, children)),
   "@/components/events/EventDateTile": () => React.createElement("span", null, "Example date tile"),
   "@/components/ui/Dialog": ({ open, children }) => open ? React.createElement("div", { role: "dialog" }, children) : null,
   "@/components/events/ExternalRegistrationAction": ({ url, className }) => React.createElement("a", { href: url, className }, "Register on Eventbrite"),
@@ -107,7 +108,7 @@ test("the event page variant leads with the title, facts and one RSVP panel besi
   assert.match(html, /aria-label="Your RSVP"/)
   assert.equal(html.match(/>RSVP<\/button>/g)?.length, 1)
   assert.ok(html.indexOf("Your RSVP") < html.indexOf("About this event"))
-  assert.match(html, /<dt[^>]*>When<\/dt>/)
+  assert.equal(html.match(/Example event date/g)?.length, 1)
 })
 test("the Home spotlight keeps one-tap RSVP on the card", () => {
   const html = render({ is_registered: false }, "featured")

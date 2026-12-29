@@ -61,7 +61,7 @@ function UpNextRow({ activity }: { activity: DashboardActivity }) {
         data-analytics-event="curated_click"
         data-analytics-id={`home-up-next-${activity.key}`}
         data-analytics-label="Home up next event"
-        className="group flex h-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-ipn/30 hover:shadow-sm"
+        className="group flex h-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-ipn/30"
       >
         <EventDateTile startsAt={details.startsAt} timezone={details.timezone} size="sm" />
         <span className="min-w-0 flex-1">

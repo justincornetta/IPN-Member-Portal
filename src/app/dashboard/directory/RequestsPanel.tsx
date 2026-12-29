@@ -34,7 +34,7 @@ function OutgoingCard({
   const initials = getInitials(addressee.first_name, addressee.last_name)
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-center">
       <AvatarCircle avatarUrl={addressee.avatar_url} initials={initials} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-zinc-900">{memberName(addressee)}</p>
@@ -85,7 +85,7 @@ function ConnectionCard({
   const initials = getInitials(other.first_name, other.last_name)
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-center">
       <AvatarCircle avatarUrl={other.avatar_url} initials={initials} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-zinc-900">{memberName(other)}</p>
@@ -128,7 +128,7 @@ function RequestCard({
   const initials = getInitials(requester.first_name, requester.last_name)
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-center">
       <AvatarCircle avatarUrl={requester.avatar_url} initials={initials} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-zinc-900">{memberName(requester)}</p>
@@ -240,7 +240,7 @@ export default function RequestsPanel({ userId, accepted: initialAccepted, incom
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         {hasRequests && (
-          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Connections</p>
+          <p className="text-base font-semibold text-zinc-900">Connections</p>
         )}
         {accepted.length === 0 ? (
           <p className="text-sm text-zinc-400">
@@ -257,7 +257,7 @@ export default function RequestsPanel({ userId, accepted: initialAccepted, incom
         <div className="flex flex-col gap-6">
           {incoming.length > 0 && (
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Requests received</p>
+              <p className="text-base font-semibold text-zinc-900">Requests received</p>
               {incoming.map((row) => (
                 <RequestCard
                   key={row.id}
@@ -271,7 +271,7 @@ export default function RequestsPanel({ userId, accepted: initialAccepted, incom
           )}
           {outgoing.length > 0 && (
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Requests sent</p>
+              <p className="text-base font-semibold text-zinc-900">Requests sent</p>
               {outgoing.map((row) => (
                 <OutgoingCard
                   key={row.id}

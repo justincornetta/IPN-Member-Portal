@@ -37,14 +37,14 @@ export default async function EventsPage({
             href={showingRecordings ? "/dashboard/events" : "/dashboard/events?tab=recordings"}
             className="btn btn-secondary btn-sm shrink-0"
           >
-            {showingRecordings ? "Upcoming events" : "Browse past recordings"}
+            {showingRecordings ? "Upcoming events" : "Recordings"}
             <span aria-hidden="true">→</span>
           </Link>
         </div>
         <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-600">
           {showingRecordings
-            ? "Watch past IPN Labs and PsychedelX sessions from the member portal."
-            : "Browse, RSVP to, and join upcoming IPN Labs and community events, or explore past events."}
+            ? "Watch past IPN Labs and PsychedelX sessions."
+            : "Upcoming IPN Labs, community events and conference meetups."}
         </p>
       </div>
 

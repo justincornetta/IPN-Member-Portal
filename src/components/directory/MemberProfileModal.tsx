@@ -281,13 +281,13 @@ export default function MemberProfileModal({
         <div className="flex flex-col gap-5 px-6 py-5">
           {member.field && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Field</p>
+              <p className="text-sm font-semibold text-zinc-900">Field</p>
               <p className="mt-1 text-sm text-zinc-700">{member.field}</p>
             </div>
           )}
           {member.education && member.education.length > 0 && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Education</p>
+              <p className="text-sm font-semibold text-zinc-900">Education</p>
               <div className="mt-2 flex flex-col gap-3">
                 {member.education.map((entry) => (
                   <div key={entry.id}>
@@ -303,7 +303,7 @@ export default function MemberProfileModal({
                             ? "Completed / alumni"
                             : null,
                         entry.graduation_year ? `Class of ${entry.graduation_year}` : null,
-                      ].filter(Boolean).join(" · ")}
+                      ].filter(Boolean).join(", ")}
                     </p>
                   </div>
                 ))}
@@ -312,19 +312,19 @@ export default function MemberProfileModal({
           )}
           {member.bio && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">About</p>
+              <p className="text-sm font-semibold text-zinc-900">About</p>
               <p className="mt-1 text-sm leading-6 text-zinc-700">{member.bio}</p>
             </div>
           )}
           {member.interest_tags && member.interest_tags.length > 0 && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Interests</p>
-              <p className="mt-1 text-sm text-zinc-700">{member.interest_tags.join(" · ")}</p>
+              <p className="text-sm font-semibold text-zinc-900">Interests</p>
+              <p className="mt-1 text-sm text-zinc-700">{member.interest_tags.join(", ")}</p>
             </div>
           )}
           {isConnected && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Contact</p>
+              <p className="text-sm font-semibold text-zinc-900">Contact</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {contact?.email && (
                   <a

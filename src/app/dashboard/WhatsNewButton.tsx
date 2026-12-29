@@ -6,9 +6,9 @@ import {
   BookOpenIcon,
   CalendarDaysIcon,
   ChevronRightIcon,
-  SparklesIcon,
   TicketIcon,
   UserGroupIcon,
+  WindowIcon,
 } from "@heroicons/react/24/outline"
 import Dialog from "@/components/ui/Dialog"
 import type { WhatsNewDigest, WhatsNewSectionKey } from "@/lib/whats-new/digest"
@@ -18,7 +18,7 @@ const ICONS: Record<WhatsNewSectionKey, ComponentType<SVGProps<SVGSVGElement>>> 
   conferences: TicketIcon,
   resources: BookOpenIcon,
   community: UserGroupIcon,
-  portal: SparklesIcon,
+  portal: WindowIcon,
 }
 
 const sinceLabel = (since: string) =>

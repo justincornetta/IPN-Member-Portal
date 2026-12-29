@@ -31,7 +31,7 @@ export default async function ProfilePage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-zinc-900 sm:text-4xl">Your profile</h1>
         <p className="mt-2 max-w-xl text-base leading-7 text-zinc-600">
-          A complete profile helps members with your interests find you, and helps IPN suggest the right events and people.
+          Members with your interests can find you by what you add here.
         </p>
       </div>
       <ProfileForm

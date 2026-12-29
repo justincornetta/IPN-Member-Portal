@@ -37,7 +37,7 @@ export default function PastConferenceCard({
   const dateRange = formatPastDateRange(conference.starts_at, conference.ends_at)
 
   return (
-    <article className={`flex h-full min-w-0 flex-col rounded-lg border border-zinc-200 bg-white p-3 shadow-sm ${compact ? "" : "sm:p-4"}`}>
+    <article className={`flex h-full min-w-0 flex-col rounded-lg border border-zinc-200 bg-white p-3 ${compact ? "" : "sm:p-4"}`}>
       <ConferenceCover
         imageUrl={conference.cover_image_url}
         category={conference.category}

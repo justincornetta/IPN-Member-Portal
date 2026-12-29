@@ -52,7 +52,7 @@ test("welcome onboarding centers its primary continue action", async () => {
   )
   assert.match(
     welcomePage,
-    /Find events, useful resources, and the people shaping the future of psychedelic medicine\./,
+    /What you can do in the portal/,
   )
 })
 
@@ -316,8 +316,8 @@ test("events hub and event detail use the standardized full event layout", async
   assert.match(agenda, /CommunityEventDetail/)
   assert.match(eventDetailPage, /<EventCard event=\{clientEvent\} variant="detail">/)
   assert.doesNotMatch(eventDetailPage, /WhatsAppHandoffAction/)
-  assert.match(eventsPage, /Browse past recordings/)
-  assert.match(eventsPage, /Browse, RSVP to, and join upcoming IPN Labs and community events, or explore past events\./)
+  assert.match(eventsPage, /tab=recordings/)
+  assert.match(eventsPage, /Upcoming IPN Labs, community events and conference meetups\./)
   assert.match(eventCard, /<EventArtwork src=\{event\.thumbnail_url\}/)
   assert.ok(eventCard.indexOf("Speakers:") < eventCard.indexOf("Location:"))
   assert.ok(eventCard.lastIndexOf("You’re registered") < eventCard.indexOf("Cancel RSVP", eventCard.indexOf("!registered")))

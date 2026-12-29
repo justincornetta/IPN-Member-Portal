@@ -11,7 +11,6 @@ const BLOG_IDEA_FORM_URL =
 type ResourceTab = {
   id: ResourceType
   label: string
-  countLabel: string
 }
 
 type Props = {
@@ -150,8 +149,8 @@ function ResourceMeta({ resource }: { resource: ResourceRecord }) {
   if (!metadata.length) return null
 
   return (
-    <p className="mt-2 line-clamp-1 text-xs text-zinc-400">
-      {metadata.join(" · ")}
+    <p className="mt-2 flex flex-wrap gap-x-4 text-xs text-zinc-500">
+      {metadata.map((item) => <span key={item}>{item}</span>)}
     </p>
   )
 }
@@ -165,32 +164,26 @@ function ResourceCard({ resource }: { resource: ResourceRecord }) {
 
   const body = (
     <article
-      className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition sm:p-4 ${
+      className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition sm:p-4 ${
         isBlog
-          ? "border-zinc-200 hover:-translate-y-0.5 hover:border-ipn/30 hover:shadow-md"
-          : isBenefit
-            ? "border-ipn/20 ring-1 ring-ipn/10"
-            : "border-zinc-200"
+          ? "border-zinc-200 hover:border-ipn/30"
+          : "border-zinc-200"
       }`}
     >
       <ResourceMedia resource={resource} />
 
       <div className="flex flex-1 flex-col p-3 sm:mt-4 sm:p-0">
-        <span
-          className={`hidden w-fit rounded-md px-2 py-1 text-[11px] font-medium sm:inline-block ${
-            isBenefit ? "bg-ipn-light text-ipn" : "bg-zinc-100 text-zinc-500"
-          }`}
-        >
-          {resource.category}
-        </span>
+        <p className="hidden text-sm font-semibold text-ipn sm:block">{resource.category}</p>
 
-        <h3 className="text-base font-semibold leading-snug text-zinc-900 sm:mt-3">
+        <h3 className="text-base font-semibold leading-snug text-zinc-900 sm:mt-1">
           {resource.title}
         </h3>
 
-        <div className="hidden sm:block">
-          <ResourceMeta resource={resource} />
-        </div>
+        {!isBenefit && (
+          <div className="hidden sm:block">
+            <ResourceMeta resource={resource} />
+          </div>
+        )}
 
         {resource.description && (
           <p className={`mt-1.5 ${descriptionClamp} text-sm leading-5 text-zinc-500 sm:mt-2 sm:leading-6`}>
@@ -199,14 +192,9 @@ function ResourceCard({ resource }: { resource: ResourceRecord }) {
         )}
 
         {resource.benefit_note && (
-          <div className="mt-4 hidden rounded-lg border border-ipn/20 bg-ipn/5 px-3 py-2 sm:block">
-            <p className="text-xs font-medium uppercase tracking-wide text-ipn">
-              Benefit
-            </p>
-            <p className="mt-1 text-sm leading-6 text-zinc-700">
-              {resource.benefit_note}
-            </p>
-          </div>
+          <p className="mt-3 hidden text-sm font-semibold leading-6 text-zinc-900 sm:block">
+            {resource.benefit_note}
+          </p>
         )}
 
         <div className="mt-auto pt-3 sm:pt-5">
@@ -293,33 +281,14 @@ function ResourceCard({ resource }: { resource: ResourceRecord }) {
 
 function BlogIdeaCard({ compact = false }: { compact?: boolean }) {
   return (
-    <article className={`flex h-full flex-col rounded-lg border border-dashed border-ipn/30 bg-ipn/5 ${compact ? "p-3" : "min-h-[28rem] p-5"}`}>
-      <p className="text-sm font-medium text-ipn">Have an article idea?</p>
-      <h3 className="mt-1 text-base font-semibold text-zinc-900">
-        Submit a blog pitch
+    <article className={`flex h-full flex-col rounded-2xl bg-ipn-light ${compact ? "p-4" : "p-5"}`}>
+      <h3 className="text-base font-semibold text-zinc-900">
+        Write for the IPN Blog
       </h3>
       <p className={`mt-2 flex-1 text-sm text-zinc-600 ${compact ? "line-clamp-2 leading-5" : "leading-6"}`}>
-        Publish thoughtful, well-researched writing on psychedelic academia,
-        policy, news, integration, harm reduction, and interdisciplinary
-        student perspectives. Submissions are reviewed on a rolling basis by
-        IPN Blog editors before publication.
+        Pitch a research summary, opinion piece, policy essay, integration
+        guide or harm reduction article. IPN Blog editors review every pitch.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {[
-          "Research summary",
-          "Opinion",
-          "Policy essay",
-          "Integration guide",
-          "Harm reduction",
-        ].map((label) => (
-          <span
-            key={label}
-            className="rounded-md bg-white px-2 py-1 text-xs font-medium text-zinc-500"
-          >
-            {label}
-          </span>
-        ))}
-      </div>
       <a
         href={BLOG_IDEA_FORM_URL}
         target="_blank"
@@ -329,7 +298,7 @@ function BlogIdeaCard({ compact = false }: { compact?: boolean }) {
         data-analytics-label="Submit blog pitch"
         className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-ipn"
       >
-        Open intake form
+        Submit a pitch
         <ExternalLinkIcon />
       </a>
     </article>
@@ -338,7 +307,7 @@ function BlogIdeaCard({ compact = false }: { compact?: boolean }) {
 
 function EmptyTab({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center shadow-sm">
+    <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center">
       <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">{body}</p>
     </div>
@@ -363,22 +332,18 @@ export default function ResourcesHub({ resources }: Props) {
     {
       id: "affiliate_benefit",
       label: "Member Benefits",
-      countLabel: `${benefits.length} ${benefits.length === 1 ? "benefit" : "benefits"}`,
     },
     {
       id: "blog_post",
       label: "IPN Blog",
-      countLabel: `${blogs.length} articles`,
     },
     {
       id: "newsletter",
       label: "Newsletters",
-      countLabel: `${newsletters.length} ${newsletters.length === 1 ? "issue" : "issues"}`,
     },
     {
       id: "partner",
       label: "Partners",
-      countLabel: `${partners.length} organizations`,
     },
   ]
 
@@ -417,7 +382,7 @@ export default function ResourcesHub({ resources }: Props) {
       <div
         role="group"
         aria-label="Resource type"
-        className="grid grid-cols-4 gap-1 rounded-xl border border-zinc-200 bg-white p-1 shadow-sm"
+        className="grid grid-cols-4 gap-1 rounded-xl border border-zinc-200 bg-white p-1"
       >
         {tabs.map((tab) => (
           <button
@@ -425,9 +390,9 @@ export default function ResourcesHub({ resources }: Props) {
             type="button"
             aria-pressed={activeTab === tab.id}
             onClick={() => setResourceTab(tab.id)}
-            className={`flex min-h-11 flex-col items-center justify-center rounded-lg px-1.5 py-2 text-xs font-semibold transition min-[380px]:text-sm sm:min-h-14 ${
+            className={`flex min-h-11 flex-col items-center justify-center rounded-lg px-1.5 py-2 text-xs font-semibold transition min-[380px]:text-sm ${
               activeTab === tab.id
-                ? "bg-ipn text-white shadow-sm"
+                ? "bg-ipn-soft text-ipn-dark"
                 : "text-zinc-600 hover:bg-ipn-light hover:text-ipn"
             }`}
           >
@@ -435,28 +400,13 @@ export default function ResourcesHub({ resources }: Props) {
               {tab.id === "affiliate_benefit" ? "Benefits" : tab.id === "blog_post" ? "Blog" : tab.id === "newsletter" ? "News" : "Partners"}
             </span>
             <span className="hidden sm:inline">{tab.label}</span>
-            <span
-              className={`hidden text-xs font-normal sm:block ${
-                activeTab === tab.id ? "text-white/75" : "text-zinc-500"
-              }`}
-            >
-              {tab.countLabel}
-            </span>
           </button>
         ))}
       </div>
 
       {activeTab === "affiliate_benefit" && (
         <section className="flex flex-col gap-4">
-          <div className="hidden sm:block">
-            <p className="eyebrow">Member benefits</p>
-            <h2 className="mt-1 text-xl font-semibold text-zinc-900">
-              IPN Exclusive Member Benefits
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-              Discounts and offers exclusively available to IPN members.
-            </p>
-          </div>
+          <h2 className="sr-only">Member benefits</h2>
           {benefits.length ? (
             <div className="flex flex-col gap-3 sm:block">
               <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -477,7 +427,7 @@ export default function ResourcesHub({ resources }: Props) {
           ) : (
             <EmptyTab
               title="No member benefits published yet"
-              body="Approved benefits will appear here once the leadership team adds them in Supabase."
+              body="Discounts and offers for IPN members will be listed here."
             />
           )}
         </section>
@@ -485,16 +435,8 @@ export default function ResourcesHub({ resources }: Props) {
 
       {activeTab === "blog_post" && (
         <section className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_20rem] lg:items-end">
-            <div className="hidden sm:block">
-              <p className="eyebrow">Writing</p>
-              <h2 className="mt-1 text-xl font-semibold text-zinc-900">
-                IPN Blog
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-                Essays, interviews, and program writing from the IPN community.
-              </p>
-            </div>
+          <div className="grid gap-3 sm:gap-4 sm:max-w-sm">
+            <h2 className="sr-only">IPN Blog</h2>
             <label className="relative block">
               <span className="sr-only">Search blog posts by title</span>
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
@@ -535,7 +477,7 @@ export default function ResourcesHub({ resources }: Props) {
           ) : (
             <EmptyTab
               title="No blog posts published yet"
-              body="Published IPN Blog articles will appear here once they are added in Supabase."
+              body="Essays, interviews and research summaries from IPN members will be listed here."
             />
           )}
 
@@ -549,15 +491,7 @@ export default function ResourcesHub({ resources }: Props) {
 
       {activeTab === "newsletter" && (
         <section className="flex flex-col gap-4">
-          <div className="hidden sm:block">
-            <p className="eyebrow">Member updates</p>
-            <h2 className="mt-1 text-xl font-semibold text-zinc-900">
-              IPN Members Newsletter
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-              Monthly Mailchimp issues with community news, opportunities, and upcoming programs.
-            </p>
-          </div>
+          <h2 className="sr-only">Newsletters</h2>
           {newsletters.length ? (
             <div className="flex flex-col gap-3 sm:block">
               <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -578,7 +512,7 @@ export default function ResourcesHub({ resources }: Props) {
           ) : (
             <EmptyTab
               title="No newsletters published yet"
-              body="Monthly Mailchimp issues will appear here once they are added in the admin content form."
+              body="Monthly issues with community news and opportunities will be listed here."
             />
           )}
         </section>
@@ -586,16 +520,7 @@ export default function ResourcesHub({ resources }: Props) {
 
       {activeTab === "partner" && (
         <section className="flex flex-col gap-4">
-          <div className="hidden sm:block">
-            <p className="eyebrow">Partners</p>
-            <h2 className="mt-1 text-xl font-semibold text-zinc-900">
-              Partners and sponsors
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-              Organizations that support IPN&apos;s work and help expand access
-              to psychedelic education, research, and community.
-            </p>
-          </div>
+          <h2 className="sr-only">Partners</h2>
           {partners.length ? (
             <div className="flex flex-col gap-3 sm:block">
               <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -616,7 +541,7 @@ export default function ResourcesHub({ resources }: Props) {
           ) : (
             <EmptyTab
               title="No partners published yet"
-              body="Partner and sponsor links will appear here once they are added in Supabase."
+              body="Organizations that support IPN will be listed here."
             />
           )}
         </section>

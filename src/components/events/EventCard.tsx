@@ -1,9 +1,8 @@
 "use client"
 
-import { useId, useState, useTransition, type ComponentType, type ReactNode, type SVGProps } from "react"
+import { useId, useState, useTransition, type ReactNode } from "react"
 import {
   BellAlertIcon,
-  CalendarDaysIcon,
   ChatBubbleLeftRightIcon,
   CheckIcon,
   MapPinIcon,
@@ -17,6 +16,7 @@ import styles from "./EventArtworkCard.module.css"
 import AddToCalendarButton, { CalendarLinks } from "@/components/events/AddToCalendarButton"
 import EventDateTime from "@/components/events/EventDateTime"
 import EventDateTile from "@/components/events/EventDateTile"
+import EventFact from "@/components/events/EventFact"
 import ExternalRegistrationAction from "@/components/events/ExternalRegistrationAction"
 import Dialog from "@/components/ui/Dialog"
 import { registerForEvent, unregisterFromEvent } from "@/lib/events/actions"
@@ -39,20 +39,6 @@ type Props = {
 
 function isOnlineEvent(event: EventWithRegistration) {
   return Boolean(event.join_url) || /online|zoom|virtual|google meet|teams/i.test(event.location_label ?? "")
-}
-
-function Fact({ icon: Icon, label, children }: { icon: ComponentType<SVGProps<SVGSVGElement>>; label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 items-start gap-3">
-      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-ipn-light text-ipn">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{label}</dt>
-        <dd className="mt-0.5 text-[15px] leading-6 text-zinc-800">{children}</dd>
-      </div>
-    </div>
-  )
 }
 
 /** One sheet after RSVP: confirmation, calendar in one tap, reminders, and the IPN chat for this kind of event. */
@@ -178,6 +164,8 @@ export default function EventCard({ event, variant = "full", children }: Props) 
     })
   }
 
+  const rsvpClass = isDetail || isFeatured ? styles.primaryButton : `${styles.primaryButton} ${styles.listAction}`
+
   const actions = (
     <>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -197,7 +185,7 @@ export default function EventCard({ event, variant = "full", children }: Props) 
                 url={event.registration_url}
                 provider={event.registration_provider}
                 analyticsId={`external-registration-${event.slug}`}
-                className={styles.primaryButton}
+                className={rsvpClass}
               />
             )}
             <AddToCalendarButton event={event} compact className={styles.calendarButton} />
@@ -224,7 +212,7 @@ export default function EventCard({ event, variant = "full", children }: Props) 
               data-analytics-event="curated_click"
               data-analytics-id={`event-rsvp-${event.slug}`}
               data-analytics-label="RSVP"
-              className={styles.primaryButton}
+              className={rsvpClass}
             >
               {pending ? "Saving..." : "RSVP"}
             </button>
@@ -341,14 +329,12 @@ export default function EventCard({ event, variant = "full", children }: Props) 
     return (
       <div className={styles.detail}>
         <header className={styles.detailHero}>
-          <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
             <EventArtwork src={event.thumbnail_url} />
           </div>
           <div className="mt-6">
-            <span className="inline-flex rounded-md bg-ipn-light px-2.5 py-1 text-xs font-semibold text-ipn">
-              {event.event_type}
-            </span>
-            <h1 className="mt-3 text-[1.875rem] font-bold leading-[1.15] text-zinc-900 sm:text-4xl">
+            <p className="text-sm font-semibold text-ipn">{event.event_type}</p>
+            <h1 className="mt-1 text-[1.875rem] font-bold leading-[1.15] text-zinc-900 sm:text-4xl">
               {event.title}
             </h1>
             {event.summary && (
@@ -358,30 +344,28 @@ export default function EventCard({ event, variant = "full", children }: Props) 
         </header>
 
         <aside className={styles.detailActions} aria-label="Your RSVP">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-5">
             <div className="flex items-center gap-4">
               <EventDateTile startsAt={event.starts_at} timezone={event.timezone} />
               <p className="min-w-0 text-sm font-medium leading-6 text-zinc-700">
-                <EventDateTime startsAt={event.starts_at} endsAt={event.ends_at} timezone={event.timezone} />
+                <EventDateTime
+                  startsAt={event.starts_at}
+                  endsAt={event.ends_at}
+                  timezone={event.timezone}
+                  showEventTimezone
+                  secondaryClassName="text-sm font-normal text-zinc-500"
+                />
               </p>
             </div>
-            <div className={`${styles.eventActions} mt-5 border-t border-zinc-100 pt-5`}>{actions}</div>
+            <div className={`${styles.eventActions} mt-5`}>{actions}</div>
           </div>
         </aside>
 
         <dl className={`${styles.detailFacts} grid gap-4 sm:grid-cols-2`}>
-          <Fact icon={CalendarDaysIcon} label="When">
-            <EventDateTime
-              startsAt={event.starts_at}
-              endsAt={event.ends_at}
-              timezone={event.timezone}
-              showEventTimezone
-              secondaryClassName="text-sm text-zinc-500"
-            />
-          </Fact>
-          {event.location_label && <Fact icon={MapPinIcon} label="Where">{event.location_label}</Fact>}
-          {event.speakers && <Fact icon={MicrophoneIcon} label="With">{event.speakers}</Fact>}
-          {countLabel && <Fact icon={UserGroupIcon} label="Attending">{countLabel}</Fact>}
+          {/* The date is in the RSVP panel, and so is the count unless RSVPs happen elsewhere. */}
+          {event.location_label && <EventFact icon={MapPinIcon} label="Where">{event.location_label}</EventFact>}
+          {event.speakers && <EventFact icon={MicrophoneIcon} label="With">{event.speakers}</EventFact>}
+          {usesExternalRegistration && countLabel && <EventFact icon={UserGroupIcon} label="Attending">{countLabel}</EventFact>}
         </dl>
 
         {children && <div className={styles.detailContent}>{children}</div>}
@@ -391,7 +375,7 @@ export default function EventCard({ event, variant = "full", children }: Props) 
   }
 
   return (
-    <article className={`${styles.card} ${!isCompact && !isLockedTicketedEvent && !error && !unrsvpConfirming ? styles.flush : ""} ${isFeatured ? styles.featured : ""} overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:border-ipn/25 hover:shadow-md`}>
+    <article className={`${styles.card} ${!isCompact && !isLockedTicketedEvent && !error && !unrsvpConfirming ? styles.flush : ""} ${isFeatured ? styles.featured : ""} overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-ipn/25`}>
       <div className={styles.layout}>
         <Link
           href={eventHref}
@@ -406,7 +390,7 @@ export default function EventCard({ event, variant = "full", children }: Props) 
 
         <div className={styles.body}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="rounded-md bg-ipn-light px-2 py-0.5 text-xs font-semibold text-ipn">
+            <span className="text-sm font-semibold text-ipn">
               {event.event_type}
             </span>
             <span className="text-sm font-semibold text-zinc-800">

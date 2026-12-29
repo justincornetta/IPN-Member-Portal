@@ -396,7 +396,7 @@ export default function ConferenceInteractive({
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="-mt-6 rounded-b-lg border border-t-0 border-zinc-200 bg-white px-5 pb-5 shadow-sm sm:px-7 sm:pb-7">
+      <section className="-mt-6 rounded-b-lg border border-t-0 border-zinc-200 bg-white px-5 pb-5 sm:px-7 sm:pb-7">
         <div className="border-t border-zinc-100 pt-6">
           <h2 className="text-xl font-semibold text-zinc-900">IPN members attending this conference</h2>
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -478,7 +478,7 @@ export default function ConferenceInteractive({
       </section>
 
       {meetups.length > 0 && (
-        <section id="ipn-meetups" className={`scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm ${compact ? "" : "sm:p-7"}`}>
+        <section id="ipn-meetups" className={`scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-5 ${compact ? "" : "sm:p-7"}`}>
           <h2 className="mb-5 text-xl font-semibold text-zinc-900">IPN meetups at this conference</h2>
           {meetupError && <p role="alert" className="mb-3 text-sm text-red-700">{meetupError}</p>}
           <div className="flex flex-col gap-6">
@@ -517,7 +517,7 @@ export default function ConferenceInteractive({
                     </button>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-ipn-light px-2 py-1 text-[11px] font-medium text-ipn">
+                        <span className="text-sm font-semibold text-ipn">
                           Community
                         </span>
                         <span className="text-sm font-semibold text-zinc-800">

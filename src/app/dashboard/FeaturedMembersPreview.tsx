@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowRightIcon, UserPlusIcon } from "@heroicons/react/24/outline"
 import MemberProfileModal from "@/components/directory/MemberProfileModal"
+import { memberStage } from "@/lib/directory/presentation"
 import type { ConnectionEntry, DirectoryMember } from "@/lib/directory/types"
 
 function FeaturedMember({
@@ -14,7 +15,7 @@ function FeaturedMember({
   onOpen: () => void
 }) {
   const name = [member.first_name, member.last_name].filter(Boolean).join(" ")
-  const focus = member.persona ?? member.field ?? member.affiliation ?? member.school
+  const focus = memberStage(member.persona) ?? member.field ?? member.affiliation ?? member.school
   const initials = [member.first_name?.[0], member.last_name?.[0]]
     .filter(Boolean)
     .join("")
@@ -25,7 +26,7 @@ function FeaturedMember({
       type="button"
       onClick={onOpen}
       aria-label={`Open ${name || "member"} profile`}
-      className="group flex min-w-0 flex-col items-center px-2 py-3 text-center transition hover:bg-ipn-light/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
+      className="group flex min-w-0 flex-col items-center rounded-xl px-2 py-3 text-center transition hover:bg-ipn-light/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn"
     >
       <span className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-full bg-ipn-light sm:h-24 sm:w-24">
         {member.avatar_url ? (
@@ -77,19 +78,19 @@ export default function FeaturedMembersPreview({
   return (
     <section aria-labelledby="members-to-know">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="members-to-know" className="text-lg font-semibold text-ipn sm:text-xl">
+        <h2 id="members-to-know" className="text-xl font-semibold text-zinc-900">
           Members to know
         </h2>
         <Link
           href="/dashboard/directory"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
         >
-          Explore community
+          All members
           <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="mt-2 grid grid-cols-3 divide-x divide-zinc-100">
+      <div className="mt-2 grid grid-cols-3">
         {featuredMembers.map((member) => (
           <FeaturedMember
             key={member.id}

@@ -223,7 +223,7 @@ function ResourceRow({
         {kind === "paper" ? <DocumentIcon /> : <ResourceIcon />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-medium uppercase tracking-wide text-zinc-500">
+        <span className="block text-xs font-medium text-zinc-500">
           {label}
         </span>
         <span className="mt-0.5 block text-sm font-medium leading-5 text-zinc-900">
@@ -282,9 +282,9 @@ function ResourceRow({
 
 function SpeakerLinksPanel({ links }: { links: EventSpeakerLink[] }) {
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-ipn">
-        Speaker Links
+    <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+      <h2 className="text-lg font-semibold text-zinc-900">
+        Speaker links
       </h2>
       <div className="mt-4 flex flex-col gap-2">
         {links.map((link) => {
@@ -350,13 +350,10 @@ function SpeakerResourcesSection({
   return (
     <section className={`grid gap-4`}>
       {hasContent && (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-ipn">
-                Event materials
-              </p>
-              <h2 className="mt-1 text-lg font-semibold text-zinc-900">
+              <h2 className="text-lg font-semibold text-zinc-900">
                 Resources and suggested reading
               </h2>
             </div>
@@ -376,7 +373,7 @@ function SpeakerResourcesSection({
             ))}
             {resources.papers.length > 0 && (
               <div className={resources.resources.length > 0 ? "pt-2" : ""}>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                <p className="mb-2 text-sm font-semibold text-zinc-900">
                   Suggested reading
                 </p>
                 <div className="flex flex-col gap-2">
@@ -407,7 +404,7 @@ function RecordingDetail({ event }: { event: EventRecord }) {
   const youtubeVideoId = getYouTubeVideoId(event)
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+    <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
       <div className="relative aspect-video bg-zinc-950">
         {youtubeVideoId ? (
           <iframe
@@ -593,7 +590,7 @@ export default async function EventDetailPage({ params }: Props) {
 
       <EventCard event={clientEvent} variant="detail">
         {(eventRecord.description || eventRecord.location_details) && (
-          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-7">
             {eventRecord.description && (
               <>
                 <h2 className="text-xl font-semibold text-zinc-900">

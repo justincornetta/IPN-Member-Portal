@@ -52,23 +52,23 @@ type MemberProfile = {
 
 function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }) {
   return (
-    <section className="border-b border-zinc-200 pb-4" aria-labelledby="conferences-to-plan-for">
+    <section aria-labelledby="conferences-to-plan-for">
       <div className="flex items-center justify-between gap-4">
         <h2 id="conferences-to-plan-for" className="text-xl font-semibold text-zinc-900">
           Conferences to plan for
         </h2>
         <Link
           href="/dashboard/conferences"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-ipn hover:underline"
         >
           <span className="sm:hidden">View all</span>
-          <span className="hidden sm:inline">View all conferences</span>
+          <span className="hidden sm:inline">All conferences</span>
           <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
 
       {conferences.length ? (
-        <div className="mt-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white sm:mt-2 sm:grid sm:grid-cols-2 sm:divide-x sm:divide-zinc-200 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:border-t-0">
+        <div className="mt-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white sm:mt-2 sm:grid sm:grid-cols-2 sm:gap-8 sm:rounded-none sm:border-0">
           {conferences.slice(0, 2).map((conference) => {
             const location = [conference.city, conference.state ?? conference.country]
               .filter(Boolean)
@@ -78,7 +78,7 @@ function ConferencesPreview({ conferences }: { conferences: ConferenceRecord[] }
               <Link
                 key={conference.id}
                 href={`/dashboard/conferences/${conference.slug}`}
-                className="group flex min-h-24 items-center gap-4 border-b border-zinc-100 px-4 py-3 last:border-b-0 hover:bg-ipn-light/30 sm:border-b-0 sm:px-0 sm:first:pr-7 sm:last:pl-7"
+                className="group flex min-h-24 items-center gap-4 border-b border-zinc-100 px-4 py-3 last:border-b-0 hover:bg-ipn-light/30 sm:rounded-xl sm:border-b-0 sm:px-0"
               >
                 <span className="relative h-16 w-24 flex-none overflow-hidden rounded-xl bg-plum sm:h-[4.5rem] sm:w-28">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -140,9 +140,9 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
         </h2>
         <Link
           href="/dashboard/resources?tab=newsletters"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline sm:hidden"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-ipn hover:underline"
         >
-          Browse all
+          All newsletters
           <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -152,7 +152,7 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
         <a
           href={href}
           {...externalLinkProps}
-          className="relative aspect-video self-start overflow-hidden rounded-xl bg-plum ring-1 ring-zinc-200"
+          className="relative aspect-video self-start overflow-hidden rounded-xl bg-plum"
         >
           {resource?.image_url || resource?.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -163,16 +163,13 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
             />
           ) : (
             <span className="flex h-full items-center justify-center px-3 text-center text-base font-semibold text-white">
-              IPN INSIGHTS
+              IPN newsletter
             </span>
           )}
         </a>
         <div className="min-w-0 py-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-            <span className="rounded-md bg-ipn-light px-2 py-1 font-semibold text-ipn">Newsletter</span>
-            {published && <span>{published}</span>}
-          </div>
-          <a href={href} {...externalLinkProps} className="group mt-3 block">
+          {published && <p className="text-sm text-zinc-500">{published}</p>}
+          <a href={href} {...externalLinkProps} className="group mt-1 block">
             <h3 className="line-clamp-3 text-base font-semibold leading-snug text-zinc-950 group-hover:text-ipn sm:line-clamp-2 sm:text-lg">
               {resource?.title ?? "Discover the latest news and insights from IPN"}
             </h3>
@@ -181,24 +178,6 @@ function LatestFromIpn({ resource }: { resource: ResourceRecord | null }) {
             {resource?.description ?? "Research, community updates, and new opportunities for members."}
           </p>
         </div>
-      </div>
-
-      <div className="mt-3 hidden items-center gap-8 sm:flex">
-        <a
-          href={href}
-          {...externalLinkProps}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
-        >
-          Read latest
-          <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
-        </a>
-        <Link
-          href="/dashboard/resources?tab=newsletters"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ipn hover:underline"
-        >
-          Browse archive
-          <ArrowRightIcon className="ml-2 h-4 w-4" aria-hidden="true" />
-        </Link>
       </div>
     </section>
   )
@@ -502,12 +481,6 @@ export default async function DashboardPage() {
         }
       : { message: "Here's what's happening across IPN this week." }
   const today = new Date()
-  const briefingDate = new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "America/New_York",
-  }).format(today)
 
   return (
     <div className="shrink-0 bg-white">
@@ -523,8 +496,6 @@ export default async function DashboardPage() {
               {greetingForDate(today)}, {firstName}
             </h1>
             <p className="mt-1 text-sm leading-6 text-white/80">
-              <span className="font-semibold text-sun">{briefingDate}</span>
-              <span aria-hidden="true" className="px-1.5 text-white/40">·</span>
               {nextStep.message}
               {nextStep.updates && (
                 <>
@@ -577,9 +548,9 @@ export default async function DashboardPage() {
 
         <ConferencesPreview conferences={conferenceRecords} />
 
-        <div className="grid gap-7 lg:grid-cols-[0.92fr_1.08fr] lg:divide-x lg:divide-zinc-200">
+        <div className="grid gap-7 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12">
           <LatestFromIpn resource={latestResource} />
-          <div className="border-t border-zinc-200 pt-6 lg:border-t-0 lg:pl-7 lg:pt-0">
+          <div>
             <FeaturedMembersPreview
               featuredMembers={featuredMembersWithDetails}
               currentUserId={user!.id}

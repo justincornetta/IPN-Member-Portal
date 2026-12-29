@@ -9,7 +9,6 @@ import type {
   DirectoryMapCity,
   DirectoryMember,
   DirectoryParams,
-  DirectorySummary,
   DirectoryContact,
 } from "@/lib/directory/types"
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/outline"
@@ -41,28 +40,6 @@ function directoryViewFromParam(value: string | null): DirectoryView {
   return value === "map" || value === "globe" ? "map" : "list"
 }
 
-function sharedLocationKey(member: DirectoryMember) {
-  if (
-    !member.share_location
-    || !member.city?.trim()
-    || member.city_lat == null
-    || member.city_lng == null
-  ) {
-    return null
-  }
-
-  const lat = Number(member.city_lat)
-  const lng = Number(member.city_lng)
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
-
-  return [
-    member.city.trim().toLocaleLowerCase(),
-    member.country?.trim().toLocaleLowerCase() ?? "",
-    lat.toFixed(2),
-    lng.toFixed(2),
-  ].join("|")
-}
-
 function MemberCard({
   member,
   connectionEntry,
@@ -76,7 +53,7 @@ function MemberCard({
 }) {
   const name = [member.first_name, member.last_name].filter(Boolean).join(" ") || "Member"
   const affiliation = memberAffiliation(member)
-  const metadata = [memberStage(member.persona), memberLocation(member)].filter(Boolean).join(" · ")
+  const metadata = [memberStage(member.persona), memberLocation(member)].filter(Boolean)
   const isConnected = connectionEntry?.status === "accepted"
 
   return (
@@ -87,9 +64,9 @@ function MemberCard({
       data-analytics-event="curated_click"
       data-analytics-id={`directory-profile-card-${member.id}`}
       data-analytics-label="Directory profile card"
-      className="group flex min-w-0 w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left shadow-sm transition hover:border-ipn/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn sm:items-start sm:gap-4 sm:p-5"
+      className="group flex min-w-0 w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-ipn/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipn sm:items-start sm:gap-4 sm:p-5"
     >
-      <span className="relative mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ipn to-plum-mid text-base font-semibold text-white ring-2 ring-ipn-light sm:h-14 sm:w-14 sm:text-lg">
+      <span className="relative mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ipn text-base font-semibold text-white sm:h-14 sm:w-14 sm:text-lg">
         {member.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={member.avatar_url} alt="" width={56} height={56} className="h-full w-full rounded-full object-cover" />
@@ -99,7 +76,9 @@ function MemberCard({
       <span className="min-w-0 flex-1">
         <span className="block text-base leading-snug font-semibold text-zinc-900 [overflow-wrap:anywhere] group-hover:text-ipn sm:text-lg">{name}</span>
         {affiliation && <span className="mt-0.5 block text-sm leading-5 text-zinc-700 [overflow-wrap:anywhere]">{affiliation}</span>}
-        {metadata && <span className="mt-1.5 block text-xs leading-5 text-zinc-500 [overflow-wrap:anywhere] sm:mt-2 sm:text-sm">{metadata}</span>}
+        {metadata.map((line) => (
+          <span key={line} className="block text-xs leading-5 text-zinc-500 [overflow-wrap:anywhere] sm:text-sm">{line}</span>
+        ))}
       </span>
       <ChevronRightIcon className="h-4 w-4 shrink-0 text-zinc-400 sm:hidden" aria-hidden="true" />
     </button>
@@ -136,7 +115,7 @@ function SchoolCombobox({
         className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm placeholder:text-zinc-400 focus:border-ipn focus:outline-none focus:ring-1 focus:ring-ipn"
       />
       {open && filtered.length > 0 && (
-        <ul className="mt-1 max-h-40 overflow-auto rounded-lg border border-zinc-200 bg-white shadow-sm">
+        <ul className="mt-1 max-h-40 overflow-auto rounded-lg border border-zinc-200 bg-white">
           {filtered.map((o) => (
             <li
               key={o}
@@ -207,7 +186,7 @@ function FilterDrawer({
 
         <div className="flex flex-1 flex-col gap-6 px-5 py-5">
           <div>
-            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            <p className="mb-2.5 text-sm font-semibold text-zinc-900">
               Stage
             </p>
             <div className="flex flex-col gap-2">
@@ -226,14 +205,14 @@ function FilterDrawer({
           </div>
 
           <div>
-            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
-              School / Affiliation
+            <p className="mb-2.5 text-sm font-semibold text-zinc-900">
+              School or affiliation
             </p>
             <SchoolCombobox value={school} onChange={onSchool} options={schools} />
           </div>
 
           <div>
-            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            <p className="mb-2.5 text-sm font-semibold text-zinc-900">
               Field
             </p>
             <input
@@ -246,7 +225,7 @@ function FilterDrawer({
           </div>
 
           <div>
-            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            <p className="mb-2.5 text-sm font-semibold text-zinc-900">
               Interests
             </p>
             {availableTags.length > 0 ? (
@@ -295,7 +274,6 @@ function FilterDrawer({
 }
 
 type Props = {
-  directorySummary?: DirectorySummary
   members: DirectoryMember[]
   hasMore: boolean
   mapCities: DirectoryMapCity[]
@@ -319,7 +297,6 @@ export default function DirectoryClient({
   hasMore: initialHasMore,
   mapCities,
   totalMemberCount,
-  directorySummary,
   showSchoolTab,
   currentParams,
   schools,
@@ -425,32 +402,8 @@ export default function DirectoryClient({
         .find((member) => member.id === selectedMemberId) ?? null,
     [filteredMapMembers, filteredMembers, selectedMemberId, view],
   )
-  const listLocationCounts = useMemo(() => {
-    const cities = new Set<string>()
-    const countries = new Set<string>()
-
-    for (const member of filteredMembers) {
-      const locationKey = sharedLocationKey(member)
-      if (!locationKey) continue
-
-      cities.add(locationKey)
-      const country = member.country?.trim().toLocaleLowerCase()
-      if (country) countries.add(country)
-    }
-
-    return { cities: cities.size, countries: countries.size }
-  }, [filteredMembers])
   const mapMemberCount = useMemo(
     () => filteredMapCities.reduce((total, city) => total + city.memberCount, 0),
-    [filteredMapCities],
-  )
-  const mapCountryCount = useMemo(
-    () =>
-      new Set(
-        filteredMapCities
-          .map((city) => city.country?.trim().toLocaleLowerCase())
-          .filter((country): country is string => Boolean(country)),
-      ).size,
     [filteredMapCities],
   )
   const mapRenderKey = useMemo(
@@ -579,19 +532,12 @@ export default function DirectoryClient({
   const displayedMemberCount = hasSettledSearch
     ? totalMemberCount
     : (isMapView ? mapMemberCount : filteredMembers.length)
-  const displayedCityCount = hasSettledSearch && directorySummary
-    ? directorySummary.cities
-    : (isMapView ? filteredMapCities.length : listLocationCounts.cities)
-  const displayedCountryCount = hasSettledSearch && directorySummary
-    ? directorySummary.countries
-    : (isMapView ? mapCountryCount : listLocationCounts.countries)
-
   return (
     <div>
       <div className={isMapView ? "mb-3 sm:mb-6" : "mb-4 sm:mb-6"}>
         <h1 className={`font-bold text-zinc-900 ${isMapView ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"}`}>Member Directory</h1>
         <p className={`mt-2 max-w-2xl text-base leading-7 text-zinc-600 ${isMapView ? "hidden sm:block" : ""}`}>
-          Find members by interest, school, field or city, then connect to start a conversation.
+          Find members by interest, school, field or city.
         </p>
       </div>
 
@@ -618,7 +564,7 @@ export default function DirectoryClient({
             aria-label="Search members by name, school, or keywords"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-10 pr-9 text-base shadow-sm placeholder:text-zinc-400 focus:border-ipn focus:outline-none focus:ring-1 focus:ring-ipn sm:text-sm"
+            className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-10 pr-9 text-base placeholder:text-zinc-400 focus:border-ipn focus:outline-none focus:ring-1 focus:ring-ipn sm:text-sm"
           />
           {searchInput && (
             <button
@@ -781,10 +727,10 @@ export default function DirectoryClient({
             Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
           </button>
           <p className={`text-right text-sm text-zinc-500 transition-opacity sm:text-left ${isPending ? "opacity-50" : ""}`}>
-            {displayedMemberCount} member{displayedMemberCount !== 1 ? "s" : ""} · {displayedCityCount} cit{displayedCityCount === 1 ? "y" : "ies"} · {displayedCountryCount} countr{displayedCountryCount === 1 ? "y" : "ies"}
+            {displayedMemberCount} member{displayedMemberCount !== 1 ? "s" : ""}
           </p>
         </div>
-        <div className="inline-flex self-end rounded-xl border border-zinc-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-auto sm:self-auto">
+        <div className="inline-flex self-end rounded-xl border border-zinc-200 bg-white p-1 sm:inline-flex sm:w-auto sm:self-auto">
           {(["list", "map"] as const).map((option) => (
             <button
               key={option}
@@ -793,7 +739,7 @@ export default function DirectoryClient({
               aria-pressed={view === option}
               className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                 view === option
-                  ? "bg-ipn text-white shadow-sm"
+                  ? "bg-ipn-soft text-ipn-dark"
                   : "text-zinc-600 hover:bg-ipn-light hover:text-ipn"
               }`}
             >

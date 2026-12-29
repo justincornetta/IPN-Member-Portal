@@ -1368,7 +1368,7 @@ export default function ProfileForm({
               >
                 {avatarUploading ? "Uploading…" : "Upload new photo"}
               </button>
-              <p className="mt-0.5 text-xs text-zinc-400">JPG, PNG or GIF · max 5 MB</p>
+              <p className="mt-0.5 text-xs text-zinc-400">JPG, PNG or GIF, up to 5 MB</p>
             </div>
             <input
               ref={fileInputRef}
@@ -1397,8 +1397,8 @@ export default function ProfileForm({
       {/* ── Public Profile ── */}
       <section>
         <SectionHeading>Public Profile</SectionHeading>
-        <p className="-mt-2 mb-4 text-xs text-zinc-400">
-          Email and WhatsApp are only shown after you accept a connection.
+        <p id="contact-visibility" className="-mt-2 mb-4 text-sm text-zinc-600">
+          Your email and WhatsApp are shown only to members you connect with.
         </p>
 
         <div className="flex flex-col gap-4">
@@ -1411,7 +1411,7 @@ export default function ProfileForm({
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="interest_tags">Interests</Label>
-            <p className="text-xs text-zinc-400">Up to 3, shown on your directory profile.</p>
+            <p className="text-sm text-zinc-600">Choose up to 3.</p>
             {data.interest_tags.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {data.interest_tags.map((t) => (
@@ -1458,7 +1458,6 @@ export default function ProfileForm({
                 setIsDirty(true)
               }}
               placeholder="https://linkedin.com/in/yourname"
-              aria-describedby="linkedin-help"
               className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400"
             />
             <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-600">
@@ -1479,9 +1478,6 @@ export default function ProfileForm({
               />
               I don&apos;t use LinkedIn
             </label>
-            <p id="linkedin-help" className="text-xs text-zinc-400">
-              Add a profile link or let us know you don&apos;t use LinkedIn. Either choice completes this item.
-            </p>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -1503,7 +1499,7 @@ export default function ProfileForm({
                 type="tel"
                 value={data.whatsapp_number}
                 disabled={data.whatsapp_opt_out}
-                aria-describedby="whatsapp-help"
+                aria-describedby="contact-visibility"
                 onChange={(event) => {
                   setData((previous) => ({
                     ...previous,
@@ -1522,8 +1518,7 @@ export default function ProfileForm({
             {(() => {
               const hasDigits = data.whatsapp_number.replace(/\D/g, "").length > 0
               if (!hasDigits) return null
-              if (whatsappNumberError) return <p className="text-xs text-red-600">{whatsappNumberError}</p>
-              return <p className="text-xs text-emerald-600">Looks good</p>
+              return whatsappNumberError ? <p className="text-xs text-red-600">{whatsappNumberError}</p> : null
             })()}
             <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-600">
               <input
@@ -1543,9 +1538,6 @@ export default function ProfileForm({
               />
               I don&apos;t use WhatsApp
             </label>
-            <p id="whatsapp-help" className="text-xs text-zinc-400">
-              Add your number or let us know you don&apos;t use WhatsApp. Either choice completes this item. Your number is shown only to accepted connections.
-            </p>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -1578,9 +1570,6 @@ export default function ProfileForm({
       {/* ── Education ── */}
       <section>
         <SectionHeading>Education</SectionHeading>
-        <p className="-mt-2 mb-4 text-xs text-zinc-400">
-          Your education is visible on your discoverable member profile and helps classmates and alumni find one another.
-        </p>
         <div className="flex flex-col gap-4">
           {data.education.map((entry, index) => (
             <div key={entry.id ?? `education-${index}`} className="rounded-xl border border-zinc-200 bg-white p-4">
@@ -1721,7 +1710,7 @@ export default function ProfileForm({
             <div>
               <p className="text-sm font-medium text-zinc-700">Make my profile discoverable</p>
               <p className="text-xs text-zinc-400">
-                Other members can find you in the directory. Uncheck to stay private.
+                Other members can find you in the directory.
               </p>
             </div>
           </label>
@@ -1737,36 +1726,20 @@ export default function ProfileForm({
               <div>
                 <p className="text-sm font-medium text-zinc-700">Allow location-based discovery</p>
                 <p className="text-xs text-zinc-400">
-                  Members in your area can find you. Approximate region only, nothing specific.
+                  Members nearby can find you. Only your approximate region is shown.
                 </p>
               </div>
             </label>
           )}
-
-          {/* What each level can see */}
-          <div className="mt-1 rounded-lg border border-zinc-100 bg-zinc-50 p-4 flex flex-col gap-3 text-xs">
-            <div className="flex flex-col gap-0.5">
-              <p className="font-semibold text-zinc-500">Directory members see</p>
-              <p className="text-zinc-400">Bio, interests, LinkedIn, current role, school or affiliation</p>
-            </div>
-            <div className="h-px bg-zinc-200" />
-            <div className="flex flex-col gap-0.5">
-              <p className="font-semibold text-zinc-500">Connections also see</p>
-              <p className="text-zinc-400">Email and WhatsApp (if added)</p>
-            </div>
-          </div>
         </div>
       </section>
 
       {/* ── About You ── */}
       <section>
         <SectionHeading>About You</SectionHeading>
-        <div className="mb-4 rounded-xl border border-[#E0D4F0] bg-[#FAF7FF] px-4 py-3">
-          <p className="text-sm font-medium text-[#1A1034]">Private to the IPN team</p>
-          <p className="mt-1 text-xs leading-5 text-[#6E6287]">
-            These answers help us understand and support members. They are not shown on your public profile.
-          </p>
-        </div>
+        <p className="-mt-2 mb-4 text-sm text-zinc-600">
+          Only the IPN team sees these answers. They are not on your public profile.
+        </p>
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <Label htmlFor="role_and_goals">Your direction and professional goals</Label>
@@ -1793,8 +1766,8 @@ export default function ProfileForm({
       <section>
         <SectionHeading>Field &amp; Focus</SectionHeading>
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-zinc-700">Which field are you primarily in?</p>
+          <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+            <p className="text-sm font-medium text-zinc-700 sm:col-span-2">Which field are you primarily in?</p>
             {FIELD_OPTIONS.map((opt) => (
               <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2">
                 <input type="radio" name="field" value={opt}

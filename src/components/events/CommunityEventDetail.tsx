@@ -75,6 +75,8 @@ export default function CommunityEventDetail({
     location_details: null,
   }
 
+  const rsvpClass = featured ? styles.primaryButton : `${styles.primaryButton} ${styles.listAction}`
+
   function updateRsvp(nextRegistered: boolean) {
     setError(null)
     setRegistered(nextRegistered)
@@ -94,7 +96,7 @@ export default function CommunityEventDetail({
   }
 
   return (
-    <article className={`${styles.card} ${compact ? "" : styles.flush} ${featured ? styles.featured : ""} overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:border-ipn/25 hover:shadow-md`}>
+    <article className={`${styles.card} ${compact ? "" : styles.flush} ${featured ? styles.featured : ""} overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-ipn/25`}>
       <div className={styles.layout}>
         <Link href={conferenceHref} className={styles.artwork} aria-label={`View ${conference.name}`}>
           <EventArtwork src={imageUrl} fit={meetup.imageUrl || isHorizons ? "contain" : "cover"} />
@@ -102,7 +104,7 @@ export default function CommunityEventDetail({
 
         <div className={styles.body}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="rounded-md bg-[#e9f7ef] px-2 py-0.5 text-xs font-semibold text-[#17633a]">
+            <span className="text-sm font-semibold text-ipn">
               IPN meetup
             </span>
             <span className="text-sm font-semibold text-zinc-800">
@@ -124,7 +126,7 @@ export default function CommunityEventDetail({
             <h3 className={`${featured ? "text-2xl" : "text-lg sm:text-xl"} font-semibold leading-snug text-zinc-900 transition group-hover:text-ipn`}>
               {meetup.title}
             </h3>
-            <span className="mt-0.5 block text-sm font-medium text-ipn">
+            <span className="mt-0.5 block text-sm font-medium text-zinc-600">
               At {conference.name}
             </span>
           </Link>
@@ -153,7 +155,7 @@ export default function CommunityEventDetail({
                     url={meetup.registrationUrl}
                     provider={meetup.registrationProvider}
                     analyticsId={`community-event-external-registration-${meetup.id}`}
-                    className={styles.primaryButton}
+                    className={rsvpClass}
                   />
                 )}
                 <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton} />
@@ -167,7 +169,7 @@ export default function CommunityEventDetail({
                   slug="conferences"
                   source="community-event-card"
                   label="Join chat"
-                  className={styles.primaryButton}
+                  className={rsvpClass}
                 />
                 <AddToCalendarButton event={calendarEvent} compact className={styles.calendarButton} />
               </div>
@@ -200,7 +202,7 @@ export default function CommunityEventDetail({
                   data-analytics-event="curated_click"
                   data-analytics-id={`community-event-rsvp-${meetup.id}`}
                   data-analytics-label="RSVP"
-                  className={styles.primaryButton}
+                  className={rsvpClass}
                 >
                   {pending ? "Saving..." : "RSVP"}
                 </button>

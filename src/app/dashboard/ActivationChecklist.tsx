@@ -181,17 +181,14 @@ export default function ActivationChecklist({
   if (allCompleted) {
     return (
       <section
-        className="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-6"
+        className="rounded-xl border border-emerald-200 bg-white p-5 sm:p-6"
         aria-labelledby="getting-started-success"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
-              Onboarding complete
-            </p>
             <h2
               id="getting-started-success"
-              className="mt-1 text-xl font-semibold text-zinc-900"
+              className="text-xl font-semibold text-zinc-900"
             >
               You&apos;re all set
             </h2>
@@ -222,7 +219,7 @@ export default function ActivationChecklist({
 
   return (
     <section
-      className="rounded-2xl border border-zinc-200 bg-white px-4 py-3 shadow-sm sm:px-5 lg:rounded-none lg:border-x-0 lg:py-2.5 lg:shadow-none"
+      className="rounded-2xl border border-zinc-200 bg-white px-4 py-3 sm:px-5 lg:rounded-none lg:border-x-0 lg:py-2.5 lg:shadow-none"
       aria-labelledby="activation-heading"
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 lg:grid-cols-[11rem_7rem_minmax(12rem,1fr)_minmax(10rem,max-content)_auto] lg:gap-5">
@@ -287,7 +284,7 @@ export default function ActivationChecklist({
       </div>
 
       {displayedItem.id === "whatsapp" && !displayedItem.completed && (
-        <div className="mt-2 flex min-h-9 items-center justify-center gap-3 text-xs font-semibold lg:justify-end">
+        <div className="mt-2 flex min-h-9 items-center justify-center gap-5 text-xs font-semibold lg:justify-end">
           <button
             type="button"
             onClick={() => completeWhatsAppChoice("self_attested")}
@@ -296,7 +293,6 @@ export default function ActivationChecklist({
           >
             {isConfirmingWhatsApp ? "Saving…" : "I’m already in"}
           </button>
-          <span className="text-zinc-300" aria-hidden="true">·</span>
           <button
             type="button"
             onClick={() => completeWhatsAppChoice("not_interested")}
