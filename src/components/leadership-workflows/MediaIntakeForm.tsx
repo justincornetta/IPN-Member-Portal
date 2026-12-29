@@ -9,28 +9,15 @@ import {
 import styles from "./MediaIntakeForm.module.css"
 
 const steps = ["Idea", "When and where", "Copy and files", "Review"]
-const headings = ["What's the idea?", "When and where?", "Copy and files", "Anything else?"]
-const introductions = [
-  "Rough is fine — the Media team will help shape it.",
-  "Not sure about channels or formats? Leave them with the Media team.",
-  "Write it yourself or hand it off — either works.",
-  "Give it a once-over, then send it off."
-]
-const eventFieldHints: Record<keyof EventFields, string> = {
-  name: "The event's public title.",
-  kind: "For example: IPN Labs, Webinar, Workshop or Meetup.",
-  time: "Date, start and end time, and time zone.",
-  leader: "Who is leading it, speaking or hosting.",
-  howTo: "Where it happens, or how people join online."
-}
+const headings = ["What's the idea?", "When and where?", "Copy and files", "Review"]
 const eventFieldMax: Record<keyof EventFields, number> = {
   name: 300, kind: 150, time: 300, leader: 1000, howTo: 2000
 }
 const types = [
-  ["event", "Event", "Promote something on the calendar"],
-  ["announcement", "Announcement", "Share news with the network"],
-  ["campaign", "Campaign", "A push across several posts"],
-  ["educational", "Educational content", "Teach or explain something"]
+  ["event", "Event"],
+  ["announcement", "Announcement"],
+  ["campaign", "Campaign (several posts)"],
+  ["educational", "Educational content"]
 ] as const
 
 function toggleChoice(current: string[], value: string) {
@@ -41,19 +28,14 @@ function toggleChoice(current: string[], value: string) {
   return next.length ? next : ["Media to advise"]
 }
 
-function Field({ label, children, hint }: {
+function Field({ label, children }: {
   label: string
-  children: ReactElement<{ id?: string; "aria-describedby"?: string }>
-  hint?: string
+  children: ReactElement<{ id?: string }>
 }) {
   const id = useId()
   return <div className={styles.field}>
     <label htmlFor={id}>{label}</label>
-    {cloneElement(children, {
-      id,
-      "aria-describedby": [children.props["aria-describedby"], hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined
-    })}
-    {hint && <span id={`${id}-hint`} className={styles.hint}>{hint}</span>}
+    {cloneElement(children, { id })}
   </div>
 }
 
@@ -134,10 +116,11 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
       if (index === 2) {
         field = "copyChoice"
         if (!copyChoice && !media.assetOnly) throw new Error("Choose who will write the copy.")
+        field = "caption"
         if (!media.assetOnly && copyChoice === "self" && !media.caption.trim()) {
           throw new Error("Add a post caption, or choose copywriting help.")
         }
-        field = "caption"; text(media.caption, media.assetOnly ? "Partner captions" : "Post caption", false, 20002)
+        text(media.caption, media.assetOnly ? "Partner captions" : "Post caption", false, 20002)
         field = "usageNotes"; text(media.usageNotes, "Usage notes", false, 10000)
         field = "links"
         if (supportingLinks.length > 20) throw new Error("Use at most 20 supporting links.")
@@ -228,7 +211,8 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
   }
 
   const review: { label: string; value: string; step: number }[] = [
-    { label: "Idea", value: `${title} · ${types.find(([value]) => value === media.type)?.[1]}`, step: 0 },
+    { label: "Idea", value: title, step: 0 },
+    { label: "Type", value: types.find(([value]) => value === media.type)![1], step: 0 },
     { label: "Team", value: media.team, step: 0 },
     ...(isEvent && hasEventFields(eventFields) ? [{ label: "Event", value: eventFieldsText(eventFields), step: 0 }] : []),
     { label: isEvent ? "Description" : "Brief", value: media.brief, step: 0 },
@@ -236,7 +220,7 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
     { label: dateLabel, value: media.postedByTbd ? "TBD" : media.postedBy ? new Date(`${media.postedBy}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "", step: 1 },
     { label: "Where", value: media.platforms.join(", "), step: 1 },
     { label: "Format", value: mediaFormats(media).join(", "), step: 1 },
-    ...(media.urgent ? [{ label: "Priority", value: "Urgent — alert the media review lead", step: 1 }] : []),
+    ...(media.urgent ? [{ label: "Priority", value: "Urgent", step: 1 }] : []),
     ...(media.placeholder ? [{ label: "Placeholder", value: "Not ready for production", step: 1 }] : []),
     {
       label: assetOnly ? "Captions" : "Caption",
@@ -251,10 +235,7 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
   ]
 
   return <form ref={form} onSubmit={submit} noValidate className={styles.form} aria-label="New media request" aria-busy={busy}>
-    <header>
-      <h2>{draft ? "Continue your draft" : "New media request"}</h2>
-      <p className={styles.hint}>About 3 minutes · you can go back anytime · save a draft whenever you like</p>
-    </header>
+    <h2>{draft ? "Continue your draft" : "New media request"}</h2>
     <nav aria-label="Request steps">
       <ol className={styles.steps}>
         {steps.map((label, index) => <li key={label}>
@@ -267,23 +248,21 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
     </nav>
     <section aria-labelledby={`${prefix}-heading`}>
       <h3 ref={heading} tabIndex={-1} id={`${prefix}-heading`}>{step === 2 && assetOnly ? "Partner captions and usage notes" : headings[step]}</h3>
-      <p className={styles.intro}>{step === 2 && assetOnly ? "Optional. Add captions partners can post and how they may use the asset." : introductions[step]}</p>
       {error && <p id={`${prefix}-error`} className={styles.error} role="alert">{error.message}</p>}
       <fieldset disabled={busy} className={styles.fields}>
         <legend className="sr-only">{steps[step]}</legend>
         {step === 0 && <>
-          <p className={styles.submitter}>Submitting as <strong>{data.user.name}</strong></p>
           <fieldset>
             <legend>What kind of request is it?</legend>
             <div className={styles.cards}>
-              {types.map(([value, label, hint]) => <label key={value} className={styles.card}>
+              {types.map(([value, label]) => <label key={value} className={styles.card}>
                 <input type="radio" name={`${prefix}-type`} value={value} checked={media.type === value}
                   onChange={() => patch({ type: value, eventId: "", eventDetails: "", eventFields: undefined })} />
-                <span><strong>{label}</strong><span className={styles.hint}>{hint}</span></span>
+                <strong>{label}</strong>
               </label>)}
             </div>
           </fieldset>
-          {isEvent && <Field label="Existing event" hint="Select an event to prefill the fields below, then check and update them. Its registration link becomes the link for readers on the Copy and files step.">
+          {isEvent && <Field label="Existing event">
             <select value={media.eventId} onChange={(event) => {
               const selected = data.events.find((item) => item.id === event.target.value)
               patch({ eventId: selected?.id || "", eventDetails: "", eventFields: selected ? { ...selected.fields } : emptyEventFields(), brief: selected?.description || "", ...(selected?.registrationUrl ? { destinationUrl: selected.registrationUrl } : {}), postedBy: selected?.postedBy || "", postedByTbd: false })
@@ -302,24 +281,24 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
             <legend>Event details</legend>
             <div className={styles.columns}>
               {EVENT_FIELD_LABELS.map(([key, label]) => <div key={key} className={key === "kind" || key === "time" ? undefined : styles.wide}>
-                <Field label={label} hint={eventFieldHints[key]}>
+                <Field label={label}>
                   <input {...fieldProps(`event-${key}`)} maxLength={eventFieldMax[key]} value={eventFields[key]}
                     onChange={(e) => patch({ eventFields: { ...eventFields, [key]: e.target.value } })} />
                 </Field>
               </div>)}
             </div>
           </fieldset>}
-          <Field label={isEvent ? "Event description" : "What's it about?"} hint={isEvent ? "What the event is about, who it's for, and what people should do." : undefined}>
+          <Field label={isEvent ? "Event description" : "What's it about?"}>
             <textarea {...fieldProps("brief")} rows={isEvent ? 6 : 4} required maxLength={8000} value={media.brief} onChange={(e) => patch({ brief: e.target.value })} />
           </Field>
         </>}
         {step === 1 && <>
           <label className={styles.card}>
             <input type="checkbox" checked={assetOnly} onChange={(e) => patch({ assetOnly: e.target.checked, platforms: [mediaPlatformChoices(e.target.checked)[0]] })} />
-            <span><strong>Asset for partner/internal use, not posted</strong><span className={styles.hint}>For example, a media kit partners will post. IPN won&apos;t publish it.</span></span>
+            <strong>Asset for partner/internal use, not posted</strong>
           </label>
           <div className={styles.field}>
-            <Field label={dateLabel} hint={assetOnly ? "The day the asset should be ready, not a posting date." : "The last day it can go live — not the event date."}>
+            <Field label={dateLabel}>
               <input {...fieldProps("postedBy")} type="date" required={!media.postedByTbd} disabled={media.postedByTbd} value={media.postedBy} onChange={(e) => patch({ postedBy: e.target.value })} />
             </Field>
             <label className={styles.chip}>
@@ -345,11 +324,11 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
           <p className={styles.hint}>Need outputs on different dates? Send them as separate requests.</p>
           <label className={styles.card}>
             <input type="checkbox" checked={media.urgent} onChange={(e) => patch({ urgent: e.target.checked })} />
-            <span><strong>This is urgent</strong><span className={styles.hint}>Alerts the media review lead when you send. They&apos;ll still review the brief.</span></span>
+            <strong>Urgent (alerts the media review lead)</strong>
           </label>
           <label className={styles.card}>
             <input type="checkbox" checked={Boolean(media.placeholder)} onChange={(e) => patch({ placeholder: e.target.checked })} />
-            <span><strong>Placeholder, not ready for production</strong><span className={styles.hint}>Holds a spot. The Media team won&apos;t start until you confirm the details.</span></span>
+            <strong>Placeholder, not ready for production</strong>
           </label>
         </>}
         {step === 2 && <>
@@ -357,21 +336,21 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
             <legend>{assetOnly ? "Who's writing partner captions? (optional)" : "Who's writing the copy?"}</legend>
             <div className={styles.cards}>
               {(assetOnly
-                ? [["self", "I'll write them", "I have captions ready"], ["help", "Help me write them", "The Media team drafts from my brief"]]
-                : [["self", "I'll write it", "I have a caption ready"], ["help", "Help me write it", "The Media team drafts from my brief"]]
-              ).map(([value, label, hint]) => <label key={value} className={styles.card}>
+                ? [["self", "I'll write them"], ["help", "Help me write them"]]
+                : [["self", "I'll write it"], ["help", "Help me write it"]]
+              ).map(([value, label]) => <label key={value} className={styles.card}>
                 <input type="radio" name={`${prefix}-copy`} checked={copyChoice === value} onChange={() => { setCopyChoice(value); patch({ needsCopyHelp: value === "help" }) }} />
-                <span><strong>{label}</strong><span className={styles.hint}>{hint}</span></span>
+                <strong>{label}</strong>
               </label>)}
             </div>
           </fieldset>
           {assetOnly ? <>
-            <Field label="Partner captions (optional)" hint="Text partners can post with the asset."><textarea {...fieldProps("caption")} rows={14} maxLength={20002} value={media.caption} onChange={(e) => patch({ caption: e.target.value })} /></Field>
-            <Field label="Usage notes (optional)" hint="Who may use it, where, and any rules, such as tagging IPN."><textarea {...fieldProps("usageNotes")} rows={3} maxLength={10000} value={media.usageNotes || ""} onChange={(e) => patch({ usageNotes: e.target.value })} /></Field>
+            <Field label="Partner captions (optional)"><textarea {...fieldProps("caption")} rows={14} maxLength={20002} value={media.caption} onChange={(e) => patch({ caption: e.target.value })} /></Field>
+            <Field label="Usage notes (optional)"><textarea {...fieldProps("usageNotes")} rows={3} maxLength={10000} value={media.usageNotes || ""} onChange={(e) => patch({ usageNotes: e.target.value })} /></Field>
           </> : (copyChoice === "self" || media.caption) && <>
-            <Field label="Post caption" hint="The full text for the post: headline or opening line, main message, key details, call to action and any useful links."><textarea {...fieldProps("caption")} rows={14} maxLength={20002} value={media.caption} onChange={(e) => patch({ caption: e.target.value })} /></Field>
+            <Field label="Post caption"><textarea {...fieldProps("caption")} rows={14} maxLength={20002} value={media.caption} onChange={(e) => patch({ caption: e.target.value })} /></Field>
           </>}
-          <Field label="Files in Drive or Canva (optional)" hint="One link per line. Make sure the Media team has access.">
+          <Field label="Drive or Canva links, one per line (optional)">
             <textarea {...fieldProps("links")} rows={3} value={links} onChange={(e) => setLinks(e.target.value)} />
           </Field>
           {showLink ? <div className={styles.linkBox}>
@@ -379,7 +358,7 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
               patch({ destinationUrl: "", linkPlacement: "" }); setShowLink(false); setError(null)
             }}>Remove reader link</button></div>
             <Field label="Destination URL"><input {...fieldProps("destinationUrl")} type="url" maxLength={2000} placeholder="https://…" value={media.destinationUrl || ""} onChange={(e) => patch({ destinationUrl: e.target.value })} /></Field>
-            <Field label="Where to include the link" hint="For example: Instagram bio, caption or email button."><input {...fieldProps("linkPlacement")} maxLength={1000} value={media.linkPlacement || ""} onChange={(e) => patch({ linkPlacement: e.target.value })} /></Field>
+            <Field label="Where to include the link"><input {...fieldProps("linkPlacement")} placeholder="Instagram bio, caption or email button" maxLength={1000} value={media.linkPlacement || ""} onChange={(e) => patch({ linkPlacement: e.target.value })} /></Field>
           </div> : <button type="button" className={styles.textButton} onClick={() => setShowLink(true)}>+ Add a link for readers</button>}
         </>}
         {step === 3 && <>

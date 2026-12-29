@@ -10,8 +10,6 @@ const TYPES = {
 }
 const button =
   "min-h-[44px] rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
-const primary =
-  "min-h-[44px] rounded-lg bg-ipn px-4 py-2.5 text-sm font-medium text-white hover:bg-ipn-dark disabled:opacity-50"
 
 function saved(value: string) {
   const when = new Date(value)
@@ -41,11 +39,10 @@ export default function MediaDrafts({
   return (
     <section aria-label="My drafts" className="flex flex-col gap-4">
       <p className="max-w-2xl text-sm text-zinc-500">
-        Only you can see your drafts. They are not sent to Slack, the Media
-        queue or the calendar until you send them.
+        Only you can see your drafts.
       </p>
       {drafts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center">
+        <div className="rounded-xl bg-white p-10 text-center">
           <p className="font-medium">No drafts yet</p>
           <p className="mt-2 text-sm text-zinc-500">
             Start a media request and choose Save draft to keep it here.
@@ -64,12 +61,10 @@ export default function MediaDrafts({
                   <h2 className="break-words text-base font-semibold">
                     {draft.title || "Untitled draft"}
                   </h2>
-                  <p className="mt-1 text-sm text-zinc-500">
-                    {[media ? TYPES[media.type] : "", media?.team]
-                      .filter(Boolean)
-                      .join(" · ") || "Nothing else filled in yet"}
-                    {" · "}
-                    {saved(draft.updatedAt)}
+                  <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-zinc-500">
+                    {media && <span>{TYPES[media.type]}</span>}
+                    {media?.team && <span>{media.team}</span>}
+                    <span>{saved(draft.updatedAt)}</span>
                   </p>
                 </div>
                 {confirming === draft.id ? (
@@ -108,7 +103,7 @@ export default function MediaDrafts({
                       Delete
                     </button>
                     <button
-                      className={primary}
+                      className={button}
                       disabled={busy}
                       aria-label={`Continue editing: ${draft.title || "Untitled draft"}`}
                       onClick={() => open(draft)}

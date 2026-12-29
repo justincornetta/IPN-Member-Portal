@@ -1,9 +1,15 @@
 "use client"
 import { useState } from "react"
-import {
-  STATUS_LABELS,
-  type WorkflowRequest
-} from "@/lib/leadership-workflows/domain"
+import type { WorkflowRequest } from "@/lib/leadership-workflows/domain"
+
+function displayDate(value: string) {
+  return new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC"
+  })
+}
 
 export default function MediaCalendar({
   records,
@@ -47,8 +53,7 @@ export default function MediaCalendar({
                 requestId: r.id,
                 date: media.postedBy,
                 title: r.title,
-                label: "Deadline",
-                status: STATUS_LABELS[r.status]
+                label: "Post by"
               }
             ]
       return [
@@ -61,8 +66,7 @@ export default function MediaCalendar({
             media.deliverables.length === 1
               ? r.title
               : `${r.title} · ${d.name}`,
-          label: d.status === "posted" ? "Posted" : "Scheduled",
-          status: STATUS_LABELS[r.status]
+          label: d.status === "posted" ? "Posted" : "Scheduled"
         }))
       ].filter((e) => e.date.startsWith(`${month}-`))
     })
@@ -78,10 +82,10 @@ export default function MediaCalendar({
       <button
         key={entry.id}
         onClick={() => open(entry.requestId)}
-        className={`w-full rounded-lg border p-2 text-left text-xs ${entry.label === "Posted" ? "border-emerald-200 bg-emerald-50" : entry.label === "Deadline" ? "border-amber-200 bg-amber-50" : "border-purple-200 bg-ipn-light"}`}
+        className={`w-full rounded-md p-2 text-left text-xs hover:underline ${entry.label === "Posted" ? "bg-emerald-50 text-emerald-900" : entry.label === "Post by" ? "bg-amber-50 text-amber-900" : "bg-ipn-light text-ipn-dark"}`}
       >
         <span className="block font-semibold">
-          {entry.label} · {entry.status}
+          {entry.label}
         </span>
         <span className="mt-1 block break-words">{entry.title}</span>
       </button>
@@ -104,7 +108,7 @@ export default function MediaCalendar({
           <button
             aria-label="Previous month"
             onClick={() => move(-1)}
-            className="rounded-lg border px-3 py-2"
+            className="rounded-lg border border-zinc-300 px-3 py-2"
           >
             ←
           </button>
@@ -115,37 +119,32 @@ export default function MediaCalendar({
             onChange={(e) => {
               if (/^\d{4}-\d{2}$/.test(e.target.value)) setMonth(e.target.value)
             }}
-            className="min-w-0 rounded-lg border px-3 py-2 text-sm"
+            className="min-w-0 rounded-lg border border-zinc-300 px-3 py-2 text-sm"
           />
           <button
             aria-label="Next month"
             onClick={() => move(1)}
-            className="rounded-lg border px-3 py-2"
+            className="rounded-lg border border-zinc-300 px-3 py-2"
           >
             →
           </button>
         </div>
       </div>
-      <p className="mt-3 text-xs text-zinc-500">
-        View request deadlines, scheduled posts and actual posting dates. Select
-        an entry to open its request. Cancelled requests are excluded. Requests
-        with a TBD date and asset-only requests are listed below the calendar.
-      </p>
-      <div className="mt-4 hidden grid-cols-7 gap-1 md:grid">
+      <div className="mt-4 hidden grid-cols-7 md:grid">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
           <p key={day} className="p-2 text-xs font-medium text-zinc-500">
             {day}
           </p>
         ))}
         {Array.from({ length: first.getUTCDay() }, (_, i) => (
-          <div key={`blank-${i}`} />
+          <div key={`blank-${i}`} className="border-t border-zinc-200" />
         ))}
         {Array.from({ length: days }, (_, i) => {
           const date = `${month}-${String(i + 1).padStart(2, "0")}`
           return (
             <div
               key={date}
-              className="min-h-28 min-w-0 rounded-lg border border-zinc-100 p-1.5"
+              className="min-h-28 min-w-0 border-t border-zinc-200 p-1.5"
             >
               <p className="mb-2 text-xs font-medium">{i + 1}</p>
               <div className="space-y-1">
@@ -158,7 +157,7 @@ export default function MediaCalendar({
       <div className="mt-4 space-y-3 md:hidden">
         {entries.map((entry) => (
           <div key={entry.id}>
-            <p className="mb-1 text-xs text-zinc-500">{entry.date}</p>
+            <p className="mb-1 text-xs text-zinc-500">{displayDate(entry.date)}</p>
             {item(entry)}
           </div>
         ))}
@@ -168,32 +167,24 @@ export default function MediaCalendar({
           No media deadlines or posts this month.
         </p>
       )}
-      <div className="mt-6 border-t border-zinc-200 pt-4">
-        <h3 className="text-sm font-semibold">TBD and needed-by requests</h3>
-        <p className="mt-1 text-xs text-zinc-500">
-          Not on the calendar: no fixed post date yet, or an asset IPN won&apos;t
-          post.
-        </p>
-        {unscheduled.length ? (
+      {unscheduled.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-sm font-semibold">Not on the calendar</h3>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {unscheduled.map((r) => {
               const date = r.media!.postedByTbd
                 ? "TBD"
                 : r.media!.postedBy
-                  ? new Date(`${r.media!.postedBy}T12:00:00Z`).toLocaleDateString(
-                      "en-US",
-                      { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }
-                    )
+                  ? displayDate(r.media!.postedBy)
                   : "Not set"
               return (
                 <li key={r.id}>
                   <button
                     onClick={() => open(r.id)}
-                    className="w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-left text-xs hover:border-ipn focus:outline-none focus-visible:ring-2 focus-visible:ring-ipn"
+                    className="w-full rounded-md bg-zinc-100 p-2 text-left text-xs hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ipn"
                   >
                     <span className="block font-semibold">
-                      {r.media!.assetOnly ? "Needed by" : "Post by"} {date} ·{" "}
-                      {STATUS_LABELS[r.status]}
+                      {r.media!.assetOnly ? "Needed by" : "Post by"} {date}
                     </span>
                     <span className="mt-1 block break-words">{r.title}</span>
                   </button>
@@ -201,10 +192,8 @@ export default function MediaCalendar({
               )
             })}
           </ul>
-        ) : (
-          <p className="mt-3 text-sm text-zinc-500">None right now.</p>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   )
 }
