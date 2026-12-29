@@ -195,10 +195,12 @@ create policy "Users can update own profile"
   on public.profiles for update
   using (auth.uid() = id);
 
+-- Profiles are created by the signup trigger only.
 drop policy if exists "Users can insert own profile" on public.profiles;
-create policy "Users can insert own profile"
-  on public.profiles for insert
-  with check (auth.uid() = id);
+
+-- Members cannot edit their own access level (role, admin_role, team, is_banned,
+-- exclude_from_analytics). That is enforced with column privileges: run
+-- migrations/20261225184257_protect_profile_admin_columns.sql after this file.
 
 
 -- ── 3. Auto-create profile on signup ────────────────────────
