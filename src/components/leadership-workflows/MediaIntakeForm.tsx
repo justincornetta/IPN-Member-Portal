@@ -2,7 +2,7 @@
 
 import { cloneElement, useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from "react"
 import {
-  MEDIA_FORMATS, mediaFormats, mediaDateLabel, mediaPlatformChoices, toggleMediaPlatform, text, date, url,
+  MEDIA_FORMATS, MEDIA_QUESTIONS, mediaFormats, mediaDateLabel, mediaPlatformChoices, toggleMediaPlatform, text, date, url,
   EVENT_FIELD_LABELS, emptyEventFields, eventFieldsText, hasEventFields,
   type Bootstrap, type EventFields, type MediaBrief, type WorkflowRequest
 } from "@/lib/leadership-workflows/domain"
@@ -125,6 +125,9 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
         field = "links"
         if (supportingLinks.length > 20) throw new Error("Use at most 20 supporting links.")
         supportingLinks.forEach((link) => url(link, "Supporting material", true))
+        for (const { key, label } of MEDIA_QUESTIONS) {
+          field = key; text(media[key], label, false, 2000)
+        }
         field = "destinationUrl"; url(media.destinationUrl, "Link for readers")
         if (media.linkPlacement?.trim() && !media.destinationUrl?.trim()) {
           throw new Error("Add the destination URL for the link instructions.")
@@ -231,6 +234,7 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
     },
     ...(assetOnly && media.usageNotes ? [{ label: "Usage notes", value: media.usageNotes, step: 2 }] : []),
     { label: "Files", value: supportingLinks.join("\n") || "None", step: 2 },
+    ...MEDIA_QUESTIONS.flatMap(({ key, label }) => media[key]?.trim() ? [{ label, value: media[key], step: 2 }] : []),
     ...(media.destinationUrl ? [{ label: "Link for readers", value: `${media.destinationUrl}\n${media.linkPlacement}`, step: 2 }] : [])
   ]
 
@@ -353,6 +357,9 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
           <Field label="Drive or Canva links, one per line (optional)">
             <textarea {...fieldProps("links")} rows={3} value={links} onChange={(e) => setLinks(e.target.value)} />
           </Field>
+          {MEDIA_QUESTIONS.map(({ key, label, placeholder }) => <Field key={key} label={`${label} (optional)`}>
+            <textarea {...fieldProps(key)} rows={2} maxLength={2000} placeholder={placeholder} value={media[key] || ""} onChange={(e) => patch({ [key]: e.target.value })} />
+          </Field>)}
           {showLink ? <div className={styles.linkBox}>
             <div className={styles.linkHeader}><strong>Link for readers</strong><button type="button" className={styles.textButton} onClick={() => {
               patch({ destinationUrl: "", linkPlacement: "" }); setShowLink(false); setError(null)

@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto"
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
 
 async function open(page: Page, request: APIRequestContext, title: string, scheduledDate: string) {
-  const media = { type: "announcement", team: "Media", brief: "Share it", postedBy: "2026-10-20", platforms: ["Instagram", "LinkedIn"], needsCopyHelp: true }
+  const media = { type: "announcement", team: "Media", brief: "Share it", postedBy: "2026-10-20", platforms: ["Instagram", "LinkedIn"], needsCopyHelp: true, reference: "https://www.instagram.com/p/example/ same layout" }
   const created = (await (await request.post("/api/admin/workflows", { data: { id: randomUUID(), kind: "media", title, media } })).json()).data
   const { data } = await (await request.get("/api/admin/workflows")).json()
   const saved = await request.patch(`/api/admin/workflows/${created.id}`, { data: {
     action: "media_save", revision: created.revision, ownerId: data.user.id, status: "assigned",
-    publication: { scheduledDate, assetUrl: "https://www.canva.com/design/example/edit" }
+    publication: { scheduledDate, assetUrl: "https://canva.link/example" }
   } })
   expect(saved.ok()).toBeTruthy()
   await page.goto("/workflow-preview/media")
@@ -43,6 +43,7 @@ for (const width of [1440, 390])
 
 test("a same-day post is offered, never filled in, and no link is needed to publish", async ({ page, request }) => {
   await open(page, request, "Annual recruitment", "2026-10-14")
+  await expect(page.getByRole("region", { name: "Past post or design to match" }).getByRole("link")).toHaveAttribute("href", "https://www.instagram.com/p/example/")
   const match = page.getByRole("group", { name: "Instagram post" })
   await expect(match).toContainText("Possible Instagram post, Oct 14")
   await page.getByLabel("Move request to").selectOption("posted")

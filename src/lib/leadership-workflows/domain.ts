@@ -55,6 +55,13 @@ export type Person = {
   team: string | null
 }
 export type AssetLink = { label: string; url: string }
+// Optional questions that save the Media team a round of follow-up.
+export const MEDIA_QUESTIONS = [
+  { key: "reference", label: "Past post or design to match", placeholder: "Link, and what you like about it" },
+  { key: "reuse", label: "Existing content to reuse", placeholder: "Link, and what to do with it: repost, cut into clips or update dates" },
+  { key: "featured", label: "People featured, and whether each agreed", placeholder: "Name: yes, no or asked" },
+  { key: "partners", label: "Partners to tag or credit", placeholder: "Handles, wording, hashtags, logo rules or share links" }
+] as const
 export const MEDIA_FORMATS = [
   "Media to advise",
   "Image",
@@ -145,6 +152,10 @@ export type MediaBrief = {
   caption: string
   usageNotes?: string // Asset-only: how partners may use the asset.
   additionalDetails?: string
+  reference?: string
+  reuse?: string
+  featured?: string
+  partners?: string
   links: AssetLink[]
   destinationUrl?: string
   linkPlacement?: string
@@ -191,6 +202,7 @@ export type MediaSlackChange = {
   note: string
   publishedUrl: string
   linkedinUrl?: string
+  assetUrl?: string // Set when a draft is ready for review.
   assetOnly?: boolean
   editedBy?: string
   edits?: MediaEdit[]
@@ -417,6 +429,15 @@ function parseEventFields(
     ? { eventDetails: eventFieldsText(fields), eventFields: fields }
     : { eventDetails: "" }
 }
+// Unanswered questions stay off the record, so older requests do not change.
+function parseQuestions(v: Record<string, unknown>) {
+  const answers: Partial<Record<(typeof MEDIA_QUESTIONS)[number]["key"], string>> = {}
+  for (const { key, label } of MEDIA_QUESTIONS) {
+    const answer = text(v[key], label, false, 2000)
+    if (answer) answers[key] = answer
+  }
+  return answers
+}
 export function parseMedia(value: unknown): MediaBrief {
   const v = object(value)
   const type = text(v.type, "Request type", true)
@@ -518,6 +539,7 @@ export function parseMedia(value: unknown): MediaBrief {
     caption,
     usageNotes: text(v.usageNotes, "Usage notes", false, 10000),
     additionalDetails: text(v.additionalDetails, "Additional details", false, 10000),
+    ...parseQuestions(v),
     links: links
       .map((l) => {
         const x = object(l)
@@ -655,6 +677,7 @@ export function parseMediaDraft(value: unknown): MediaBrief {
     caption: text(v.caption, "Post caption", false, 21004),
     usageNotes: text(v.usageNotes, "Usage notes", false, 10000),
     additionalDetails: text(v.additionalDetails, "Additional details", false, 10000),
+    ...parseQuestions(v),
     links: links.map((l) => {
       const x = object(l)
       return {
@@ -928,6 +951,7 @@ export function applyChange(
       record.title = text(v.title, "Idea name", true, 180)
       record.media = {
         ...m,
+        ...Object.fromEntries(MEDIA_QUESTIONS.map(({ key }) => [key, undefined])),
         ...edited,
         productionOwnerId: m.productionOwnerId,
         publisherId: m.publisherId,
@@ -1023,7 +1047,7 @@ export function applyChange(
           publisherId: old?.status === "posted" ? old.publisherId : ownerId,
           scheduledDate: date(d.scheduledDate, "Scheduled date", false),
           status: status as Deliverable["status"],
-          assetUrl: url(d.assetUrl, "Final asset", true),
+          assetUrl: url(d.assetUrl, "Final asset link"),
           publishedUrl: url(d.publishedUrl, "Published link"),
           ...(linkedinUrl ? { linkedinUrl } : {}),
           postedDate: date(d.postedDate, "Posted date", false)
@@ -1098,8 +1122,8 @@ export function applyChange(
       )
         throw new WorkflowError(
           status === "delivered"
-            ? "Add a final Drive or Canva link before marking the asset delivered."
-            : "Add a final Drive or Canva link before the request is ready to publish."
+            ? "Add a final asset link before marking the asset delivered."
+            : "Add a final asset link before the request is ready to publish."
         )
       if (
         status === "posted" &&

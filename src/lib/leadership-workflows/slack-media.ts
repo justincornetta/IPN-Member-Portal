@@ -1,5 +1,6 @@
 import {
   EVENT_FIELD_LABELS,
+  MEDIA_QUESTIONS,
   STATUS_LABELS,
   mediaFormats,
   mediaPostCaption,
@@ -167,6 +168,8 @@ export function detectMediaEdits(
   short("Link to include", a.destinationUrl || "", b.destinationUrl || "")
   short("Where to include it", a.linkPlacement || "", b.linkPlacement || "")
   long("Files", linkList(previous), linkList(next))
+  for (const { key, label } of MEDIA_QUESTIONS)
+    long(label, a[key] || "", b[key] || "")
   long("Additional details", a.additionalDetails || "", b.additionalDetails || "")
   return edits
 }
@@ -180,7 +183,12 @@ export function detectMediaSlackChange(
 ): MediaSlackChange {
   const edits =
     event === "edit" && previous ? detectMediaEdits(previous, next) : []
+  const assetUrl =
+    event !== "edit" && next.status === "director_review" && previous?.status !== "director_review"
+      ? next.media?.deliverables[0]?.assetUrl
+      : ""
   return {
+    ...(assetUrl ? { assetUrl } : {}),
     ...(edits.length ? { edits, editedBy: actorName } : {}),
     event,
     statusChanged: !!previous && previous.status !== next.status,
@@ -421,6 +429,18 @@ export function renderMediaThreadReply(
       `${mediaStatusEmoji(change.status)} Status: ${from} → ${mediaStatusLabel(change.status)}`.trim()
     )
   }
+  // An edit can send approved work back to review; its reply lists the edits.
+  if (change.statusChanged && change.status === "director_review" && change.event !== "edit") {
+    const submitter = mentionOrName(options.submitter, "Submitter")
+    const director = `<@${DIRECTOR_SLACK_ID}>`
+    if (change.assetUrl)
+      lines.push(`:art: Draft: ${escapeSlack(change.assetUrl)}`)
+    lines.push(
+      submitter === director
+        ? `${director}, please check the draft against your request and the brand guidelines.`
+        : `${submitter}, please check the draft against your request. ${director}, please check it against the brand guidelines.`
+    )
+  }
   if (change.scheduledDateChanged) {
     const planned = change.assetOnly
       ? "Planned delivery date"
@@ -456,7 +476,8 @@ export function mediaThreadReplyMessage(
   return {
     text,
     parse: "none" as const,
-    unfurl_links: false,
-    unfurl_media: false
+    // Let Slack preview a draft whose link it can open.
+    unfurl_links: Boolean(change.assetUrl),
+    unfurl_media: Boolean(change.assetUrl)
   }
 }

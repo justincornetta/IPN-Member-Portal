@@ -10,6 +10,7 @@ import {
   mediaJobsFor,
   mediaParentMessage,
   mediaStatusLabel,
+  mediaThreadReplyMessage,
   renderMediaParentText,
   renderMediaThreadReply,
   shouldBroadcastMediaReply,
@@ -554,4 +555,34 @@ test("long edited text is trimmed and cleared fields say removed", () => {
   assert.match(reply, /• \*Brief\* updated:\n> x{1499}…/)
   assert.match(reply, /• \*Additional details\*: _removed_/)
   assert.doesNotMatch(reply, /Luke/)
+})
+
+test("a draft sent for review shares its link and asks both reviewers to check it", () => {
+  const r = submitted({ reference: "https://www.instagram.com/p/example/ same layout" })
+  const reviewed = applyChange(r, {
+    action: "media_save", revision: r.revision, ownerId: luke.id, status: "director_review",
+    publication: { scheduledDate: "", assetUrl: "https://canva.link/example", publishedUrl: "", postedDate: "" }
+  }, luke, justin.id, people, now).record
+  const change = detectMediaSlackChange(r, reviewed, "saved")
+  const message = mediaThreadReplyMessage(change, { submitter: { name: justin.name, slackId: "U061Z7YC3DX" } })
+  assert.match(message.text, /Draft: https:\/\/canva\.link\/example/)
+  assert.match(message.text, /<@U061Z7YC3DX>, please check the draft against your request/)
+  assert.ok(message.text.includes(`<@${DIRECTOR_SLACK_ID}>, please check it against the brand guidelines`))
+  assert.equal(message.unfurl_links, true)
+  // The link is posted once, not on every later save.
+  assert.equal(detectMediaSlackChange(reviewed, reviewed, "saved").assetUrl, undefined)
+  const plain = { ...change, assetUrl: undefined }
+  assert.equal(mediaThreadReplyMessage(plain).unfurl_links, false)
+})
+
+test("optional questions are stored only when answered and can be cleared", () => {
+  assert.equal("reference" in submitted().media, false)
+  const r = submitted({ partners: " Tag @example ", featured: "Sam: asked" })
+  assert.equal(r.media.partners, "Tag @example")
+  const next = applyChange(r, {
+    action: "edit", revision: r.revision, title: r.title, media: { ...r.media, partners: "" }
+  }, justin, justin.id, people, now).record
+  assert.equal(next.media.partners, undefined)
+  assert.equal(next.media.featured, "Sam: asked")
+  assert.match(renderMediaThreadReply(detectMediaSlackChange(r, next, "edit")), /Partners to tag or credit\*: _removed_/)
 })

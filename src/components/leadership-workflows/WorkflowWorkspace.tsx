@@ -12,6 +12,7 @@ import {
 } from "react"
 import {
   MEDIA_FORMATS,
+  MEDIA_QUESTIONS,
   mediaDateLabel,
   mediaDeadline,
   mediaFormats,
@@ -1337,6 +1338,18 @@ function RequestForm({
                       onChange={(e) => setLinks(e.target.value)}
                     />
                   </Field>
+                  {MEDIA_QUESTIONS.map(({ key, label, placeholder }) => (
+                    <Field key={key} label={`${label} (optional)`}>
+                      <textarea
+                        className={input}
+                        rows={2}
+                        maxLength={2000}
+                        placeholder={placeholder}
+                        value={media[key] || ""}
+                        onChange={(e) => m({ [key]: e.target.value })}
+                      />
+                    </Field>
+                  ))}
               </div>
             </div>
             <div className="col-span-full">
@@ -1390,6 +1403,15 @@ function displayDate(value: string) {
         timeZone: "UTC"
       })
     : value
+}
+function LinkedText({ value }: { value: string }) {
+  return value.split(/(https:\/\/[^\s<>"]*[^\s<>".,;:!?)])/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all text-ipn underline">{part}</a>
+    ) : (
+      part
+    )
+  )
 }
 function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
   const media = r.media!
@@ -1548,6 +1570,13 @@ function MediaRequestSummary({ record: r }: { record: WorkflowRequest }) {
           )}
         </MediaSection>
       )}
+      {MEDIA_QUESTIONS.map(({ key, label }) => media[key] ? (
+        <MediaSection key={key} title={label}>
+          <p className="whitespace-pre-wrap break-words text-sm leading-6">
+            <LinkedText value={media[key]} />
+          </p>
+        </MediaSection>
+      ) : null)}
       {media.additionalDetails && (
         <MediaSection title="Notes for the Media team">
           <p className="whitespace-pre-wrap break-words text-sm leading-6">
@@ -1907,7 +1936,7 @@ function Production({
               </div>
             ) : (
               <>
-                  <Field label="Final asset link (Drive or Canva)">
+                  <Field label="Final asset link">
                     <input type="url" data-field="assetUrl" aria-invalid={invalid("assetUrl")} className={fieldClass("assetUrl")} value={details.assetUrl} onChange={(e) => update({ assetUrl: e.target.value })} />
                   </Field>
                   <Field label={assetOnly ? "Planned delivery date" : "Scheduled posting date"}>

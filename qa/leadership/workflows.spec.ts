@@ -220,7 +220,7 @@ test("general media request, shared assignment, review and request publication",
   await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(1)
   await expect(page.getByRole("button", { name: "Save production", exact: true })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Update status", exact: true })).toHaveCount(0)
-  expect(await page.getByLabel("Move request to").evaluate((element) => Boolean(element.compareDocumentPosition(document.querySelector('[aria-label="Final asset link (Drive or Canva)"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy()
+  expect(await page.getByLabel("Move request to").evaluate((element) => Boolean(element.compareDocumentPosition(document.querySelector('[aria-label="Final asset link"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy()
   await page.getByLabel("Media owner", { exact: true }).selectOption({ label: "Alex Morgan" })
   await page.getByLabel("Move request to").selectOption("accepted")
   await page.getByLabel("Review notes").fill("Complete brief, assigned to Alex.")
@@ -236,7 +236,7 @@ test("general media request, shared assignment, review and request publication",
   expect(history).toHaveLength(2)
   expect(history.find((activity: { event: string }) => activity.event === "saved").note).toBe("Complete brief, assigned to Alex.")
   const invalid = await request.patch(`/api/admin/workflows/${accepted.id}`, {
-    data: { revision: 2, action: "media_save", ownerId: saved.user.id, status: "assigned", publication: { assetUrl: "https://example.com/asset" } }
+    data: { revision: 2, action: "media_save", ownerId: saved.user.id, status: "assigned", publication: { assetUrl: "http://example.com/asset" } }
   })
   expect(invalid.status()).toBe(400)
   const unchanged = (await (await request.get("/api/admin/workflows")).json()).data.requests.find((record: { id: string }) => record.id === accepted.id)
@@ -259,7 +259,7 @@ test("general media request, shared assignment, review and request publication",
   await expect(page.getByLabel("Content status")).toHaveCount(0)
   await expect(page.getByLabel("Content owner (optional)")).toHaveCount(0)
   await page
-    .getByLabel("Final asset link (Drive or Canva)")
+    .getByLabel("Final asset link")
     .fill("https://www.canva.com/design/example/edit")
   await page.getByLabel("Scheduled posting date").fill("2026-10-19")
   await page
@@ -919,7 +919,7 @@ test("long media details scroll within the content pane and keep the sidebar ful
   await expect(
     page.getByRole("button", { name: "Add content item", exact: true })
   ).toHaveCount(0)
-  await expect(page.getByLabel("Final asset link (Drive or Canva)")).toHaveValue(
+  await expect(page.getByLabel("Final asset link")).toHaveValue(
     ""
   )
   const content = page.getByRole("region", {

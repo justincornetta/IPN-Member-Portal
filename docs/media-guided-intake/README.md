@@ -10,7 +10,7 @@ New requests at `/dashboard/admin/media` now use:
 
 1. **What's the idea?** Request-type cards, automatic submitter, event prefill, name, team, and brief.
 2. **When and where?** Posting deadline, channel and format choices, and urgency.
-3. **Copy and files.** Self-written copy or Media help, optional Drive/Canva links, and an optional reader destination with placement instructions.
+3. **Copy and files.** Self-written copy or Media help, optional Drive/Canva links, optional questions (a design to match, content to reuse, people featured, partners to credit), and an optional reader destination with placement instructions.
 4. **Anything else?** Internal notes and a complete summary with links back to the relevant step before sending.
 
 Back and review edits retain entries. Fields validate before continuing; final submission rechecks all steps. Failed saves preserve the brief and reuse the request ID for retry. Busy controls prevent repeated submission. Cancel creates no request. Native radio/checkbox controls, explicit field labels, linked helper/error text, step announcements through heading focus, and visible keyboard focus remain available.
@@ -71,7 +71,7 @@ Requested by Rosie (IPN assistant) with Justin's approval (Nov 25, 9:57 AM ET: "
 
 **C. Extras.**
 
-1. New status "Delivered: Ready for partner use" (`delivered`), only for asset-only requests. It needs a Media owner and a final Drive/Canva link. Asset-only requests can't be marked Published or given a published link; regular requests can't be marked Delivered.
+1. New status "Delivered: Ready for partner use" (`delivered`), only for asset-only requests. It needs a Media owner and a final asset link. Asset-only requests can't be marked Published or given a published link; regular requests can't be marked Delivered.
 2. For asset-only requests, step 3 becomes "Partner captions and usage notes". Copy is optional; partner captions are stored in `caption` and usage notes in `usageNotes`.
 3. "Placeholder, not ready for production" checkbox (`placeholder: true`), shown on the request, in the queue and at the top of the Slack post.
 4. The calendar lists TBD and asset-only requests under "TBD and needed-by requests" below the grid instead of hiding them. Delivered, Published and cancelled requests drop off that list.
