@@ -1251,7 +1251,7 @@ function RequestForm({
                   <input
                     type="url"
                     className={input}
-                    placeholder="https://…"
+                    placeholder={MEDIA_EXAMPLES.destinationUrl}
                     value={media.destinationUrl || ""}
                     onChange={(e) => m({ destinationUrl: e.target.value })}
                   />
@@ -1261,7 +1261,7 @@ function RequestForm({
                 >
                   <input
                     className={input}
-                    placeholder="Instagram bio, caption or email button"
+                    placeholder={MEDIA_EXAMPLES.linkPlacement}
                     value={media.linkPlacement || ""}
                     required={Boolean(media.destinationUrl?.trim())}
                     maxLength={1000}
@@ -1336,7 +1336,7 @@ function RequestForm({
                     </>
                   )}
                   <Field
-                    label="Drive or Canva links, one per line (optional)"
+                    label="Drive or Canva files to use (optional)"
                   >
                     <textarea
                       className={input}

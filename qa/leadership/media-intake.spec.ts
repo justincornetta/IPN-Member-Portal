@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Locator } from "@playwright/test"
 
 for (const width of [1440, 1280, 390]) {
   test(`guided media intake at ${width}px, cancellation retains the queue`, async ({ page }) => {
@@ -33,7 +33,7 @@ for (const width of [1440, 1280, 390]) {
     await form.getByRole("button", { name: "Continue", exact: true }).click()
     await form.getByRole("radio", { name: /Help me write it/ }).check()
     await form.getByRole("button", { name: "+ Add a link for readers", exact: true }).click()
-    await form.getByLabel("Past post or design to match (optional)").fill("https://www.instagram.com/p/example/ same layout")
+    await form.getByLabel("Example of the look you want (optional)").fill("https://www.instagram.com/p/example/ same layout")
     await form.getByLabel("Partners to tag or credit (optional)").fill("Tag @example")
     await form.getByLabel("Destination URL").fill("https://www.intercollegiatepsychedelics.net/mentorship/")
     await form.getByLabel("Where to include the link", { exact: true }).fill("Instagram bio and caption")
@@ -48,7 +48,7 @@ for (const width of [1440, 1280, 390]) {
     await form.getByLabel("Notes for the Media team (optional)").fill("Please coordinate with the Community team before posting.")
     await form.getByRole("heading", { name: "Review", exact: true }).scrollIntoViewIfNeeded()
     await page.screenshot({ path: `docs/media-guided-intake/screenshots/review-${width}.png` })
-    await expect(form.getByRole("button", { name: "Edit past post or design to match", exact: true })).toBeVisible()
+    await expect(form.getByRole("button", { name: "Edit example of the look you want", exact: true })).toBeVisible()
     await expect(form.getByText("Tag @example", { exact: true })).toBeVisible()
     await expect(form.getByRole("button", { name: "Send request", exact: true })).toBeEnabled()
     await form.getByRole("button", { name: "Send request", exact: true }).scrollIntoViewIfNeeded()
@@ -116,6 +116,21 @@ test("a failed submission keeps the brief and reuses its id on retry", async ({ 
   expect(ids[0]).toBe(ids[1])
 })
 
+// A box that is too small cuts its example off without any scrollbar.
+const exampleFits = (box: Locator) => box.evaluate((el: HTMLInputElement | HTMLTextAreaElement) => {
+  const style = getComputedStyle(el)
+  const probe = document.createElement("div")
+  const width = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const oneLine = el.tagName === "INPUT"
+  probe.style.cssText = `position:absolute;visibility:hidden;font:${style.font};letter-spacing:${style.letterSpacing};${oneLine ? "white-space:nowrap" : `width:${width}px`}`
+  probe.textContent = el.placeholder
+  document.body.append(probe)
+  const height = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+  const fits = oneLine ? probe.offsetWidth <= width : probe.offsetHeight <= height + 1
+  probe.remove()
+  return fits
+})
+
 for (const width of [1440, 390])
   test(`empty boxes show what to write, and examples do not count as answers, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
@@ -123,12 +138,11 @@ for (const width of [1440, 390])
     await page.getByRole("button", { name: "New media request", exact: true }).click()
     const form = page.getByRole("form", { name: "New media request" })
     await form.getByRole("radio", { name: "Event" }).check()
-    await expect(form.getByLabel("Existing event")).toHaveAccessibleDescription(/fills in the details/)
+    await expect(form.getByLabel("Existing event")).toHaveAccessibleDescription(/fill in the details/)
     for (const label of ["Give it a name", "Event name", "Kind of event", "Date and time", "Speaker or host", "How to join", "Event description"]) {
       const box = form.getByLabel(label, { exact: true })
       await expect(box).toHaveAttribute("placeholder", /\S/)
-      // Single-line examples must fit, or they are cut off.
-      expect(await box.evaluate((el) => el.tagName === "TEXTAREA" || el.scrollWidth <= el.clientWidth), label).toBeTruthy()
+      expect(await exampleFits(box), label).toBeTruthy()
     }
     await form.screenshot({ path: `/tmp/examples-idea-${width}.png` })
     await form.getByRole("button", { name: "Continue", exact: true }).click()
@@ -143,6 +157,9 @@ for (const width of [1440, 390])
     await form.getByLabel("Post by", { exact: true }).fill("2026-11-15")
     await form.getByRole("button", { name: "Continue", exact: true }).click()
     await form.getByRole("radio", { name: "I'll write it" }).check()
-    await expect(form.getByLabel("Post caption")).toHaveAttribute("placeholder", /call to action/)
+    await expect(form.getByLabel("Post caption")).toHaveAttribute("placeholder", /what people should do next/)
+    await form.getByRole("button", { name: "+ Add a link for readers", exact: true }).click()
+    for (const box of await form.locator("input[placeholder], textarea[placeholder]").all())
+      expect(await exampleFits(box), (await box.getAttribute("placeholder"))!).toBeTruthy()
     await form.screenshot({ path: `/tmp/examples-copy-${width}.png` })
   })

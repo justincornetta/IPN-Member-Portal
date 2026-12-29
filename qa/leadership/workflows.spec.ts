@@ -323,7 +323,7 @@ test("event prefill, mobile layout and Admin dropdown", async ({ page }) => {
   await page
     .getByRole("button", { name: "New media request", exact: true })
     .click()
-  await page.getByRole("radio", { name: "Event", exact: true }).check()
+  await page.getByRole("radio", { name: /^Event/ }).check()
   await page.getByLabel("Existing event").selectOption("demo-event")
   await expect(page.getByLabel("Give it a name", { exact: true })).toHaveValue(
     "IPN Labs research seminar"
@@ -364,10 +364,10 @@ test("guided intake validates each step, preserves edits, and sends only after r
   await expect(channels.getByLabel("Media to advise", { exact: true })).toBeChecked()
   await form.getByRole("button", { name: "Continue", exact: true }).click()
   await form.getByRole("radio", { name: /Help me write it/ }).check()
-  await form.getByLabel("Drive or Canva links, one per line (optional)", { exact: true }).fill("https://example.com/file")
+  await form.getByLabel("Drive or Canva files to use (optional)", { exact: true }).fill("https://example.com/file")
   await form.getByRole("button", { name: "Continue", exact: true }).click()
   await expect(form.getByRole("alert")).toContainText("Google Drive or Canva")
-  await form.getByLabel("Drive or Canva links, one per line (optional)", { exact: true }).fill("https://drive.google.com/file/d/brief/view")
+  await form.getByLabel("Drive or Canva files to use (optional)", { exact: true }).fill("https://drive.google.com/file/d/brief/view")
   await form.getByRole("button", { name: "+ Add a link for readers", exact: true }).click()
   await form.getByLabel("Destination URL").fill("https://example.com/meetup")
   await form.getByRole("button", { name: "Continue", exact: true }).click()

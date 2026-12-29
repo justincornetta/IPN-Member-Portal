@@ -57,28 +57,30 @@ export type Person = {
 export type AssetLink = { label: string; url: string }
 // Optional questions that save the Media team a round of follow-up.
 export const MEDIA_QUESTIONS = [
-  { key: "reference", label: "Past post or design to match", placeholder: "Link, and what you like about it" },
-  { key: "reuse", label: "Existing content to reuse", placeholder: "Link, and what to do with it: repost, cut into clips or update dates" },
+  { key: "reference", label: "Example of the look you want", placeholder: "Paste a link to a past post or design, and say what you like about it" },
+  { key: "reuse", label: "Existing content to reuse", placeholder: "Paste a link to an older post or video, and say what to do with it, such as repost it or cut it into clips" },
   { key: "featured", label: "Who will be shown or named?", placeholder: "List each person and whether they've agreed to be in the post" },
-  { key: "partners", label: "Partners to tag or credit", placeholder: "Handles, wording, hashtags, logo rules or share links" }
+  { key: "partners", label: "Partners to tag or credit", placeholder: "List each partner's handle or website, and any wording or logo rules they gave you" }
 ] as const
 // Example text shown inside empty boxes on the new and edit request forms.
 export const MEDIA_EXAMPLES = {
-  title: "Short name for the request queue",
-  team: "Who is asking, such as Community",
-  brief: "What to share, who it's for and what people should do",
-  eventBrief: "What the event is about, who it's for and what people should do",
-  caption: "Opening line, main message, key details, call to action and any links",
-  partnerCaption: "Text partners can post with the asset",
-  usageNotes: "Who may use it, where, and any rules, such as tagging IPN",
-  links: "https://…\nCheck that the Media team can open each link",
-  additionalDetails: "Extra context or preferences. This is not published.",
+  title: "Such as Mentorship launch post",
+  team: "IPN team asking, such as Community",
+  brief: "What do you want to share? Who is it for, and what should they do after seeing it?",
+  eventBrief: "What is the event about? Who is it for, and what should they do, such as register?",
+  caption: "Write the full post: an opening line, the main message, key details, and what people should do next, with any links",
+  partnerCaption: "Write the text partners can post with the asset",
+  usageNotes: "Say who can use it, where, and any rules, such as tagging IPN",
+  links: "Paste a link to each photo, logo or draft, one per line. Share the files with the Media team first.",
+  destinationUrl: "The link people should open",
+  linkPlacement: "Such as the caption or bio",
+  additionalDetails: "Anything else the Media team should know. This won't be published.",
   event: {
-    name: "Public title of the event",
-    kind: "IPN Labs, webinar, workshop or meetup",
-    time: "Date, start and end time, time zone",
-    leader: "Who is speaking, leading or hosting",
-    howTo: "Address, or how to join online"
+    name: "The title people will see",
+    kind: "Such as webinar or meetup",
+    time: "Such as Jan 20, 6 to 7 PM ET",
+    leader: "Names of the speakers or hosts",
+    howTo: "Sign-up link, Zoom link or address"
   }
 } as const
 // Date and list boxes can't hold example text, so theirs sits below.
@@ -87,7 +89,7 @@ export const mediaDateHint = (media: { assetOnly?: boolean }) =>
     ? "The day the asset should be ready, not a posting date."
     : "The last day it can go live, not the event date."
 export const EXISTING_EVENT_HINT =
-  "Choosing an event fills in the details below."
+  "If it's already in the portal, choose it to fill in the details below."
 export const MEDIA_FORMATS = [
   "Media to advise",
   "Image",

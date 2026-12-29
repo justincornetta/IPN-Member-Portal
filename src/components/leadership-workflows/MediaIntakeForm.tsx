@@ -14,10 +14,10 @@ const eventFieldMax: Record<keyof EventFields, number> = {
   name: 300, kind: 150, time: 300, leader: 1000, howTo: 2000
 }
 const types = [
-  ["event", "Event"],
-  ["announcement", "Announcement"],
-  ["campaign", "Campaign (several posts)"],
-  ["educational", "Educational content"]
+  ["event", "Event", "Promote something with a date"],
+  ["announcement", "Announcement", "Share news with the network"],
+  ["campaign", "Campaign", "Several posts on one theme"],
+  ["educational", "Educational content", "Teach or explain a topic"]
 ] as const
 
 function toggleChoice(current: string[], value: string) {
@@ -264,10 +264,10 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
           <fieldset>
             <legend>What kind of request is it?</legend>
             <div className={styles.cards}>
-              {types.map(([value, label]) => <label key={value} className={styles.card}>
+              {types.map(([value, label, hint]) => <label key={value} className={styles.card}>
                 <input type="radio" name={`${prefix}-type`} value={value} checked={media.type === value}
                   onChange={() => patch({ type: value, eventId: "", eventDetails: "", eventFields: undefined })} />
-                <strong>{label}</strong>
+                <span><strong>{label}</strong><span className={styles.hint}>{hint}</span></span>
               </label>)}
             </div>
           </fieldset>
@@ -304,7 +304,7 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
         {step === 1 && <>
           <label className={styles.card}>
             <input type="checkbox" checked={assetOnly} onChange={(e) => patch({ assetOnly: e.target.checked, platforms: [mediaPlatformChoices(e.target.checked)[0]] })} />
-            <strong>Asset for partner/internal use, not posted</strong>
+            <span><strong>Asset for partner/internal use, not posted</strong><span className={styles.hint}>Such as a media kit for partners to post. IPN won&apos;t publish it.</span></span>
           </label>
           <div className={styles.field}>
             <Field label={dateLabel} hint={mediaDateHint(media)}>
@@ -330,14 +330,14 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
               }} />{format}
             </label>)}
           </div></fieldset>
-          <p className={styles.hint}>Need outputs on different dates? Send them as separate requests.</p>
+          <p className={styles.hint}>Not sure? Keep “Media to advise” and the Media team will choose. If you need posts on different dates, send a separate request for each.</p>
           <label className={styles.card}>
             <input type="checkbox" checked={media.urgent} onChange={(e) => patch({ urgent: e.target.checked })} />
-            <strong>Urgent (alerts the media review lead)</strong>
+            <span><strong>Urgent</strong><span className={styles.hint}>Marks it urgent in the Slack message to the media review lead.</span></span>
           </label>
           <label className={styles.card}>
             <input type="checkbox" checked={Boolean(media.placeholder)} onChange={(e) => patch({ placeholder: e.target.checked })} />
-            <strong>Placeholder, not ready for production</strong>
+            <span><strong>Placeholder, not ready for production</strong><span className={styles.hint}>Holds a spot. The Media team won&apos;t start until you confirm the details.</span></span>
           </label>
         </>}
         {step === 2 && <>
@@ -345,11 +345,11 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
             <legend>{assetOnly ? "Who's writing partner captions? (optional)" : "Who's writing the copy?"}</legend>
             <div className={styles.cards}>
               {(assetOnly
-                ? [["self", "I'll write them"], ["help", "Help me write them"]]
-                : [["self", "I'll write it"], ["help", "Help me write it"]]
-              ).map(([value, label]) => <label key={value} className={styles.card}>
+                ? [["self", "I'll write them", "I have captions ready"], ["help", "Help me write them", "The Media team writes them from my description"]]
+                : [["self", "I'll write it", "I have a caption ready"], ["help", "Help me write it", "The Media team writes it from my description"]]
+              ).map(([value, label, hint]) => <label key={value} className={styles.card}>
                 <input type="radio" name={`${prefix}-copy`} checked={copyChoice === value} onChange={() => { setCopyChoice(value); patch({ needsCopyHelp: value === "help" }) }} />
-                <strong>{label}</strong>
+                <span><strong>{label}</strong><span className={styles.hint}>{hint}</span></span>
               </label>)}
             </div>
           </fieldset>
@@ -359,18 +359,18 @@ export default function MediaIntakeForm({ data, initialMedia, draft, busy, save,
           </> : (copyChoice === "self" || media.caption) && <>
             <Field label="Post caption"><textarea {...fieldProps("caption")} placeholder={MEDIA_EXAMPLES.caption} rows={14} maxLength={20002} value={media.caption} onChange={(e) => patch({ caption: e.target.value })} /></Field>
           </>}
-          <Field label="Drive or Canva links, one per line (optional)">
+          <Field label="Drive or Canva files to use (optional)">
             <textarea {...fieldProps("links")} placeholder={MEDIA_EXAMPLES.links} rows={3} value={links} onChange={(e) => setLinks(e.target.value)} />
           </Field>
           {MEDIA_QUESTIONS.map(({ key, label, placeholder }) => <Field key={key} label={`${label} (optional)`}>
-            <textarea {...fieldProps(key)} rows={2} maxLength={2000} placeholder={placeholder} value={media[key] || ""} onChange={(e) => patch({ [key]: e.target.value })} />
+            <textarea {...fieldProps(key)} rows={3} maxLength={2000} placeholder={placeholder} value={media[key] || ""} onChange={(e) => patch({ [key]: e.target.value })} />
           </Field>)}
           {showLink ? <div className={styles.linkBox}>
             <div className={styles.linkHeader}><strong>Link for readers</strong><button type="button" className={styles.textButton} onClick={() => {
               patch({ destinationUrl: "", linkPlacement: "" }); setShowLink(false); setError(null)
             }}>Remove reader link</button></div>
-            <Field label="Destination URL"><input {...fieldProps("destinationUrl")} type="url" maxLength={2000} placeholder="https://…" value={media.destinationUrl || ""} onChange={(e) => patch({ destinationUrl: e.target.value })} /></Field>
-            <Field label="Where to include the link"><input {...fieldProps("linkPlacement")} placeholder="Instagram bio, caption or email button" maxLength={1000} value={media.linkPlacement || ""} onChange={(e) => patch({ linkPlacement: e.target.value })} /></Field>
+            <Field label="Destination URL"><input {...fieldProps("destinationUrl")} type="url" maxLength={2000} placeholder={MEDIA_EXAMPLES.destinationUrl} value={media.destinationUrl || ""} onChange={(e) => patch({ destinationUrl: e.target.value })} /></Field>
+            <Field label="Where to include the link"><input {...fieldProps("linkPlacement")} placeholder={MEDIA_EXAMPLES.linkPlacement} maxLength={1000} value={media.linkPlacement || ""} onChange={(e) => patch({ linkPlacement: e.target.value })} /></Field>
           </div> : <button type="button" className={styles.textButton} onClick={() => setShowLink(true)}>+ Add a link for readers</button>}
         </>}
         {step === 3 && <>
