@@ -32,6 +32,10 @@ export const PAGES = [
   ["16-profile-active-member", "/dashboard/profile", ACTIVE],
   ["17-resources", "/dashboard/resources", ACTIVE],
   ["18-whatsapp-member", "/dashboard/whatsapp", ACTIVE],
+  ["19-bulletin", "/dashboard/bulletin", ACTIVE],
+  ["20-bulletin-post", "/dashboard/bulletin/00000000-0000-4000-8000-900000000001", ACTIVE],
+  ["21-bulletin-new", "/dashboard/bulletin/new", ACTIVE],
+  ["22-bulletin-review", "/dashboard/bulletin?view=review", "00000000-0000-4000-8000-b00000000001"],
 ]
 
 const browser = await chromium.launch()

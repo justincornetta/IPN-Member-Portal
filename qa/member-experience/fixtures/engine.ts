@@ -16,6 +16,9 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
   connections: [["requester_id", "addressee_id"]],
   member_onboarding_progress: [["user_id"]],
   member_contacts: [["user_id"]],
+  bulletin_interests: [["post_id", "user_id"]],
+  bulletin_reports: [["post_id", "reporter_id"]],
+  bulletin_email_preferences: [["user_id"]],
 }
 
 const globalState = globalThis as typeof globalThis & { __ipnQaState?: QaState }
@@ -172,6 +175,9 @@ function withDefaults(tableName: string, row: Row): Row {
   if (!("id" in row) && !["member_onboarding_progress", "member_contacts"].includes(tableName)) base.id = nextId("uuid")
   if (tableName === "conference_rsvps" || tableName === "conference_meetup_rsvps") base.is_visible = true
   if (tableName === "connections") base.status = "pending"
+  if (tableName === "bulletin_posts") Object.assign(base, { status: "pending", review_note: null, published_at: null, broadcast_at: null })
+  if (tableName === "bulletin_reports") base.resolved_at = null
+  if (tableName === "member_notification_deliveries") base.attempt_count = 0
   return { ...base, ...row }
 }
 

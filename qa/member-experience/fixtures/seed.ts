@@ -405,7 +405,26 @@ export function seedDatabase(): Record<string, Row[]> {
   // Jordan last visited six days ago; Maya has never seen "What's new".
   const auth_metadata: Row[] = [{ user_id: QA_USERS.activeMember.id, data: { whats_new_seen_at: at(-6, 12) } }]
 
+  // The bulletin: four live posts, two waiting for review and one report.
+  const post = (n: number, author: string, hours: number, fields: Row): Row => ({
+    id: uuid("9", n), author_id: author, link_url: null, who_can_join: null, time_needed: null, ethics_approval: null, closes_on: null,
+    status: "published", review_note: null, reviewed_by: null, reviewed_at: null,
+    published_at: hoursFromNow(-hours), broadcast_at: hoursFromNow(-hours), created_at: hoursFromNow(-hours - 5), updated_at: hoursFromNow(-hours), ...fields,
+  })
+  const waiting = { status: "pending", published_at: null, broadcast_at: null }
+  const bulletin_posts: Row[] = [
+    post(1, member(1), 3, { kind: "study", title: "Interviewing people who took part in a psilocybin trial", body: "We want to understand what participants expected before their first session and how that compared with what happened. Interviews are over Zoom and everything is anonymized before analysis.\n\nIf you know someone who might be interested, please pass this on.", who_can_join: "Adults who completed a psilocybin trial", time_needed: "One 45-minute interview", ethics_approval: "IRB 2026-0417 (sample)", closes_on: dateOnly(37) }),
+    post(2, member(17), 20, { kind: "research", title: "Preprint: a small-sample EEG pipeline you can reuse", body: "Two years of trial and error, written up so nobody else has to repeat it. The code and an example dataset are linked. I would love feedback on the artifact rejection step.", link_url: "https://example.org/eeg-pipeline" }),
+    post(3, member(15), 44, { kind: "opportunity", title: "Research assistant, part time, remote", body: "Our clinic is hiring a research assistant for ten hours a week. Good fit for a final-year student. You would help with scheduling, data entry and follow-up calls.", link_url: "https://example.org/ra-role", closes_on: dateOnly(21) }),
+    post(4, member(3), 70, { kind: "community", title: "Starting a chapter in Ann Arbor", body: "We have twelve people and a room. What did you do in your first month that worked?" }),
+    post(5, member(29), 2, { kind: "study", title: "Survey on sleep after psilocybin therapy", body: "I am looking for people to answer a short survey about sleep. It takes ten minutes and is anonymous.", who_can_join: "Adults 21 and over in Canada", time_needed: "One 10-minute survey", ethics_approval: "REB 26-118 (sample)", link_url: "https://example.org/sleep-survey", ...waiting }),
+    post(6, member(23), 6, { kind: "opportunity", title: "Small grants for campus education events", body: "Our foundation is funding ten student-led education events this spring, up to $1,500 each.", link_url: "https://example.org/grants", closes_on: dateOnly(50), ...waiting }),
+  ]
+  const bulletin_interests: Row[] = []
+  const bulletin_reports: Row[] = [{ id: uuid("8", 1), post_id: uuid("9", 4), reporter_id: member(6), reason: "spam", created_at: hoursFromNow(-5), resolved_at: null }]
+
   return {
+    bulletin_posts, bulletin_interests, bulletin_reports, bulletin_email_preferences: [],
     auth_metadata,
     profiles, member_education: education, events, event_registrations, event_ticket_access: [],
     conferences, conference_rsvps, conference_meetup_rsvps, past_conferences,

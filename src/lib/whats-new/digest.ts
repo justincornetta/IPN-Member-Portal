@@ -4,7 +4,7 @@
  * one link to where each category lives.
  */
 
-export type WhatsNewSectionKey = "events" | "conferences" | "resources" | "community" | "portal"
+export type WhatsNewSectionKey = "events" | "conferences" | "resources" | "bulletin" | "community" | "portal"
 
 export type WhatsNewLink = { label: string; href: string }
 
@@ -41,6 +41,8 @@ export type WhatsNewInput = {
     discounts: Discount[] | null
   }[]
   resources: { resource_type: string; published_at: string | null; created_at?: string | null }[]
+  /** Bulletin posts by other members, approved since `since`. */
+  bulletinCount?: number
   /** Requests waiting on the member, old and new. */
   requests: { created_at: string | null }[]
   /** Requests the member sent that were accepted since `since`. */
@@ -147,6 +149,18 @@ function resourcesSection(input: WhatsNewInput, since: number): WhatsNewSection 
   }
 }
 
+function bulletinSection(input: WhatsNewInput): WhatsNewSection | null {
+  const count = input.bulletinCount ?? 0
+  if (!count) return null
+  return {
+    key: "bulletin",
+    title: "Bulletin",
+    count,
+    summary: plural(count, "new post from members", "new posts from members"),
+    more: { label: "All posts", href: "/dashboard/bulletin" },
+  }
+}
+
 function communitySection(input: WhatsNewInput, since: number): WhatsNewSection | null {
   const newRequests = input.requests.filter((request) => isAfter(request.created_at, since)).length
   const count = newRequests + input.acceptedCount + input.newMemberCount
@@ -201,6 +215,7 @@ export function buildWhatsNew(input: WhatsNewInput): WhatsNewDigest {
     eventsSection(input, since, now),
     conferencesSection(input, since, now),
     resourcesSection(input, since),
+    bulletinSection(input),
     communitySection(input, since),
     portalSection(input, since, now),
   ].filter((section): section is WhatsNewSection => section !== null)

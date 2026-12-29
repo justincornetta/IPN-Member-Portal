@@ -1,11 +1,12 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js"
+import { bulletinToday } from "@/lib/bulletin/posts"
 import { buildWhatsNew, type WhatsNewInput } from "./digest"
 import { loadPortalUpdates } from "./member-update-prs"
 
 /** Counts everything that changed since `since`, per category. */
 export async function loadWhatsNew(supabase: SupabaseClient, user: User, since: string) {
   const now = new Date().toISOString()
-  const [events, recordings, conferences, resources, requests, accepted, newMembers, portalUpdates] = await Promise.all([
+  const [events, recordings, conferences, resources, requests, accepted, newMembers, portalUpdates, bulletin] = await Promise.all([
     supabase
       .from("events")
       .select("starts_at, created_at")
@@ -47,6 +48,13 @@ export async function loadWhatsNew(supabase: SupabaseClient, user: User, since: 
       .neq("id", user.id)
       .gt("created_at", since),
     loadPortalUpdates(),
+    supabase
+      .from("bulletin_posts")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published")
+      .neq("author_id", user.id)
+      .gt("published_at", since)
+      .or(`closes_on.is.null,closes_on.gte.${bulletinToday()}`),
   ])
 
   return buildWhatsNew({
@@ -57,6 +65,7 @@ export async function loadWhatsNew(supabase: SupabaseClient, user: User, since: 
     conferences: (conferences.data ?? []) as WhatsNewInput["conferences"],
     resources: (resources.data ?? []) as WhatsNewInput["resources"],
     requests: (requests.data ?? []) as WhatsNewInput["requests"],
+    bulletinCount: bulletin.count ?? 0,
     acceptedCount: accepted.count ?? 0,
     newMemberCount: newMembers.count ?? 0,
     portalUpdates,

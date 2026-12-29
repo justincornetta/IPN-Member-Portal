@@ -27,9 +27,11 @@ import { activationSummary, isProfileMilestoneComplete } from "./activation-mode
 import UpcomingEventsCarousel from "./UpcomingEventsCarousel"
 import ActivationChecklist from "./ActivationChecklist"
 import FeaturedMembersPreview from "./FeaturedMembersPreview"
+import BulletinPreview from "./BulletinPreview"
 import WhatsNewButton from "./WhatsNewButton"
 import WhatsNewVisit from "./WhatsNewVisit"
 import { updatesLine } from "@/lib/whats-new/digest"
+import { loadPublishedPosts } from "@/lib/bulletin/load"
 import { loadWhatsNew } from "@/lib/whats-new/load"
 import { whatsNewWindow } from "@/lib/whats-new/window"
 import { recommendFeaturedMembers } from "./featured-member-recommendations"
@@ -273,6 +275,7 @@ export default async function DashboardPage() {
     connectionParticipationResult,
     featuredConnectionResult,
     whatsNew,
+    bulletinPosts,
   ] = await Promise.all([
     getDashboardProfile(user.id),
     supabase
@@ -338,6 +341,8 @@ export default async function DashboardPage() {
       .select("requester_id, addressee_id, status")
       .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
     loadWhatsNew(supabase, user, whatsNewSince),
+    // Home never waits on, or fails because of, the bulletin.
+    loadPublishedPosts(supabase, { limit: 3 }).catch(() => []),
   ])
 
   const profile = profileResult.data as MemberProfile | null
@@ -574,6 +579,8 @@ export default async function DashboardPage() {
           conferences={conferenceRecords}
           registeredMeetupIds={registeredMeetupIds}
         />
+
+        <BulletinPreview posts={bulletinPosts} />
 
         <ConferencesPreview conferences={conferenceRecords} />
 
