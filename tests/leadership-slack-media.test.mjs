@@ -395,7 +395,8 @@ test("thread replies mention the submitter, tag a new owner only on assignment, 
       previousScheduledDate: "2026-11-16",
       scheduledDate: "2026-11-16",
       note: "",
-      publishedUrl: "https://www.instagram.com/p/example/"
+      publishedUrl: "https://www.instagram.com/p/example/",
+      linkedinUrl: "https://www.linkedin.com/feed/update/urn:li:share:1/"
     },
     { submitter, owner }
   )
@@ -404,6 +405,7 @@ test("thread replies mention the submitter, tag a new owner only on assignment, 
     /:tada: Status: :large_green_circle: Approved: Ready to Publish → :tada: Published/
   )
   assert.match(published, /:tada: Published: https:\/\/www\.instagram\.com\/p\/example\//)
+  assert.match(published, /:tada: LinkedIn: https:\/\/www\.linkedin\.com\//)
   const missing = renderMediaThreadReply(
     {
       event: "saved",

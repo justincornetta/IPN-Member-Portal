@@ -547,6 +547,21 @@ test("request publication keeps one record and records Published atomically from
       }),
     /actual posting date/
   )
+  const linkedinUrl = "https://www.linkedin.com/feed/update/urn:li:share:1/"
+  const withLinkedin = (url, postedDate = "") =>
+    change(r, "publication", member, {
+      ownerId: member.id,
+      publication: { ...publication, linkedinUrl: url, postedDate }
+    })
+  assert.equal(
+    withLinkedin(linkedinUrl, "2026-10-05").media.deliverables[0].linkedinUrl,
+    linkedinUrl
+  )
+  assert.throws(() => withLinkedin(linkedinUrl), /actual posting date/)
+  assert.throws(
+    () => withLinkedin("https://notlinkedin.com/post", "2026-10-05"),
+    /linkedin\.com address/
+  )
   for (const status of [
     "accepted",
     "assigned",

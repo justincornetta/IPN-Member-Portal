@@ -1767,11 +1767,18 @@ function Production({
     scheduledDate: publication?.scheduledDate || "",
     assetUrl: publication?.assetUrl || "",
     publishedUrl: publication?.publishedUrl || "",
+    linkedinUrl: publication?.linkedinUrl || "",
     postedDate: publication?.postedDate || ""
   })
   const locked = r.status === "posted"
   const assetOnly = Boolean(r.media!.assetOnly)
   const legacyMultiple = r.media!.deliverables.length > 1
+  // A LinkedIn-only request needs just the one Published link.
+  const { platforms } = r.media!
+  const asksLinkedin =
+    Boolean(publication?.linkedinUrl) ||
+    platforms.includes("Media to advise") ||
+    (platforms.includes("LinkedIn") && platforms.length > 1)
   const [problem, setProblem] = useState<{
     message: string
     fields: PublicationField[]
@@ -1910,6 +1917,11 @@ function Production({
                   <Field label="Published link (optional)">
                     <input type="url" className={input} value={details.publishedUrl} onChange={(e) => update({ publishedUrl: e.target.value })} />
                   </Field>
+                  {asksLinkedin && (
+                    <Field label="LinkedIn post link (optional)">
+                      <input type="url" className={input} value={details.linkedinUrl} onChange={(e) => update({ linkedinUrl: e.target.value })} />
+                    </Field>
+                  )}
                   <Field label="Actual posting date">
                     <input type="date" data-field="postedDate" aria-invalid={invalid("postedDate")} className={fieldClass("postedDate")} value={details.postedDate} onChange={(e) => update({ postedDate: e.target.value })} />
                   </Field>

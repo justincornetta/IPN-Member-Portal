@@ -65,6 +65,10 @@ export function mediaPublishedUrl(r?: WorkflowRequest | null) {
   return items.find((d) => d.publishedUrl)?.publishedUrl || ""
 }
 
+export function mediaLinkedinUrl(r?: WorkflowRequest | null) {
+  return r?.media?.deliverables?.find((d) => d.linkedinUrl)?.linkedinUrl || ""
+}
+
 export function displayField(value?: string | null) {
   const text = value?.trim()
   return text ? text : "Not set"
@@ -191,6 +195,7 @@ export function detectMediaSlackChange(
     scheduledDate: mediaScheduledDate(next),
     note,
     publishedUrl: mediaPublishedUrl(next),
+    ...(mediaLinkedinUrl(next) ? { linkedinUrl: mediaLinkedinUrl(next) } : {}),
     ...(next.media?.assetOnly ? { assetOnly: true } : {})
   }
 }
@@ -433,6 +438,8 @@ export function renderMediaThreadReply(
   }
   if (change.status === "posted" && change.publishedUrl)
     lines.push(`:tada: Published: ${escapeSlack(change.publishedUrl)}`)
+  if (change.status === "posted" && change.linkedinUrl)
+    lines.push(`:tada: LinkedIn: ${escapeSlack(change.linkedinUrl)}`)
   if (
     (change.status === "needs_information" || change.status === "cancelled") &&
     change.note

@@ -124,6 +124,7 @@ export type Deliverable = {
   status: "planned" | "in_production" | "review" | "ready" | "posted"
   assetUrl: string
   publishedUrl: string
+  linkedinUrl?: string // Pasted by hand; the portal has no LinkedIn connection.
   postedDate: string
 }
 export type MediaBrief = {
@@ -189,6 +190,7 @@ export type MediaSlackChange = {
   scheduledDate: string
   note: string
   publishedUrl: string
+  linkedinUrl?: string
   assetOnly?: boolean
   editedBy?: string
   edits?: MediaEdit[]
@@ -763,18 +765,19 @@ export function missingPublicationFields(
   current: Status,
   desired: Status,
   assetOnly: boolean | undefined,
-  details: Partial<Record<PublicationField | "publishedUrl", unknown>>
+  details: Partial<Record<PublicationField | "publishedUrl" | "linkedinUrl", unknown>>
 ): { fields: PublicationField[]; message: string } | null {
   const has = (key: PublicationField) =>
     typeof details[key] === "string" && Boolean((details[key] as string).trim())
-  const publishedUrl =
-    typeof details.publishedUrl === "string" && details.publishedUrl.trim()
+  const hasLink = [details.publishedUrl, details.linkedinUrl].some(
+    (link) => typeof link === "string" && link.trim()
+  )
   const needed = new Set<PublicationField>()
   if (desired === "ready_to_post" || desired === "delivered")
     needed.add("assetUrl")
   // Any stage can move to Published once the posting date is recorded.
   // The link is optional: Instagram's is found from the analytics refresh.
-  if (!assetOnly && (desired === "posted" || Boolean(publishedUrl))) {
+  if (!assetOnly && (desired === "posted" || hasLink)) {
     needed.add("postedDate")
   }
   const fields = (["assetUrl", "postedDate"] as const).filter(
@@ -797,6 +800,12 @@ export function mediaNextStatuses(status: Status, assetOnly?: boolean): Status[]
   return status === "posted"
     ? []
     : mediaStages(assetOnly).filter((stage) => stage !== status)
+}
+function linkedinLink(value: unknown) {
+  const link = url(value, "LinkedIn post link")
+  if (link && !/(^|\.)linkedin\.com$/.test(new URL(link).hostname))
+    throw new WorkflowError("The LinkedIn post link must be a linkedin.com address.")
+  return link
 }
 export function applyChange(
   current: WorkflowRequest,
@@ -955,7 +964,8 @@ export function applyChange(
           )
         const publishedUrl = url(publication.publishedUrl, "Published link")
         const postedDate = date(publication.postedDate, "Posted date", false)
-        if (publishedUrl && !postedDate)
+        const linkedinUrl = linkedinLink(publication.linkedinUrl)
+        if ((publishedUrl || linkedinUrl) && !postedDate)
           throw new WorkflowError(
             "Add the actual posting date with the published link."
           )
@@ -1003,6 +1013,7 @@ export function applyChange(
           text(d.assigneeId, "Deliverable owner", false, 36)
         )
         const ownerId = assigneeId || m.productionOwnerId
+        const linkedinUrl = linkedinLink(d.linkedinUrl)
         const result: Deliverable = {
           id: deliverableId,
           name: text(d.name, "Deliverable name", true, 150),
@@ -1014,6 +1025,7 @@ export function applyChange(
           status: status as Deliverable["status"],
           assetUrl: url(d.assetUrl, "Final asset", true),
           publishedUrl: url(d.publishedUrl, "Published link"),
+          ...(linkedinUrl ? { linkedinUrl } : {}),
           postedDate: date(d.postedDate, "Posted date", false)
         }
         if (
