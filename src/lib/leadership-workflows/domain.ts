@@ -59,7 +59,7 @@ export type AssetLink = { label: string; url: string }
 export const MEDIA_QUESTIONS = [
   { key: "reference", label: "Past post or design to match", placeholder: "Link, and what you like about it" },
   { key: "reuse", label: "Existing content to reuse", placeholder: "Link, and what to do with it: repost, cut into clips or update dates" },
-  { key: "featured", label: "People featured, and whether each agreed", placeholder: "Name: yes, no or asked" },
+  { key: "featured", label: "Who will be shown or named?", placeholder: "List each person and whether they've agreed to be in the post" },
   { key: "partners", label: "Partners to tag or credit", placeholder: "Handles, wording, hashtags, logo rules or share links" }
 ] as const
 // Example text shown inside empty boxes on the new and edit request forms.
