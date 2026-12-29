@@ -57,8 +57,7 @@ export type Person = {
 export type AssetLink = { label: string; url: string }
 // Optional questions that save the Media team a round of follow-up.
 export const MEDIA_QUESTIONS = [
-  { key: "reference", label: "Example of the look you want", placeholder: "Paste a link to a past post or design, and say what you like about it" },
-  { key: "reuse", label: "Existing content to reuse", placeholder: "Paste a link to an older post or video, and say what to do with it, such as repost it or cut it into clips" },
+  { key: "reference", label: "Past posts or designs to use", placeholder: "Paste a link to each one, and say whether to reuse the content or only match the look" },
   { key: "featured", label: "Who will be shown or named?", placeholder: "List each person and whether they've agreed to be in the post" },
   { key: "partners", label: "Partners to tag or credit", placeholder: "List each partner's handle or website, and any wording or logo rules they gave you" }
 ] as const
@@ -181,7 +180,6 @@ export type MediaBrief = {
   usageNotes?: string // Asset-only: how partners may use the asset.
   additionalDetails?: string
   reference?: string
-  reuse?: string
   featured?: string
   partners?: string
   links: AssetLink[]

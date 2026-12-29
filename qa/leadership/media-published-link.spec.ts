@@ -43,7 +43,7 @@ for (const width of [1440, 390])
 
 test("a same-day post is offered, never filled in, and no link is needed to publish", async ({ page, request }) => {
   await open(page, request, "Annual recruitment", "2026-10-14")
-  await expect(page.getByRole("region", { name: "Example of the look you want" }).getByRole("link")).toHaveAttribute("href", "https://www.instagram.com/p/example/")
+  await expect(page.getByRole("region", { name: "Past posts or designs to use" }).getByRole("link")).toHaveAttribute("href", "https://www.instagram.com/p/example/")
   const match = page.getByRole("group", { name: "Instagram post" })
   await expect(match).toContainText("Possible Instagram post, Oct 14")
   await page.getByLabel("Move request to").selectOption("posted")
