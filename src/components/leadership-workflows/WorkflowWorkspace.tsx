@@ -12,7 +12,10 @@ import {
 } from "react"
 import {
   MEDIA_FORMATS,
+  EXISTING_EVENT_HINT,
+  MEDIA_EXAMPLES,
   MEDIA_QUESTIONS,
+  mediaDateHint,
   mediaDateLabel,
   mediaDeadline,
   mediaFormats,
@@ -76,13 +79,6 @@ const emptyMedia: MediaBrief = {
   productionOwnerId: "",
   publisherId: ""
 }
-const eventFieldHints: Record<keyof EventFields, string> = {
-  name: "The event's public title.",
-  kind: "For example: IPN Labs, Webinar, Workshop or Meetup.",
-  time: "Date, start and end time, and time zone.",
-  leader: "Who is leading it, speaking or hosting.",
-  howTo: "Where it happens, or how people join online."
-}
 function EventFieldInputs({
   fields,
   onChange
@@ -97,8 +93,9 @@ function EventFieldInputs({
           key={key}
           className={key === "kind" || key === "time" ? undefined : "sm:col-span-2"}
         >
-          <Field label={label} hint={eventFieldHints[key]}>
+          <Field label={label}>
             <input
+              placeholder={MEDIA_EXAMPLES.event[key]}
               className={input}
               value={fields[key]}
               onChange={(e) => onChange({ [key]: e.target.value })}
@@ -1015,6 +1012,7 @@ function RequestForm({
             >
               <input
                 className={input}
+                placeholder={MEDIA_EXAMPLES.team}
                 value={media.team}
                 onChange={(e) => m({ team: e.target.value })}
                 required
@@ -1025,6 +1023,7 @@ function RequestForm({
                 <div className="sm:col-span-2">
                   <Field
                     label="Existing event"
+                    hint={EXISTING_EVENT_HINT}
                   >
                     <select
                       className={input}
@@ -1091,6 +1090,7 @@ function RequestForm({
                 <textarea
                   className={`${input} resize-y`}
                   rows={media.type === "event" ? 6 : 4}
+                  placeholder={media.type === "event" ? MEDIA_EXAMPLES.eventBrief : MEDIA_EXAMPLES.brief}
                   value={media.brief}
                   onChange={(e) => m({ brief: e.target.value })}
                   required
@@ -1118,6 +1118,7 @@ function RequestForm({
             <div>
               <Field
                 label={mediaDateLabel(media)}
+                hint={mediaDateHint(media)}
               >
                 <input
                   type="date"
@@ -1301,6 +1302,7 @@ function RequestForm({
                         <textarea
                           className={`${input} resize-y`}
                           rows={14}
+                          placeholder={MEDIA_EXAMPLES.partnerCaption}
                           value={media.caption}
                           onChange={(e) => m({ caption: e.target.value })}
                         />
@@ -1312,6 +1314,7 @@ function RequestForm({
                           className={input}
                           rows={3}
                           maxLength={10000}
+                          placeholder={MEDIA_EXAMPLES.usageNotes}
                           value={media.usageNotes || ""}
                           onChange={(e) => m({ usageNotes: e.target.value })}
                         />
@@ -1325,6 +1328,7 @@ function RequestForm({
                         <textarea
                           className={`${input} resize-y`}
                           rows={14}
+                          placeholder={MEDIA_EXAMPLES.caption}
                           value={media.caption}
                           onChange={(e) => m({ caption: e.target.value })}
                         />
@@ -1337,6 +1341,7 @@ function RequestForm({
                     <textarea
                       className={input}
                       rows={3}
+                      placeholder={MEDIA_EXAMPLES.links}
                       value={links}
                       onChange={(e) => setLinks(e.target.value)}
                     />
@@ -1363,6 +1368,7 @@ function RequestForm({
                   className={input}
                   rows={4}
                   maxLength={10000}
+                  placeholder={MEDIA_EXAMPLES.additionalDetails}
                   value={media.additionalDetails || ""}
                   onChange={(e) => m({ additionalDetails: e.target.value })}
                 />

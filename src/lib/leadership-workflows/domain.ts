@@ -62,6 +62,32 @@ export const MEDIA_QUESTIONS = [
   { key: "featured", label: "People featured, and whether each agreed", placeholder: "Name: yes, no or asked" },
   { key: "partners", label: "Partners to tag or credit", placeholder: "Handles, wording, hashtags, logo rules or share links" }
 ] as const
+// Example text shown inside empty boxes on the new and edit request forms.
+export const MEDIA_EXAMPLES = {
+  title: "Short name for the request queue",
+  team: "Who is asking, such as Community",
+  brief: "What to share, who it's for and what people should do",
+  eventBrief: "What the event is about, who it's for and what people should do",
+  caption: "Opening line, main message, key details, call to action and any links",
+  partnerCaption: "Text partners can post with the asset",
+  usageNotes: "Who may use it, where, and any rules, such as tagging IPN",
+  links: "https://…\nCheck that the Media team can open each link",
+  additionalDetails: "Extra context or preferences. This is not published.",
+  event: {
+    name: "Public title of the event",
+    kind: "IPN Labs, webinar, workshop or meetup",
+    time: "Date, start and end time, time zone",
+    leader: "Who is speaking, leading or hosting",
+    howTo: "Address, or how to join online"
+  }
+} as const
+// Date and list boxes can't hold example text, so theirs sits below.
+export const mediaDateHint = (media: { assetOnly?: boolean }) =>
+  media.assetOnly
+    ? "The day the asset should be ready, not a posting date."
+    : "The last day it can go live, not the event date."
+export const EXISTING_EVENT_HINT =
+  "Choosing an event fills in the details below."
 export const MEDIA_FORMATS = [
   "Media to advise",
   "Image",
