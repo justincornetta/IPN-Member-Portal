@@ -52,6 +52,7 @@ import MediaList, {
   type MediaSortKey,
   type SortDirection
 } from "./MediaList"
+import StatusFilter from "./StatusFilter"
 
 const input =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-ipn focus:ring-2 focus:ring-ipn/15"
@@ -173,7 +174,7 @@ export default function WorkflowWorkspace({
     [selected, setSelected] = useState(""),
     [creating, setCreating] = useState(false),
     [editingDraft, setEditingDraft] = useState<WorkflowRequest | null>(null),
-    [filter, setFilter] = useState(""),
+    [filter, setFilter] = useState<string[]>([]),
     [search, setSearch] = useState(""),
     [demoUser, setDemoUser] = useState("approver"),
     [expenseTab, setExpenseTab] = useState("requests"),
@@ -322,7 +323,7 @@ export default function WorkflowWorkspace({
           "reimbursed"
         ].includes(r.status) ===
           (expenseTab === "approved")) &&
-      (!filter || (r.status === "in_production" ? "assigned" : r.status) === filter) &&
+      (!filter.length || filter.includes(r.status === "in_production" ? "assigned" : r.status)) &&
       (!search ||
         [
           r.title,
@@ -497,7 +498,7 @@ export default function WorkflowWorkspace({
                 setExpenseTab(tab.id)
                 setSelected("")
                 setCreating(false)
-                setFilter("")
+                setFilter([])
               }}
             >
               {tab.label}
@@ -608,21 +609,23 @@ export default function WorkflowWorkspace({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <select
-              aria-label="Filter by status"
-              className={`${input} max-w-xs`}
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="">All statuses</option>
-              {(kind === "media" ? MEDIA_STATUSES : EXPENSE_STATUSES).map(
-                (s) => (
+            {kind === "media" ? (
+              <StatusFilter statuses={MEDIA_STATUSES} selected={filter} onChange={setFilter} />
+            ) : (
+              <select
+                aria-label="Filter by status"
+                className={`${input} max-w-xs`}
+                value={filter[0] ?? ""}
+                onChange={(e) => setFilter(e.target.value ? [e.target.value] : [])}
+              >
+                <option value="">All statuses</option>
+                {EXPENSE_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {STATUS_LABELS[s]}
                   </option>
-                )
-              )}
-            </select>
+                ))}
+              </select>
+            )}
             {kind === "expense" && (
               <button className={secondary} onClick={() => void load()}>
                 Refresh
