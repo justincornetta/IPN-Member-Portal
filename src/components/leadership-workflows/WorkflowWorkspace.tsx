@@ -109,6 +109,9 @@ function EventFieldInputs({
     </>
   )
 }
+const REVIEW_SLACK_HINT =
+  "During review, this also posts to the request’s Slack thread."
+
 function Field({
   label,
   children,
@@ -1698,7 +1701,10 @@ function RequestDetail({
               run({ action: "comment", note })
             }}
           >
-            <Field label="Add a comment">
+            <Field
+              label="Add a comment"
+              hint={r.status === "director_review" ? REVIEW_SLACK_HINT : undefined}
+            >
               <textarea
                 className={input}
                 value={note}
@@ -1917,7 +1923,10 @@ function Production({
                 </select>
               </Field>
               {!locked && (
-                <Field label={status === "needs_information" ? "What information is missing?" : "Review notes"}>
+                <Field
+                  label={status === "needs_information" ? "What information is missing?" : "Review notes"}
+                  hint={r.status === "director_review" && status !== "needs_information" ? REVIEW_SLACK_HINT : undefined}
+                >
                   <textarea className={input} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} rows={3} maxLength={8000} required={status === "needs_information" && status !== r.status} />
                 </Field>
               )}

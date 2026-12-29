@@ -61,3 +61,15 @@ test("a same-day post is offered, never filled in, and no link is needed to publ
   await expect(page.getByLabel("Move request to")).toBeDisabled()
   await expect(linkedin).toHaveValue("https://www.linkedin.com/feed/update/urn:li:share:1/")
 })
+
+test("review notes and comments say they post to Slack only while a draft is in review", async ({ page, request }) => {
+  await open(page, request, "Review note request", "2026-10-14")
+  const hint = page.getByText("During review, this also posts to the request’s Slack thread.")
+  await expect(page.getByLabel("Review notes")).toBeVisible()
+  await expect(hint).toHaveCount(0)
+  await page.getByLabel("Move request to").selectOption("director_review")
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(hint.first()).toBeVisible()
+  await page.getByLabel("Review notes").scrollIntoViewIfNeeded()
+  await page.screenshot({ path: "/tmp/media-review-hint.png" })
+})

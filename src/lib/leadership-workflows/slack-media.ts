@@ -183,12 +183,25 @@ export function detectMediaSlackChange(
 ): MediaSlackChange {
   const edits =
     event === "edit" && previous ? detectMediaEdits(previous, next) : []
-  const assetUrl =
-    event !== "edit" && next.status === "director_review" && previous?.status !== "director_review"
-      ? next.media?.deliverables[0]?.assetUrl
+  const asset = next.media?.deliverables?.[0]?.assetUrl || ""
+  const inReview = next.status === "director_review"
+  const newDraft =
+    !!asset && asset !== previous?.media?.deliverables?.[0]?.assetUrl
+  // A replaced draft needs a fresh look even if the status did not move.
+  const reviewRequested =
+    inReview && (previous?.status !== "director_review" || newDraft)
+  const assetUrl = reviewRequested ? asset : ""
+  const reviewNote =
+    (event === "comment" && inReview) ||
+    (event === "saved" &&
+      (inReview || previous?.status === "director_review") &&
+      !["needs_information", "cancelled"].includes(next.status))
+      ? note.trim()
       : ""
   return {
     ...(assetUrl ? { assetUrl } : {}),
+    ...(reviewRequested ? { reviewRequested } : {}),
+    ...(reviewNote ? { reviewNote, editedBy: actorName } : {}),
     ...(edits.length ? { edits, editedBy: actorName } : {}),
     event,
     statusChanged: !!previous && previous.status !== next.status,
@@ -212,7 +225,6 @@ export function shouldNotifyMediaSlack(
   event: string,
   change?: MediaSlackChange | null
 ) {
-  if (event === "comment") return false
   if (event === "submitted") return true
   return shouldUpdateMediaParent(change)
 }
@@ -227,6 +239,8 @@ export function shouldUpdateMediaParent(change?: MediaSlackChange | null) {
     (change.statusChanged ||
       change.ownerChanged ||
       change.scheduledDateChanged ||
+      change.reviewRequested ||
+      change.reviewNote ||
       change.edits?.length)
   )
 }
@@ -240,7 +254,6 @@ export function mediaJobsFor(
   if (r.kind !== "media" || r.deletedAt) return []
   // Drafts never reach Slack. Sending one is a normal "submitted" event.
   if (r.status === "draft" || event === "draft_saved") return []
-  if (event === "comment") return []
   const change =
     event === "submitted"
       ? null
@@ -375,9 +388,9 @@ export function renderMediaThreadReply(
   options: { submitter?: SlackPersonRef; owner?: SlackPersonRef } = {}
 ) {
   const mentions = [mentionOrName(options.submitter, "Submitter")]
-  // Edits matter most to whoever is producing the content.
+  // Edits and suggestions matter most to whoever is producing the content.
   if (
-    change.edits?.length &&
+    (change.edits?.length || change.reviewNote) &&
     !change.ownerChanged &&
     options.owner &&
     (options.owner.slackId || options.owner.name) &&
@@ -429,8 +442,19 @@ export function renderMediaThreadReply(
       `${mediaStatusEmoji(change.status)} Status: ${from} → ${mediaStatusLabel(change.status)}`.trim()
     )
   }
-  // An edit can send approved work back to review; its reply lists the edits.
-  if (change.statusChanged && change.status === "director_review" && change.event !== "edit") {
+  if (change.reviewNote) {
+    const note =
+      change.reviewNote.length > 1800
+        ? `${change.reviewNote.slice(0, 1799)}…`
+        : change.reviewNote
+    lines.push(
+      `:speech_balloon: *Review note${change.editedBy ? ` from ${escapeSlack(change.editedBy)}` : ""}*`,
+      ...escapeSlack(note)
+        .split("\n")
+        .map((line) => `>${line ? ` ${line}` : ""}`)
+    )
+  }
+  if (change.reviewRequested) {
     const submitter = mentionOrName(options.submitter, "Submitter")
     const director = `<@${DIRECTOR_SLACK_ID}>`
     if (change.assetUrl)
@@ -438,7 +462,8 @@ export function renderMediaThreadReply(
     lines.push(
       submitter === director
         ? `${director}, please check the draft against your request and the brand guidelines.`
-        : `${submitter}, please check the draft against your request. ${director}, please check it against the brand guidelines.`
+        : `${submitter}, please check the draft against your request. ${director}, please check it against the brand guidelines.`,
+      "Reply in this thread with any suggestions or changes."
     )
   }
   if (change.scheduledDateChanged) {

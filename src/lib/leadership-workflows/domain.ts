@@ -203,6 +203,8 @@ export type MediaSlackChange = {
   publishedUrl: string
   linkedinUrl?: string
   assetUrl?: string // Set when a draft is ready for review.
+  reviewRequested?: boolean // Tag the submitter and media lead.
+  reviewNote?: string // Suggestions left in the portal during review.
   assetOnly?: boolean
   editedBy?: string
   edits?: MediaEdit[]

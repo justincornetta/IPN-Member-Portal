@@ -69,3 +69,29 @@ test("queued notifications for deleted media skip delivery even with an older jo
     assert.deepEqual(await mockModule.exports.deliverJob(db, { request_id: "deleted", target, payload: { status: "submitted" } }), { skipped: "Request deleted" })
   }
 })
+
+test("Slack email lookup is sent as a form, and messages stay JSON", async () => {
+  const mockModule = { exports: {} }
+  const compiled = ts.transpileModule(readFileSync(new URL("../src/lib/leadership-workflows/integrations.ts", import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  }).outputText
+  new Function("require", "module", "exports", compiled)(() => ({}), mockModule, mockModule.exports)
+  const saved = { fetch: globalThis.fetch, mode: process.env.WORKFLOW_INTEGRATION_MODE, token: process.env.WORKFLOW_SLACK_BOT_TOKEN }
+  const calls = []
+  globalThis.fetch = async (url, init) => { calls.push({ url, ...init }); return { ok: true, json: async () => ({ ok: true }) } }
+  process.env.WORKFLOW_INTEGRATION_MODE = "live"
+  process.env.WORKFLOW_SLACK_BOT_TOKEN = "test"
+  try {
+    await mockModule.exports.slack("users.lookupByEmail", { email: "a+b@example.test" })
+    await mockModule.exports.slack("chat.postMessage", { text: "Hi" })
+  } finally {
+    globalThis.fetch = saved.fetch
+    for (const [key, value] of [["WORKFLOW_INTEGRATION_MODE", saved.mode], ["WORKFLOW_SLACK_BOT_TOKEN", saved.token]])
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+  }
+  assert.equal(calls[0].headers["Content-Type"], "application/x-www-form-urlencoded")
+  assert.equal(calls[0].body, "email=a%2Bb%40example.test")
+  assert.match(calls[1].headers["Content-Type"], /application\/json/)
+  assert.equal(calls[1].body, '{"text":"Hi"}')
+})

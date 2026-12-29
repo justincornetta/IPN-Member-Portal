@@ -44,13 +44,19 @@ export { verifySlack } from "./slack-signature"
 export async function slack(method: string, body: unknown) {
   const token = process.env.WORKFLOW_SLACK_BOT_TOKEN
   if (!integrationReady().slack) throw new Error("Slack bot setup is pending.")
+  // Slack read methods reject JSON bodies with invalid_arguments.
+  const form = method === "users.lookupByEmail"
   const response = await fetch(`https://slack.com/api/${method}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json; charset=utf-8"
+      "Content-Type": form
+        ? "application/x-www-form-urlencoded"
+        : "application/json; charset=utf-8"
     },
-    body: JSON.stringify(body),
+    body: form
+      ? new URLSearchParams(body as Record<string, string>).toString()
+      : JSON.stringify(body),
     signal: AbortSignal.timeout(2000)
   })
   const result = await response.json()
@@ -446,7 +452,9 @@ async function resolveSlackUserId(db: DB, profileId: string) {
     const lookup = await slack("users.lookupByEmail", { email: profile.email })
     const userId = lookup.user?.id
     return typeof userId === "string" ? userId : undefined
-  } catch {
+  } catch (e) {
+    // Still post, with a plain name instead of a tag.
+    console.warn(e instanceof Error ? e.message : "Slack email lookup failed")
     return
   }
 }
